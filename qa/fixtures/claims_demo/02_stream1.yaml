@@ -1,0 +1,599 @@
+# Alpha claim registry, section 4: Stream 1 quantitative models.
+#
+# Same format as 01_asset.yaml. See that file's header for the review guide.
+#
+# Section 4.5 carries a live spreadsheet bug flagged in research.md. Every
+# figure from that section is marked do_not_cite until the bug is fixed.
+
+sections:
+
+  - name: "4.1 Production scrap pool (the PIR market)"
+    digest: "8babe832"
+    defaults:
+      source: dwdg_model_pir
+      tier: P2
+      date: 2025
+      perimeter: "Europe = EU27 + UK + Turkey + Morocco"
+      note: "The pool is a model output, not a measured figure"
+      caveats: "Method is units x average vehicle weight x metal share x scrap
+        rate, disclosed in research_master.md section 4.1"
+    claims:
+      - {id: c201, type: scalar, text: "Production scrap pool, 2025", value: 6.48, unit: Mt}
+
+      - id: c202
+        type: series
+        series_kind: decomposition
+        text: "Production scrap pool history"
+        columns: [2023, 2024, 2025]
+        rows:
+          Pool: [7.17, 6.55, 6.48]
+        unit: Mt
+
+      - id: c203
+        type: series
+        series_kind: comparison
+        text: "Production scrap pool scenarios to 2035"
+        columns: [2025, "2035 low", "2035 central", "2035 high"]
+        rows:
+          Pool: [6.48, 4.18, 6.48, 8.25]
+        unit: Mt
+        scope: "Europe = EU27 + UK + Turkey + Morocco. Scenario spread comes
+          from four model inputs moved together. Central case equals the 2025
+          value by construction"
+
+      - id: c204
+        type: series
+        series_kind: comparison
+        text: "Vehicle production assumption behind the pool scenarios"
+        columns: [2025, "2035 low", "2035 central", "2035 high"]
+        rows:
+          Units: [16.5, 13.5, 16.5, 18.2]
+        unit: units
+        scope: "Millions of vehicles. Split from the source table because the
+          other rows carry different units and must not share an axis with this
+          one. See c205 and c206"
+
+      - id: c205
+        type: series
+        series_kind: comparison
+        text: "Vehicle weight assumption behind the pool scenarios"
+        columns: [2025, "2035 low", "2035 central", "2035 high"]
+        rows:
+          Vehicle weight: [1809, 1724, 1809, 1990]
+        unit: kg
+        scope: "Kilograms per vehicle. Split from the source table for unit
+          reasons. See c204 and c206"
+
+      - id: c206
+        type: series
+        series_kind: comparison
+        text: "Metal share and scrap rate assumptions behind the pool scenarios"
+        columns: [2025, "2035 low", "2035 central", "2035 high"]
+        rows:
+          Metal share: [0.75, 0.72, 0.75, 0.76]
+          Scrap rate:  [0.29, 0.25, 0.29, 0.30]
+        unit: share
+        perimeter: "Metal share and scrap rate assumptions, per tonne of metal
+          in the vehicle"
+        note: "Scrap rate is per tonne of metal in the vehicle, not per tonne of
+          strip entering the body shop"
+        caveats: "See c211 for the full mandatory footnote wording"
+
+      - id: c207
+        type: series
+        series_kind: comparison
+        text: "Single-driver swing on the 2035 pool result"
+        columns: ["low", "high", "swing"]
+        rows:
+          Production volume: [5.29, 7.16, 1.86]
+          Scrap rate:        [5.58, 6.70, 1.12]
+          Vehicle weight:    [6.18, 7.13, 0.95]
+          Metal share:       [6.22, 6.56, 0.35]
+          All four:          [4.18, 8.25, 4.08]
+        unit: Mt
+        scope: "Resulting 2035 pool in Mt when one input moves to its low or
+          high case and the others hold at central. Production trajectory and
+          scrap rate dominate; metal share can be treated as a constant"
+
+  - name: "4.2 The scrap rate, and the denominator trap"
+    digest: "c1e3e909"
+    defaults:
+      source: dwdg_model_pir
+      tier: P2
+      date: 2025
+      perimeter: "Scrap rate figures, each on the denominator its own claim
+        states"
+      caveats: "Denominator differs by figure. Read each claim's basis before
+        use"
+    claims:
+      - id: c208
+        type: scalar
+        text: "Press-shop offcut as a share of strip entering the body shop"
+        value: 0.40
+        value_high: 0.45
+        unit: share
+        tier: P3
+        scope: "Per tonne of strip entering the body shop, body stampings only.
+          This is the published literature figure. research.md cites it without
+          naming one source"
+
+      - id: c209
+        type: scalar
+        text: "Offcut as a share of finished stamping weight"
+        value: 0.74
+        unit: share
+        perimeter: "Per tonne of finished stamping"
+        caveats: "Intermediate restatement, not for use on a slide"
+
+      - id: c210
+        type: scalar
+        text: "Total collectable offcut per vehicle"
+        value: 326
+        unit: kg
+        scope: "Body offcut 212.5 kg times 1.25 for stampings outside the body
+          equals 266 kg, plus roughly 60 kg of machining turnings and
+          collectable aluminium offcut. Divided by 1,129 kg of metal in the
+          vehicle this gives the 29 percent rate c211"
+
+      - id: c211
+        type: scalar
+        text: "Scrap rate used in the model"
+        value: 0.29
+        unit: share
+        perimeter: "Scrap rate per tonne of metal in the vehicle"
+        # research.md marks this MANDATORY FOOTNOTE. Without it a reader
+        # compares 29 percent against the published 40 to 45 percent and
+        # concludes the model is wrong. gate mandatory-note-missing enforces it.
+        note: "Scrap rate is per tonne of metal in the vehicle. The published
+          press-shop figure of 40 to 45 percent is per tonne of strip entering
+          the body shop"
+        caveats: "Castings, forgings and machined parts carry much lower loss
+          rates"
+
+      - id: c212
+        type: statement
+        text: "Two independent paths land in the same place: the model derives
+          326 kg of offcut per vehicle and the client's own 35 percent of steel
+          weight gives 315 kg on 900 kg of steel. This is the strongest
+          confidence anchor in the model"
+
+  - name: "4.3 Country split, 2025"
+    digest: "a1bf091f"
+    # "Shares are frozen at 2025 ... only 2023 to 2025 may appear on a slide"
+    # is a caveat and not a perimeter, although it names a period. It restricts
+    # how the series may be used; it does not change what any figure in it
+    # covers.
+    defaults:
+      source: acea25
+      tier: P2
+      date: 2025
+      perimeter: "Europe = EU27 + UK + Turkey + Morocco"
+      note: "Shares are 2025 passenger-car production shares applied to all
+        vehicle types. Order of magnitude, not market share"
+      caveats: "Commercial vehicles have no comparable public country data.
+        Shares are frozen at 2025 and do not move after, so only 2023 to 2025
+        may appear on a slide"
+    claims:
+      - id: c213
+        type: series
+        series_kind: decomposition
+        text: "Scrap production by country in scope, 2023 to 2025"
+        # Claim-level note overrides the section default, so the default text
+        # is restated here before the Other EU definition (CB3).
+        note: "Shares are 2025 passenger-car production shares applied to all
+          vehicle types. Order of magnitude, not market share. Other EU covers
+          the 22 EU27 members not listed separately (every EU27 country except
+          Germany, Spain, Czechia, Slovakia and France); defined by the
+          perimeter, not by a source list. Hungary sits inside it"
+        columns: [2023, 2024, 2025]
+        rows:
+          Germany:        [2.12, 1.93, 1.92]
+          Spain:          [0.93, 0.85, 0.84]
+          Czechia:        [0.76, 0.69, 0.69]
+          Slovakia:       [0.56, 0.51, 0.51]
+          France:         [0.52, 0.47, 0.47]
+          Other EU:       [1.14, 1.04, 1.04]
+          Turkiye:        [0.48, 0.45, 0.44]
+          United Kingdom: [0.45, 0.37, 0.34]
+          Morocco:        [0.22, 0.24, 0.23]
+        unit: Mt
+
+      - id: c214
+        type: series
+        series_kind: decomposition
+        text: "Country shares of the scrap pool, 2025"
+        # "as in c213" deleted 2026-09-04 (owner ruling: bare claim ids are
+        # internal identifiers, same rule as the internal-language gate)
+        # Other EU wording kept verbatim-identical to c213 so the sentence-level
+        # footnote dedup collapses the pair when both claims share a page
+        # (owner finding #3, 2026-09-07: merge at the claim layer, no
+        # semantic dedup in the presentation layer).
+        note: "Shares are 2025 passenger-car production shares applied to all
+          vehicle types. Order of magnitude, not market share. Other EU covers
+          the 22 EU27 members not listed separately (every EU27 country except
+          Germany, Spain, Czechia, Slovakia and France); defined by the
+          perimeter, not by a source list. Hungary sits inside it"
+        columns: [2025]
+        rows:
+          Germany:        [0.30]
+          Spain:          [0.13]
+          Czechia:        [0.11]
+          Slovakia:       [0.08]
+          France:         [0.07]
+          Other EU:       [0.16]
+          Turkiye:        [0.07]
+          United Kingdom: [0.05]
+          Morocco:        [0.04]
+        unit: share
+
+      - {id: c215, type: scalar, text: "Germany share of the scrap pool", value: 0.30, unit: share}
+
+  - name: "4.4 Production forecasts to 2030"
+    digest: "baa04a6b"
+    defaults:
+      source: ecg30
+      tier: P2
+      date: 2025
+      perimeter: "Vehicle production in millions of units, for the countries
+        ECG covers. Morocco is outside ECG coverage"
+      caveats: "S&P Global Mobility forecasts distributed by ECG. Hungary sits
+        inside the Other EU bucket of c213"
+    claims:
+      - id: c216
+        type: series
+        series_kind: comparison
+        text: "Vehicle production, base year and 2030 forecast"
+        columns: ["base year", 2030]
+        rows:
+          Turkiye:        [1.38, 1.86]
+          Spain:          [2.25, 2.67]
+          Hungary:        [0.436, 0.860]
+          Slovakia:       [0.993, 1.01]
+          France:         [1.44, 1.37]
+          Germany:        [4.19, 3.78]
+          Czechia:        [1.44, 1.16]
+          United Kingdom: [0.884, 0.648]
+        unit: units
+        perimeter: "Vehicle production in millions of units, mixed base year.
+          Morocco is outside ECG coverage"
+        note: "Base year differs by country: 2025 for Turkiye, Spain, France and
+          Czechia, 2024 for Hungary, Slovakia, Germany and the United Kingdom"
+        caveats: "Any chart that treats the base column as a single period is
+          wrong"
+
+      - id: c217
+        type: series
+        series_kind: comparison
+        text: "Percentage change in vehicle production to 2030"
+        columns: [2030]
+        rows:
+          Hungary:        [0.97]
+          Turkiye:        [0.35]
+          Spain:          [0.19]
+          Slovakia:       [0.02]
+          France:         [-0.05]
+          Germany:        [-0.10]
+          Czechia:        [-0.19]
+          United Kingdom: [-0.27]
+        unit: share
+        scope: "Change from the country's own base year, which differs. See the
+          scope note on c216"
+
+      - id: c218
+        type: scalar
+        text: "Kenitra capacity by 2030"
+        value: 535000
+        unit: units
+        source: stellantis_kenitra
+        scope: "Kenitra plant only, up from 200k, announced July 2025 with EUR
+          1.2bn. Moroccan national output was roughly 480k in 2025, so the
+          increment alone exceeds two thirds of national output. Rigel Tangier
+          is a separate 340k"
+
+      - id: c219
+        type: scalar
+        text: "Eight-country aggregate production growth"
+        value: 0.0048
+        unit: share
+        source: dwdg_model_pir
+        scope: "Per year, compound, across the eight ECG-covered countries.
+          Against the model's 0.0 percent central case, so the central case is
+          slightly conservative relative to sourced data"
+
+  - name: "4.5 End-of-life pool (the PCR market)"
+    digest: "7c41457a"
+    defaults:
+      source: dwdg_model_elv
+      tier: P3
+      date: 2025
+      do_not_cite: true
+      perimeter: "End-of-life pool. A rebuilt EU27-plus-UK total rather than
+        country level"
+      caveats: "LIVE BUG. research.md records that the registration-year to
+        scrappage-year mapping uses hardcoded cell references, so changing the
+        age assumption from 17 to 14 years did not propagate. Every figure in
+        this section is still on a 17-year basis. Fix before use. L, P and ELV
+        weight are unsourced judgement"
+    claims:
+      - {id: c220, type: scalar, text: "End-of-life metal pool, 2025", value: 8.9, unit: Mt}
+      - id: c221
+        type: series
+        series_kind: comparison
+        text: "End-of-life metal pool trajectory"
+        columns: [2025, 2030, 2034]
+        rows:
+          Pool: [8.9, 7.5, 9.5]
+        unit: Mt
+      - {id: c222, type: scalar, text: "Collection rate assumption", value: 0.60, unit: share}
+      - {id: c223, type: scalar, text: "ELV weight assumption", value: 1350, unit: kg}
+      - {id: c224, type: scalar, text: "Metal share assumption", value: 0.75, unit: share}
+      - id: c225
+        type: statement
+        text: "The end-of-life pool trough is the 2012 to 2013 euro crisis, when
+          new registrations fell to 12.3m, arriving fourteen-odd years later. If
+          Alpha decided now to build PCR capability it would come on stream
+          exactly as the pool bottoms"
+
+  - name: "4.6 EAF scrap demand"
+    digest: "2a772eae"
+    defaults:
+      source: dwdg_model_eaf
+      tier: P2
+      date: 2025
+      perimeter: "Europe = EU27 + UK + Turkey + Morocco. Grades D and E
+        excluded"
+      note: "Pipeline figures run at 70 percent utilisation"
+    claims:
+      - id: c226
+        type: series
+        series_kind: decomposition
+        text: "EAF scrap demand baseline by region, 2025"
+        columns: ["crude steel Mt", "EAF steel Mt"]
+        rows:
+          EU27:           [125.8, 57.5]
+          Turkiye:        [38.1, 27.5]
+          United Kingdom: [4.0, 1.6]
+          Morocco:        [1.1, 1.1]
+        unit: Mt
+        note: "United Kingdom and Morocco rows are estimates"
+        caveats: "EAF share is 45.8 percent for EU27, 72.2 percent for Turkiye,
+          an estimated 40 percent for the United Kingdom and an estimated 100
+          percent for Morocco"
+
+      - id: c227
+        type: scalar
+        text: "European EAF scrap consumption"
+        value: 93.9
+        unit: Mt
+        scope: "Per year. EU scrap-per-tonne is derived: EU scrap consumption
+          74.4 Mt minus BOF scrap of 68.2 times 0.18, divided by EAF output
+          57.5. United Kingdom and Morocco rows inside this total are estimates"
+
+      - id: c228
+        type: series
+        series_kind: comparison
+        text: "EAF scrap demand pipeline scenarios to 2035"
+        columns: ["2035 total Mt", "increment Mt"]
+        rows:
+          Current baseline:                 [93.9, 0.0]
+          Under construction, grade A:      [103.1, 9.3]
+          Plus permitted and probable:      [105.5, 11.6]
+          Plus everything above 40 percent: [109.2, 15.4]
+        unit: Mt
+        scope: "At 70 percent utilisation. BOF lines closing in the same project
+          set currently consume roughly 2.2 Mt of scrap as coolant, not netted
+          off. Net effect on the top scenario is 15.4 minus 2.2, so 13.2 Mt"
+
+      - id: c240
+        type: series
+        series_kind: comparison
+        derived_from: c228
+        # Derived view of c228 for charting (BL1): the four scenario TOTALS as
+        # columns, so a column chart shows the pipeline lifting 2035 demand
+        # above the baseline - the argument shape, not the table shape. Values
+        # verbatim from c228 column 1; scope and the coolant caveat inherited.
+        text: "EAF scrap demand to 2035, by pipeline scenario"
+        columns: ["Current baseline", "Under construction, grade A",
+                  "Plus permitted and probable", "Plus everything above 40 percent"]
+        rows:
+          2035 EAF scrap demand: [93.9, 103.1, 105.5, 109.2]
+        unit: Mt
+        scope: "Derived from c228 (totals column, transposed). At 70 percent
+          utilisation. BOF lines closing in the same project set currently
+          consume roughly 2.2 Mt of scrap as coolant, not netted off. Net
+          effect on the top scenario is 15.4 minus 2.2, so 13.2 Mt"
+
+      - id: c229
+        type: scalar
+        text: "Announced EAF melt capacity"
+        value: 77.2
+        unit: Mt
+        scope: "Nameplate across 41 projects. Weighted for completion
+          probability this becomes 33.1 Mt: of 41 projects only 15 grade-A are
+          under construction, 4 are dead and 15 are announcements only"
+
+      - id: c230
+        type: scalar
+        text: "EU capacity utilisation"
+        value: 0.648
+        unit: share
+        tier: P3
+        scope: "2025. Used to correct the original project file, which computed
+          scrap demand from nameplate capacity with no utilisation layer.
+          research.md does not name the source"
+
+      - id: c231
+        type: statement
+        text: "77 Mt of announced capacity becomes roughly 15 Mt of scrap demand
+          through three discounts: probability of completion, scrap intensity
+          where a DRI-fed furnace charges 0.05 t per tonne against 1.05 for an
+          all-scrap furnace, and the BOF coolant demand that disappears when an
+          integrated line closes"
+
+  - name: "4.7 Reconciling the pipeline with the history"
+    # Digest recomputed 2026-08-28 with the documented formula
+    # (engine/research.py section_digest: sha256[:8] of the stripped body)
+    # after the annual route table was added. Earlier digests in this file
+    # come from an uncommitted extraction-time formula and are stale.
+    digest: "1d803caa"
+    defaults:
+      source: eurofer
+      tier: P2
+      perimeter: "EU27. Crude steel output by production route"
+    claims:
+      - id: c241
+        type: series
+        series_kind: decomposition
+        text: "EU27 crude steel output by route, annual"
+        columns: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+        rows:
+          BOF and other: [91.49, 93.93, 91.94, 86.66, 74.19, 86.26, 77.39, 69.73, 71.78, 68.24]
+          EAF:           [62.81, 66.94, 68.13, 63.59, 58.02, 66.52, 58.94, 56.46, 57.81, 57.55]
+          Total:         [154.30, 160.87, 160.07, 150.24, 132.22, 152.78, 136.33, 126.19, 129.59, 125.79]
+        unit: Mt
+        perimeter: "EU27 throughout: Eurofer revised the whole history to EU27
+          after Brexit, so the series is comparable end to end. Crude steel
+          output by production route"
+        caveats: "The 2023 row was revised between editions: the 2024 edition
+          published 69.78 / 56.42 / 126.22, the 2026 edition publishes
+          69.73 / 56.46 / 126.19. Differences are under 0.1 Mt and move no
+          conclusion; the 2026 edition is used. EAF share is not extracted as
+          a row: it is the quotient of two extracted rows (BN2 rule 5), and
+          Eurofer's published shares are rounded to one decimal"
+        scope: "EUROFER, European Steel in Figures 2026, page 16"
+
+      - id: c242
+        type: series
+        series_kind: decomposition
+        derived_from: c241
+        text: "EU27 crude steel output by route, annual, routes only"
+        columns: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+        rows:
+          BOF and other: [91.49, 93.93, 91.94, 86.66, 74.19, 86.26, 77.39, 69.73, 71.78, 68.24]
+          EAF:           [62.81, 66.94, 68.13, 63.59, 58.02, 66.52, 58.94, 56.46, 57.81, 57.55]
+        unit: Mt
+        caveats: "The 2023 row was revised between editions; the 2026 edition
+          is used (see c241)"
+        scope: "Derived from c241: the two route rows only. The Total row is
+          the sum of the routes, and stacking it alongside them double-counts
+          every column - a stacked-by-route chart cites this claim, never
+          c241 directly"
+
+      - id: c243
+        type: scalar
+        derived_from: c241
+        text: "EAF output decline, 2019 to 2025"
+        value: 0.095
+        unit: share
+        scope: "Derived from c241: the magnitude of (57.55 - 63.59) / 63.59,
+          the EAF row endpoints; stated as a decline. The 2023 revision caveat does not touch these cells"
+
+      - id: c244
+        type: scalar
+        derived_from: c241
+        text: "BOF and other output decline, 2019 to 2025"
+        value: 0.213
+        unit: share
+        scope: "Derived from c241: the magnitude of (68.24 - 86.66) / 86.66,
+          the BOF and other row endpoints; stated as a decline. The 2023 revision caveat does not touch these cells"
+
+      - id: c232
+        type: series
+        series_kind: comparison
+        derived_from: c241
+        text: "EU EAF output"
+        columns: [2019, 2025]
+        rows:
+          EAF: [63.59, 57.55]
+        unit: Mt
+        scope: "Derived from c241: the 2019 and 2025 endpoints of the EAF row.
+          Kept for citation granularity; a two_point claim never carries a
+          chart (BQ3)"
+
+      - id: c233
+        type: series
+        series_kind: comparison
+        derived_from: c241
+        text: "Change in EU crude steel output by route, 2019 to 2025"
+        columns: ["change"]
+        rows:
+          BOF:   [-0.21]
+          EAF:   [-0.095]
+          Total: [-0.16]
+        unit: share
+
+      - id: c234
+        type: series
+        series_kind: comparison
+        derived_from: c241
+        text: "EAF share of EU crude steel output"
+        columns: [2019, 2025]
+        rows:
+          EAF share: [0.423, 0.458]
+        unit: share
+        scope: "EU27. The rise records a shrinking denominator: European steel
+          contracting rather than transitioning"
+
+      - id: c235
+        type: statement
+        text: "The pipeline and the history do not overlap. The earliest
+          modelled EAF start year is 2026, so none of those furnaces had
+          delivered a tonne by end-2025. The 9.5 percent EAF decline is also a
+          base-year artefact: from 2023 to 2025 EAF output rose 1.9 percent, and
+          the decline is almost entirely two one-off steps, covid in 2020 at
+          minus 8.8 percent and the energy crisis in 2022 at minus 11.4 percent"
+
+  - name: "4.8 The export buffer"
+    digest: "273b972d"
+    defaults:
+      tier: UNKNOWN
+      date: 2025
+      perimeter: "EU net scrap exports"
+      caveats: "research.md does not name the source"
+    claims:
+      - id: c236
+        tier: P2
+        source: eurofer
+        type: scalar
+        text: "EU net scrap exports"
+        value: 11.5
+        unit: Mt
+        scope: "2025, being 16.3 Mt exported minus 4.8 Mt imported. The series
+          has run 11 to 15 Mt a year since 2018"
+
+      - id: c237
+        type: statement
+        text: "Turkey is the marginal buyer of EU scrap and therefore the price
+          setter. New domestic demand has to absorb the export buffer before it
+          creates domestic tightness"
+
+  - name: "4.9 Cross-check between the two models"
+    digest: "9fbdd127"
+    defaults:
+      source: dwdg_model_pir
+      tier: P3
+      date: 2025
+      perimeter: "Reconciliation between the volume Alpha reports and the
+        modelled pool"
+      caveats: "Both ends carry ranges, so the result is a plausibility band"
+    claims:
+      - id: c238
+        type: scalar
+        text: "Alpha European volume, plausible automotive PIR share"
+        value: 1.0
+        value_high: 1.3
+        unit: Mt
+        scope: "Alpha moves 1.6 to 1.8 Mt globally with 80 to 90 percent in
+          Europe, so roughly 1.3 to 1.6 Mt in Europe. Not all of that is
+          automotive PIR: Alpha also serves rail, aerospace and foundry customers
+          and operates in Brazil, India and China"
+
+      - id: c239
+        type: scalar
+        text: "Alpha share of the European automotive PIR pool"
+        value: 0.15
+        value_high: 0.20
+        unit: share
+        scope: "c238 over the 6.48 Mt pool c201. Would be 20 to 25 percent if
+          every Alpha tonne were European automotive PIR, which it is not. This is
+          the only available sanity check on either model"

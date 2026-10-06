@@ -1,0 +1,58 @@
+[
+  {
+    "template": "/Users/tianyu/Downloads/dwdg-deck/build/pp_io/_template/column_simple_with_insights.pptx",
+    "data": [
+      {
+        "name": "chart_main",
+        "table": [
+          [
+            null,
+            {
+              "string": "pack capacity"
+            }
+          ],
+          [
+            {
+              "string": "Tesla Optimus"
+            },
+            {
+              "number": 2.3
+            }
+          ],
+          [
+            {
+              "string": "Figure 03"
+            },
+            {
+              "number": 2.3
+            }
+          ],
+          [
+            {
+              "string": "Unitree G1"
+            },
+            {
+              "number": 0.42
+            }
+          ],
+          [
+            {
+              "string": "AgiBot A2-W"
+            },
+            {
+              "number": 2.0
+            }
+          ],
+          [
+            {
+              "string": "AgiBot A2 bipedal"
+            },
+            {
+              "number": 0.7
+            }
+          ]
+        ]
+      }
+    ]
+  }
+]

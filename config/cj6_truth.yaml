@@ -1,0 +1,86 @@
+# CJ6 relation adjudications: the truth set (A6, owner ruling 2026-08-31).
+#
+# Every owner adjudication of an architect relation call is appended here,
+# one row per page. The judge's accuracy is computed AGAINST THIS SET and
+# nothing else - selftest fixtures are regression pins, not truth.
+# Append per deck; never rewrite past rows (they are the record of what
+# the judge did, right or wrong, at that date).
+#
+# Fields: deck, page (build page id), layout (at judgement time),
+# architect (the model's call), adjudicated (the owner's ruling),
+# match (true/false), note (owner's reasoning, compressed).
+
+- deck: bcm_checks
+  date: 2026-08-31
+  page: p04_headed_columns
+  layout: headed_columns
+  architect: parallel
+  adjudicated: single_subject_profile
+  match: false
+  note: >
+    Three aspects of one business (volume/revenue/reach, customers,
+    merchant flow) - a single-subject property group. Vocabulary
+    coverage gap: headed_columns did not list single_subject_profile,
+    fixed in mapping (A3). Layout choice itself correct, no rebuild.
+
+- deck: bcm_checks
+  date: 2026-08-31
+  page: p05_column_simple_with_insights
+  layout: column_simple_with_insights
+  architect: reading
+  adjudicated: reading
+  match: true
+
+- deck: bcm_checks
+  date: 2026-08-31
+  page: p06_column_simple_with_insights
+  layout: column_simple_with_insights
+  architect: reading
+  adjudicated: reading
+  match: true
+  note: >
+    Adjudicated "reading with verification": the second insight cites c218 (Kenitra
+    470k), which is not the chart claim (c217) but IS a declared page
+    claim cited by reference. Ruled legitimate and written into the
+    reading definition (A4): supplements allowed iff declared and cited.
+
+- deck: bcm_checks
+  date: 2026-08-31
+  page: p07_column_simple_with_insights
+  layout: column_simple_with_insights
+  architect: reading
+  adjudicated: reading
+  match: true
+
+- deck: bcm_checks
+  date: 2026-08-31
+  page: p08_headed_columns
+  layout: headed_columns
+  architect: parallel
+  adjudicated: ordered_member
+  match: false
+  note: >
+    "Swings the pool MOST / the NEXT lever / holds as a constant" is an
+    ordering (biggest, second, constant), not co-equal columns. Rank
+    words in the columns' organising logic are the signal (A2); the
+    same words inside a chart-reading insight are not (see p10).
+    Prompt counter-example added; page re-laid per A5.
+
+- deck: bcm_checks
+  date: 2026-08-31
+  page: p09_stacked_column_with_insights
+  layout: stacked_column_with_insights
+  architect: reading
+  adjudicated: reading
+  match: true
+
+- deck: bcm_checks
+  date: 2026-08-31
+  page: p10_column_simple_with_insights
+  layout: column_simple_with_insights
+  architect: reading
+  adjudicated: reading
+  match: true
+  note: >
+    "Lifts it most" sits inside an insight READING the chart's already-
+    drawn ranking - not an ordering signal (A2 counter-pair with p08).

@@ -1,0 +1,188 @@
+# Which page of master_all_layouts.pptx is which layout.
+#
+# Decision D3: the .ppttc `template` field names a file and the schema offers
+# no way to select a slide inside it, so every layout needs its own file. Those
+# files are generated, not maintained: split_layouts.py copies the master and
+# deletes every slide but one. A brand change is made once, here, and
+# propagated by re-running the split.
+#
+# This manifest exists because the master has to record which page is which,
+# and the alternative was writing the layout name into each page's speaker
+# notes. A file wins: it is editable and diffable without opening PowerPoint,
+# and a rename shows up in review rather than hiding inside a .pptx.
+#
+# `page` is 1-based, matching what PowerPoint shows in the slide sorter.
+# `name` is the semantic layout name, and must match a key under `layouts:` in
+# mapping.yaml. It also becomes the output filename.
+#
+# Adding a layout: build the page in master_all_layouts.pptx by hand, naming
+# the think-cell elements through the think-cell menu and the text shapes in
+# the Selection Pane, add a row here, then run split_layouts.py.
+
+source: master_all_layouts.pptx
+output_dir: layouts
+
+pages:
+  - page: 1
+    name: stacked_column_with_insights
+    note: BCM slide 7. Stacked column with an insights column on the right
+
+  - page: 2
+    name: left_rail_menu
+    note: DD T1A credentials pages D16-D27. Fixed service-menu rail on the
+      left, case intro and staggered deliverable screenshots on the right.
+
+  - page: 3
+    name: bio_profile
+    note: DD T1A team pages D31-D35. Circular photo, name/LinkedIn block,
+      two green-headed sections (profile, experiences).
+
+  - page: 4
+    name: gantt_timeline
+    note: Critical Materials C9. Body is a live think-cell Gantt (CGanttSE),
+      93 tagged shapes. Only the title is pipeline-fillable.
+
+  - page: 5
+    name: tc_agenda_object
+    note: Robotisation R77 family. Body is a live think-cell agenda
+      (CAgendaSE); rows derive from chapter slides at edit time. Hangs on
+      the "Agenda" slide layout.
+
+  - page: 6
+    name: cover_title
+    note: Critical Materials C1, art variant. Deco lives on the "Cover"
+      slide layout; the slide carries only title, subtitle and date.
+
+  # Family note (BF1): chart_side_text is the skeleton-family name from the
+  # layout survey. Page 1 (stacked_column_with_insights) is its built
+  # stacked-column variant; the R-deck instances of the family use native
+  # charts, but the pipeline fills think-cell charts, so templates in this
+  # family standardise on tc. Future variants (line, bar) join as new pages
+  # under their own names. No alias key: two mapping keys for one layout
+  # would make the spec-writing model pick between them.
+
+  - page: 7
+    name: labeled_row_stack
+    note: Robotisation 168, the 8-page case-study family (R168-R203).
+      Grey label cells on the left, one content cell per row, logo/photo
+      block top right. Built at 4 rows (the family constant); row-count
+      parameterisation is the follow-up task after batch 2.
+
+  - page: 8
+    name: headed_columns
+    note: Robotisation 24. Icon + green header + one-line subhead + check
+      divider + bulleted body, three columns. Built at 3 columns (modal
+      count, 22 of 42 pages); column-count parameterisation follows.
+
+  - page: 9
+    name: single_text_block
+    note: Robotisation 8, the R8 five-page family. Section statement on the
+      "Contrast 4" layout; the left band and deco live on the layout.
+
+  - page: 10
+    name: table_block
+    note: Robotisation 79, the six-page shape-built table family. Left rail
+      cell, five headers, five data rows (ungrouped), bottom legend.
+
+  - page: 11
+    name: main_with_sidebar
+    note: DD T1A 44. CANONICAL BY FIAT - the five delivered pages are five
+      different fingerprint families; D44 was chosen as the proposal
+      deliverable-focus page. One page of direct evidence, no more.
+
+  - page: 12
+    name: chart_full
+    note: Critical Materials 3. Two think-cell charts (Chart 24 upper,
+      Chart 20 lower, one CChartSE OLE). Charts must be named chart_main /
+      chart_lower through the think-cell menu before the first fill.
+
+  - page: 13
+    name: process_chain
+    note: Robotisation 127, five-step workflow. The five step headers
+      (ee4pHeader1) carry think-cell tags - tc-managed elements, edited in
+      the tc UI, never renamed or filled by the pipeline.
+
+  - page: 14
+    name: logo_wall
+    note: Critical Materials 15 (twin D9). Frame only - the 30-logo wall is
+      a manual asset zone, deliberately not gridded into slots.
+
+  - page: 15
+    name: person_grid
+    note: Critical Materials 13 (twin D7). 8 person cards + 8 expert rows,
+      ungrouped; 13 portrait media replaced with grey placeholders.
+
+  # Chart family (BP3, same convention as the BF1 chart_side_text note):
+  # stacked_column_with_insights (page 1) and column_simple_with_insights
+  # (page 16) are two variants of one family - think-cell chart left,
+  # insights rail right, same five slots, same chart_main name. The stacked
+  # variant argues composition moving over time; the simple variant argues
+  # levels across options at one moment. A third variant, bar_with_insights
+  # (horizontal bars for long category labels), is BACKLOG: building it
+  # needs placeholder data of its own shape (revision_01 section 19), and
+  # no alias keys either way.
+
+  - page: 16
+    name: column_simple_with_insights
+    note: Copy of page 1 with think-cell series labels removed and segment
+      labels set to value-only (percentage dropped - always 100 percent on
+      a single series). Built for single-series scenario/option columns;
+      first real use is the EAF pipeline page (c240).
+
+  - page: 17
+    name: data_table
+    note: data_table shell (design_table_layout.md, owner-approved
+      2026-09-02). Title and footnote placeholders plus ONE rectangle
+      (slot_table_region) declaring the table area - the pipeline
+      deletes it and constructs a native table there at build time
+      (revision_01 s45 ruling; s22 safety evidence in
+      docs/probe_table_paths.md). First layout whose body shape is
+      code-built; the page itself was added programmatically from the
+      page-16 shell, geometry from the reference deck's Table 15.
+
+
+
+  - page: 18
+    name: profile_row_stack
+    note: "Owner ruling 2026-09-07 (shim path A). Page 7 duplicated BY
+      HAND in PowerPoint (MASTER_SESSION_STEPS session; the programmatic
+      zip clone corrupted the master - incident + diagnosis on record:
+      PowerPoint-native duplicate clones tags/oleObject, shares images),
+      then the eyebrow strip, USE CASE tag, logo dividers and photo/logo
+      slots deleted in the Selection Pane. The PROFILE variant of the
+      row-stack skeleton: two intents, two entries; labeled_row_stack
+      keeps the A5 ranked-list shim role with its mandatory sequence
+      decoration. Owner-verified 2026-09-07 (stamp b0dfe36e...)."
+
+  # Chart family additions (owner hand session 2026-09-15, evening): three
+  # PowerPoint-native duplicates of pages 1 / 16 / 1, specification and
+  # as-built readback in docs/NEW_CHART_LAYOUTS_RESEARCH.md and
+  # docs/MASTER_SESSION_STEPS.md.
+  - page: 19
+    name: waterfall_with_insights
+    note: Page 1 duplicated by hand, the stacked chart replaced by a
+      think-cell waterfall (build-up; datasheet 100 / 30 / -20 / e), named
+      chart_main; the insights rail unchanged.
+
+  - page: 20
+    name: combo_column_line_with_insights
+    note: Page 16 duplicated by hand, the chart replaced by a think-cell
+      stacked column with the second series turned into a line on the same
+      value axis (single axis by owner ruling, both axes hidden), named
+      chart_main; the insights rail unchanged.
+
+  - page: 21
+    name: chart_with_table
+    note: Page 1 duplicated by hand, the rail slots removed, the chart
+      header widened to the two-thirds line and a slot_table_region
+      rectangle added on the right for the native table; chart chart_main.
+
+
+  - page: 22
+    name: chart_over_cards
+    note: Drawn by hand on 2026-09-17 from a blank Title and subtitle page.
+      Two-line chart header across the content width, a think-cell stacked
+      column chart_main across the width under it, four cards below (head
+      box in the brand green over a bullet body), footnote. Header drawn at
+      the built position 1404000; the engine's title-to-body shift moves the
+      text slots by 32085.

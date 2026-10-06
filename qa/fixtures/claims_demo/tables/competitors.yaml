@@ -1,0 +1,135 @@
+# Competitor board spec (HAND-WRITTEN 2026-09-02 per owner order - the
+# architect-proposal mechanism is not waited for). Six columns mirroring
+# the reference page 9, corrected by our own rules:
+#   - the condemned mixed classification (c402) is replaced by c403's
+#     PRIMARY axis as a declared scale (M3); the axis DECISION is
+#     thesis-carried (s38), each cell VALUE is a traceable attribute
+#   - volume and revenue are reference columns into the registry, so
+#     bases and tiers ride with the referenced claims; the volume column
+#     declares NO basis on purpose (cross-company boards mix bases; the
+#     M1 null-warning puts that in front of the frame-locker)
+#   - the reference's Revenue cell mixed Mt and EUR in one column;
+#     split here (column-unit-mix blocks it anyway)
+row_vocabulary: competitors
+row_arity: 1
+# Grouping (2026-09-02, operator judgement pending owner review): the
+# reference deck's Tier 1/2/3 bands encode the ANALYST'S threat reading
+# and are part of the classification c402 condemned - that story is
+# thesis material (s38). The bands here are the RESEARCH'S OWN taxonomy:
+# section 6.3 "Verified players" vs 6.4 "Challengers outside the
+# industry" - traceable to headings, zero judgement added.
+grouping: source_section
+columns:
+  - key: source_section
+    label: "Research section (grouping band)"
+    display_note: ""
+    domain: scale
+    scale: ["Verified players", "Challengers outside the industry"]
+    value_structures_allowed: [atom_categorical]
+
+  - key: feedstock_origin
+    label: "Feedstock origin (c403 primary axis)"
+    display_note: ""   # parenthetical is an internal pointer, not reader copy
+    domain: scale
+    scale: ["PIR-led", "PCR-led", "both", "mainly non-metal"]
+    value_structures_allowed: [atom_categorical, empty]
+  - key: volume
+    label: "Volume (as reported; basis rides with the referenced claim)"
+    domain: unit
+    unit: Mt
+    # display_note "" 2026-09-03: deliberate silence - per-cell basis
+    # annotations carry comparability IN the cell (owner: information
+    # the reader must cross-reference is information they do not have)
+    display_note: ""
+    value_structures_allowed: [reference, empty]
+  - key: revenue_eur
+    label: "Revenue (EUR only; non-EUR reporting goes empty with reason)"
+    domain: unit
+    unit: EUR
+    # Owner ruling 2026-09-02 (the c465 case): this column asks "how big
+    # is this company NOW" - a series target takes its LATEST point, and
+    # the cell names the period. Column-level rule, not a Nordic
+    # special case. Missing declaration + series target = block.
+    series_point: latest
+    # owner edit 2026-09-03: latest-point periods differ by company
+    # (FY2025 vs 2022); a reader assumes one period unless told
+    display_note: EUR only, latest period - differs by company
+    value_structures_allowed: [reference, empty]
+  - key: origin_country
+    label: "Country of origin"
+    domain: entity_set
+    value_structures_allowed: [set, empty]
+  - key: footprint_overlap
+    label: "Overlap with Alpha footprint"
+    domain: entity_set
+    value_structures_allowed: [set, empty]
+  - key: processing_depth
+    label: "Processing depth (c403 column one)"
+    display_note: ""
+    domain: scale
+    scale: ["pure trading", "trading plus shredding",
+            "shredding plus downstream integration"]
+    # sets allowed (owner 2026-09-02): axis values are not mutually
+    # exclusive for diversified players
+    value_structures_allowed: [atom_categorical, set, empty]
+  - key: acquisition_mode
+    label: "Acquisition mode (c403 column two)"
+    display_note: ""
+    domain: scale
+    # re-derived axis (owner ruling 2026-09-02; c403 updated same day)
+    scale: ["in-plant", "container collection",
+            "OEM-appointed channel", "merchant purchase"]
+    # sets allowed (owner 2026-09-02, the Bravo L507 must-catch)
+    value_structures_allowed: [atom_categorical, set, empty]
+  - key: overlap_n
+    label: "Alpha-shared countries (ISO 3166-1 alpha-2 codes)"
+    domain: unit
+    unit: count
+    # owner order 2026-09-02: deterministic value-to-shade fill; the
+    # value domain is Alpha's own country count. Hue anchors are a brand
+    # asset in mapping table_style, owner-selected from the template
+    # palette (green family excluded: green already carries emphasis).
+    # display domain 0-8 (owner 2026-09-03: with 0-15 every live value
+    # crowded into the light third and adjacent steps were
+    # indistinguishable). 8 leaves headroom over the observed max (5);
+    # values above the max render CLAMPED with a build notice telling
+    # the operator to revise this domain (an M5 act).
+    heatmap: {min: 0, max: 8}
+    # column-level attribution (owner 2026-09-03, re-landed 2026-09-04):
+    # cells show ISO codes with NO per-cell superscript. The attribution
+    # LIVES in the column header ("ISO 3166-1 alpha-2 codes") and the
+    # Sources footnote (per-company, markers) - NOT in a table-bottom
+    # note: "footprint sources registered per company in the claim
+    # registry" was internal-process language on a reader-facing page
+    # (owner removal order 2026-09-04, hard rule). The READER half stays:
+    # display_label strips the header parenthetical as documentation, so
+    # this note is the only on-page place explaining the code format.
+    display_note: ISO 3166-1 alpha-2 country codes
+    value_structures_allowed: [reference, empty]
+  - key: business_model
+    label: "Business model"
+    domain: prose
+    value_structures_allowed: [prose, reference, empty]
+rows_expected:
+  - [Charlie]
+  - [Bravo]
+  - [Delta]
+  - [Golf]
+  - [Echo]
+  - [Nordic]
+  - [Juliet]
+  - [Foxtrot]
+  - [Orion]
+  - [Pegasus]
+  # Kilo -> Kilo (owner ruling 2026-09-02): the row is in this
+  # table because a mill-captive recycler competes for scrap, and
+  # that role belongs to Kilo (L576), not the Kilo group
+  - [Kilo]
+  - [Hotel]
+
+# s40 evidence-boundary note (owner 2026-09-03, GAP 4): rides the
+# table-foot notes row; also answers "whose classification are the
+# bands" (the grouping-band exception the owner flagged)
+scope_note: Bands = the research's own sections, not a threat ranking;
+  evidence bounded by research section 6
+

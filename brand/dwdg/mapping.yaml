@@ -1,0 +1,2438 @@
+# DWDG brand pack: semantic layout name -> template file + slot bindings.
+#
+# One entry per layout. Slot keys here are the keys a PageSpec uses. The values
+# bind each slot to a physical element and say which pipeline pass owns it:
+#
+#   kind: chart   rendered into the .ppttc by render.py, addressed by tc_name
+#   kind: text    filled by postprocess.py, addressed by shape_name
+#
+# Phase 0 finding F11: postprocess must anchor on the manually assigned slot_
+# names only. think-cell renumbers its own shapes on every run, so a name like
+# "Chart 16" is never a valid anchor.
+
+# CJ6 relation vocabulary (machine tokens): parallel (co-equal independent
+# aspects) / contrast_pair / chain (derivation or progression) /
+# two_plus_one (a contrast pair plus a turning conclusion) /
+# ordered_member / single_subject_profile / reading (one chart as the
+# subject, readings as satellites) / main_aside / single_assertion.
+# chart_full declares none: its two-chart relation is UNKNOWN and the
+# layout is retired (s31).
+
+layouts:
+
+  stacked_column_with_insights:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [trend]
+    not_for:
+      - "a cross-sectional comparison at one moment (column_simple_with_insights)"
+    # Phase 0 decision D3: the .ppttc template field names a file and cannot
+    # select a slide inside it, so every layout is a single-slide file split
+    # out of brand/dwdg/master_all_layouts.pptx.
+    #
+    # This path is generated. Edit the page in master_all_layouts.pptx and run
+    # engine/split_layouts.py; editing the file named here is edit-in-place on
+    # a build artefact and the next split overwrites it.
+    template_file: layouts/stacked_column_with_insights.pptx
+    # CJ6 (2026-08-31): the relation among this page claims that the
+    # layout PRESUMES. The architect judges each A page actual
+    # relation; code refuses a mismatch naming both sides.
+    relations: [reading]
+    when_to_use: >
+      Use when the argument is how a composition MOVES over time: stacked
+      columns per period on the left, the reading of that movement on the
+      right. The argument shape matters more than the data shape (BL2): a
+      claim with categories and periods only belongs here if the page's
+      point is the change across those periods. When the point is a
+      cross-sectional comparison at one moment - who is biggest today, how
+      levels differ - do not use it, even if the data technically stacks:
+      that page wants a bar layout or chart_full. Signals: the title speaks
+      of rising, falling, shifting or converging; the columns are periods,
+      not peers. Family (BP3): column_simple_with_insights is this
+      layout's single-series sibling - same five slots, same insights
+      rail - arguing levels across options at one moment instead.
+      Segment cap (CA2-B): think-cell floats a segment's label outside the
+      column once the segment drops below label height (~0.17in, ~4 percent
+      of the plot). A few floated labels are house-tolerated (C3 does it);
+      a series with more than ~8 segments, or several under 4 percent of
+      the column, gets aggregated into an Other row first - a derived
+      claim under BN2, with the Other membership stated in its note
+      (revision_01 section 18).
+
+    elements:
+
+      chart:
+        kind: chart
+        # Reading order drives footnote numbering. A think-cell chart rebuilds
+        # its own labels, so its marker rides on the header above it.
+        #
+        # AS-BUILT frame (CD3/CE6, final drag 2026-08-30; xfrm, inches):
+        # 1.405, 2.087, 5.885 x 4.665 (right edge 7.29). Verified: with c242
+        # data the widest label lands flush at the 0.60 margin, gap 0.00. The label gutter is NOT a layout constant: tc
+        # right-aligns series labels against the plot's left edge, so
+        # visible-left = xfrm-left minus the WIDEST LABEL OF THE CURRENT
+        # DATA (CE5). Rebuild rule: drag the OUTER frame's left edge until
+        # the ruler band's left edge aligns with the title's left edge
+        # (15.4cm-left on the centre-zero cm ruler); top 4.6cm-up, right
+        # 1.4cm-right, bottom 8.0cm-down. NEVER set this frame
+        # programmatically - revision_01 section 22.
+        order: 20
+        marker_slot: left_header
+        tc_name: chart_main
+        chart_type: stacked_column
+        # F3: think-cell puts datasheet row 1 at the top of the stack. Claim
+        # rows are written largest first and belong at the bottom, so reverse.
+        stack_from: bottom
+        role: primary_chart
+
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        max_chars: 160
+        role: page_title
+
+      left_header:
+        kind: text
+        order: 10
+        shape_name: slot_left_header
+        max_chars: 80
+        role: chart_column_header
+        # two lines (owner ruling 2026-09-15): the chart title at 14 bold, the unit name at 12 regular
+        font_sizes: [14, 12]
+
+      right_header:
+        kind: text
+        order: 30
+        shape_name: slot_right_header
+        max_chars: 80
+        role: insights_column_header
+
+      insights:
+        kind: text
+        order: 40
+        shape_name: slot_right_body
+        # Capacity measured in Phase 0: the shape is 3.94in tall with
+        # spAutoFit, a 12pt line occupies about 0.196in, giving 20 usable
+        # lines. One insight costs 5 lines (head, three body lines, gap).
+        max_lines: 20
+        chars_per_line: 45
+        role: insights_body
+
+      footnote:
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        # Right edge (owner ruling 2026-09-10): the master's box runs to
+        # 10849942 EMU, 73.8 pt UNDER the copyright line (left edge 9912424).
+        # The standalone path writes this width instead: right edge 9840415,
+        # 5.7 pt clear of the copyright line, the same gap headed_columns and
+        # profile_row_stack have in the master. Master untouched.
+        width_emu: 8677777
+        # The shape is 10.59in wide and 0.32in tall at y=7.16, on a 7.5in
+        # slide, with no autofit: text that does not fit runs off the bottom
+        # rather than shrinking or clipping. The template ships 264 characters
+        # across two paragraphs and fills that box, so a line holds roughly 200
+        # characters and two lines is the design ceiling. Hence 400.
+        #
+        # This now has to cover the Notes line as well as Sources. A page using
+        # the four BCM claims comes to 230. A page that pulled in every
+        # distinct note in the registry would reach 851, which is why the
+        # capacity warning matters more than it did when only Sources was
+        # generated. Raising the number is not the fix; there is no room below
+        # y=7.5. Split the page instead.
+        max_chars: 400
+        role: sources_and_notes
+
+  # ── Batch 1 layouts, split from master_all_layouts.pptx pages 2-6 ──────
+  #
+  # Two conventions introduced with this batch:
+  #
+  #   `manual:` blocks record shapes that are part of the template's structure
+  #   but that no pipeline pass fills: picture slots awaiting a human asset
+  #   drop, and the rail's dimming masks. pydantic ignores the key; it is
+  #   documentation for humans and for Claude when writing specs. Nothing in
+  #   `manual:` may appear as a PageSpec slot.
+  #
+  #   `pipeline_status: tc_managed` marks a layout whose body is a live
+  #   think-cell object (Gantt, agenda). ppttc cannot fill those objects
+  #   (F8/F14: it fills charts only), so the pipeline's reach on such a page
+  #   is the title alone. Content is edited by a human in the think-cell UI;
+  #   the object recalculates itself. Do not add chart elements here.
+
+  left_rail_menu:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [single_message_with_evidence]
+    not_for:
+      - "client-facing analysis of any kind"
+      - "a case study inside a study body (labeled_row_stack)"
+    template_file: layouts/left_rail_menu.pptx
+    # pack layout (owner 2026-08-31): pages of this layout come as a
+    # deliberate consecutive pack (its when_to_use says so), so the
+    # adjacent-same-layout diversity warning exempts DECLARED packs.
+    # Exemption by declaration only - checkers never guess.
+    pack: true
+    # CJ6 (2026-08-31): the relation among this page claims that the
+    # layout PRESUMES. The architect judges each A page actual
+    # relation; code refuses a mismatch naming both sides.
+    relations: [main_aside]
+    when_to_use: >
+      Use for a credentials case page: one past engagement presented against
+      the firm's fixed service menu, the relevant service dimmed-out rail
+      showing where this case sits. Avoid for anything that is not the firm
+      presenting its own track record - client-facing analysis never uses the
+      rail, and a single case study inside a study body belongs to
+      labeled_row_stack or case-study layouts instead. Signals: the deck
+      section is "who we are / what we have done"; pages come as a pack
+      (D16-D27 run twelve in a row); the rail text itself never changes
+      between pages, only the dim masks move and the right half swaps.
+
+    elements:
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        # Same title placeholder as every content page; D16-D27 ship
+        # two-line titles up to 152 chars.
+        max_chars: 160
+        role: page_title
+
+      case_intro:
+        kind: text
+        order: 10
+        shape_name: slot_case_intro
+        # 7.80x1.31in, spAutoFit, 12pt. The shipped D16 text is 446 chars in
+        # 3 paragraphs (bold case-name line + description) and fills the box:
+        # 1.31in / 0.196in-per-12pt-line = 6 lines of ~75 chars.
+        max_lines: 6
+        chars_per_line: 75
+        max_chars: 450
+        role: case_intro
+
+    manual:
+      static:
+        - "Service-menu rail text (Content Placeholder 5/20, Rectangle
+           11/13/28/30/34/39/42/44/49/50/51/52/55/56/57/58): FIXED
+           house content, never filled, never blanked. The rail IS the
+           firm menu (registered P1 round 2). NOTE (C3 2026-08-31):
+           Content Placeholder 20 is NOT rail content - it is a 1-char
+           'S' stub (a 'Sources:' remnant) and is blanked below."
+      project_specific:
+        # Owner adjudication 2026-08-31 (C2): the page's RIGHT half is a
+        # case trace from the source deck (slot_case_intro names one
+        # project - bio-plastics substitution - and the three shots and
+        # the title follow it). NOT fixed house content: the correct
+        # source is the brief or a case asset library, neither of which
+        # exists yet. The build does not touch these (deleting them
+        # empties half the page); replacing them per project is a
+        # MANDATORY pre-delivery manual step (see finish below).
+        - shape_name: slot_title
+        - shape_name: slot_case_intro
+        - shape_name: slot_shot_1
+        - shape_name: slot_shot_2
+        - shape_name: slot_shot_3
+      finish:
+        - item: "Replace the case half (title, case intro, three shots)
+            with THIS project's case - template ships another project's
+            bio-plastics case, which must never reach a client unswapped."
+          mandatory: true
+      images:
+        - shape_name: slot_shot_1   # 4.93,2.90 4.30x2.27in
+        - shape_name: slot_shot_2   # 6.46,3.78 4.30x2.27in
+        - shape_name: slot_shot_3   # 8.47,4.63 4.27x2.27in
+        # Staggered deliverable-page screenshots (step +1.55x, +0.88y).
+        # Project-specific (see above); currently carry the D16 originals,
+        # which contain client material: replace before any external use.
+      blank_on_build:
+        - shape_name: "Content Placeholder 20"
+          # C3 (owner 2026-08-31): 1-char 'S' stub in the footer, the
+          # remnant of the source deck's 'Sources:' label. Non-empty and
+          # not prompt text, so both P1-era scans passed it - the
+          # placeholder-stub QA check now exists for this class.
+      masks:
+        - shape_names: [slot_rail_dim_1, slot_rail_dim_2, slot_rail_dim_3]
+        # White 71%-alpha rectangles laid OVER the inactive rail regions;
+        # the active menu item reads as highlighted because it is the one
+        # not covered (measured from D16 XML - the rail dims inactive items,
+        # it does not paint active ones). Not text slots: repositioning per
+        # page is a manual step today. Template ships them in the D16 state
+        # (first section's first items active).
+
+  bio_profile:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [single_message_with_evidence]
+    not_for:
+      - "client-side people or galleries of many people (person_grid)"
+      - "firm-level credentials (left_rail_menu or the track-record layouts)"
+    template_file: layouts/bio_profile.pptx
+    # CJ6 (2026-08-31): the relation among this page claims that the
+    # layout PRESUMES. The architect judges each A page actual
+    # relation; code refuses a mismatch naming both sides.
+    relations: [single_subject_profile]
+    when_to_use: >
+      Use for one team member's profile page in a proposal: who this person
+      is and why they are relevant to this engagement, followed by their
+      track record. One person per page; D31-D35 ship five geometrically
+      identical pages in a row. Avoid for client-side people (use person_grid
+      for galleries of many people) and for firm-level credentials (that is
+      left_rail_menu or the track-record layouts). Signals: the page title is
+      a person's name and role; content divides into "profile and relevance"
+      plus "experiences"; a portrait photo anchors the top left.
+
+    # semi-fixed section heads, registered as furniture (P1):
+    # ZoneTexte 3 "Profile and relevance for the project",
+    # ZoneTexte 4 "Experiences". b_content does NOT write them
+    # (verified: it fills title and name_link only).
+    elements:
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        # Name, role, organisation on one line ("Sébastien Frendo, Founder &
+        # CEO, DWDG" = 37 chars). The box takes two lines but the design is
+        # single-line.
+        max_chars: 80
+        role: person_name_role
+
+      profile_body:
+        kind: text
+        order: 10
+        shape_name: slot_profile_body
+        # 8.86x1.85in, spAutoFit, 12pt: 9 lines of ~78 chars. Shipped D31
+        # text is 445 chars in 4 bullets and sits comfortably.
+        max_lines: 9
+        chars_per_line: 78
+        role: profile_relevance_bullets
+
+      exp_body:
+        kind: text
+        order: 20
+        shape_name: slot_exp_body
+        # 8.85x3.02in, spAutoFit, 12pt: 15 lines of ~78 chars. Shipped:
+        # 426 chars across 6 dated entries, newest first.
+        max_lines: 15
+        chars_per_line: 78
+        role: experience_entries
+
+      name_link:
+        kind: text
+        order: 30
+        shape_name: slot_name_link
+        # 2.22x0.81in, 14pt: 3 lines of ~24 chars. Ships name + LinkedIn.
+        # declared design size of the name head (see eyebrow_num note)
+        font_size: 14
+        max_lines: 3
+        chars_per_line: 24
+        role: name_and_link
+
+    manual:
+      finish:
+        - item: "Drop the person's portrait into slot_photo and the country
+            flag into slot_flag (grey neutral placeholders ship otherwise)."
+          mandatory: true
+      # blank_on_build entry for "Content Placeholder 14" withdrawn 2026-09-02:
+      # the shape was DELETED in the master session (transition retired,
+      # U+200B guard confirms zero residue).
+      images:
+        - shape_name: slot_photo    # 0.60,1.60 2.03x2.01in, circular crop
+        - shape_name: slot_flag     # 0.59,1.70 0.34in circle over the photo
+        # Both ship as flat grey placeholders. Portrait and nationality
+        # badge are human asset drops; delete slot_flag on pages that do
+        # not want the badge.
+
+  gantt_timeline:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [sequence]
+    not_for:
+      - "conceptual undated sequences (process_chain)"
+      - "historical timelines of events"
+    template_file: layouts/gantt_timeline.pptx
+    pipeline_status: tc_managed
+    when_to_use: >
+      Use for the project-plan page of a proposal: activities against a
+      calendar, phase groups, milestone markers, a meetings summary row.
+      Exactly one per proposal, in the offer/approach section. Avoid for
+      conceptual (undated) sequences - that is process_chain - and for
+      historical timelines of events, which are usually a labeled row or
+      matrix layout. Signals: real calendar dates matter; bars and
+      milestones would need repositioning when dates shift; the source
+      pages (C9, D47, R2, S4) all sit in proposals.
+    # The body is a live think-cell Gantt (CGanttSE, 93 tagged shapes,
+    # 309,760-byte OLE). ppttc cannot fill it; the pipeline fills the title
+    # and stops. Activities, dates and milestones are edited in the
+    # think-cell UI and the object reflows itself. The template ships the
+    # C9 skeleton: 5 activity groups, arrow-ended bars, milestone
+    # triangles, bottom Meetings band.
+    manual:
+      # warn_on_build (footer occlusion) withdrawn 2026-09-02: the gantt
+      # was resized by hand in the tc UI, twice. AS-BUILT geometry read
+      # from the file 2026-09-02 (second drag): content top 1104900 EMU
+      # = 3.069 cm (aligned to chart_full's subtitle top, exactly),
+      # content bottom 6516688 EMU = 18.102 cm (8pt footer boxes start
+      # 18.25 cm, dwdg mark 18.13 cm on sibling layouts). Content-zone
+      # tops on sibling pages run 3.036-3.327 cm; the gantt sits inside
+      # that band. Footer elements for this page's own layout ('Title
+      # and Content'): owner ruled BACKFILL 2026-09-02 - plan pending
+      # owner review (TODO 11).
+      finish:
+        - item: "Gantt CONTENT is the template's other project (April/Mai
+            bars, 'Location of mines' activities): rebuild activities,
+            dates and milestones for THIS project in the think-cell UI."
+          mandatory: true
+        - item: "Resize the gantt frame by hand in the tc UI to clear the
+            footer band, then record the as-built geometry (s22: never
+            programmatic)."
+          mandatory: true
+
+    elements:
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        # C9 ships a two-line 153-char conclusion title.
+        max_chars: 160
+        role: page_title
+
+  tc_agenda_object:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: []
+    not_for:
+      - "hand-built content lists"
+      - "decks under about 10 pages"
+    template_file: layouts/tc_agenda_object.pptx
+    pipeline_status: tc_managed
+    when_to_use: >
+      Use for the deck's table of contents and for every chapter divider:
+      in this house style the same think-cell agenda page recurs, with the
+      current chapter highlighted (20 instances across all four decks).
+      Avoid hand-built content lists - the whole point of the object is
+      that rows derive from chapter slides automatically. Signals: the
+      page lists the deck's sections; the deck has more than ~10 pages;
+      a section is opening.
+    # The body is a live think-cell agenda (CAgendaSE). Rows are NOT
+    # shapes the pipeline may touch: think-cell derives one row per
+    # chapter slide in the file and rewrites them on every edit (verified
+    # 2026-08-27: duplicating the chapter slide grew a row on both copies;
+    # deleting it shrank them back). The template ships one placeholder
+    # chapter ("1. Chapter title"). The slide hangs on the "Agenda"
+    # layout, which carries the corner deco.
+
+    # No pipeline-fillable elements on this layout. Ruled 2026-08-31
+    # (revision_01 s25): the title stays the shipped "Agenda", which is
+    # what every corpus instance shows.
+    elements: {}
+
+    manual:
+      finish:
+        - item: "Chapter naming in the think-cell UI (the agenda field is
+            tc-managed; M1 negative probe on record - not fillable as
+            'Agenda' from a .ppttc)."
+          mandatory: true
+      tc_field_title:
+        - shape_name: slot_title
+          # The paragraph holds an <a:fld> think-cell automation field
+          # carrying "Agenda", not a plain run. postprocess crashes on it
+          # (its palette finds no body prototype), so the previous
+          # `kind: text` entry disagreed with reality and was removed.
+          # Probe M1 (2026-08-31) addressed the field from a .ppttc as
+          # name "Agenda" and filled nothing. M1 is a NEGATIVE probe: it
+          # proves only that "Agenda" is not the field's automation name.
+          # It does NOT prove the field is unfillable (s21: a failed
+          # experiment is not evidence). If a custom heading is ever
+          # needed, first recover the real automation name (fld payload /
+          # OLE m_strName), or edit it in the think-cell UI.
+
+  cover_title:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: []
+    not_for:
+      - "section openers inside the deck"
+      - "any page that argues something"
+    template_file: layouts/cover_title.pptx
+    when_to_use: >
+      Use as page 1 of every deliverable: study name, genre line, date.
+      This is the art variant (brand watermark canvas from the "Cover"
+      slide layout); a photo-cover variant exists in the source decks but
+      is not built yet. Avoid for section openers inside the deck - those
+      are tc_agenda_object chapters or section layouts. Signals: it is
+      literally the first page; nothing on it argues anything.
+    # All deco (logo band, watermark, blobs, CONFIDENTIAL disclaimer,
+    # client-logo placeholder) lives on the "Cover" slide layout, not the
+    # slide. The slide carries exactly three text slots.
+
+    elements:
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        # ctrTitle placeholder, 12.13x1.35in, normAutofit. C1 ships 68
+        # chars over three lines; three lines at cover size is ~110 chars.
+        max_chars: 110
+        role: study_title
+
+      subtitle:
+        kind: text
+        order: 10
+        shape_name: slot_subtitle
+        # 8.11x0.57in single line ("Collaborative study" = 19 chars).
+        max_chars: 60
+        role: genre_line
+
+      date:
+        kind: text
+        order: 20
+        shape_name: slot_date
+        # 4.39x0.45in. House format: month + year ("April 2026").
+        max_chars: 20
+        role: cover_date
+
+  # ── Batch 2 layouts, master pages 7-8 ─────────────────────────────────
+  #
+  # chart_side_text (BF1): not an entry here on purpose. It is the skeleton
+  # family that stacked_column_with_insights belongs to; see layouts.yaml.
+  #
+  # Both batch-2 layouts are built at the modal element count (4 rows,
+  # 3 columns). Variable counts are handled by the geometry-parameterisation
+  # pass planned as the follow-up task (BE4/BF2), not by variant files.
+
+  labeled_row_stack:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [single_message_with_evidence]
+    not_for:
+      - "aggregate evidence across many instances"
+      - "comparing instances side by side (table_block, data_table)"
+      - "anything whose left column is not a label rail"
+    template_file: layouts/labeled_row_stack.pptx
+    # pack layout (owner 2026-08-31): pages of this layout come as a
+    # deliberate consecutive pack (its when_to_use says so), so the
+    # adjacent-same-layout diversity warning exempts DECLARED packs.
+    # Exemption by declaration only - checkers never guess.
+    pack: true
+    # CJ6 (2026-08-31): the relation among this page claims that the
+    # layout PRESUMES. The architect judges each A page actual
+    # relation; code refuses a mismatch naming both sides.
+    # A5 shim (owner 2026-08-31): ordered_member added because the
+    # library has NO ranked-list layout (N29 records the gap; the
+    # bar_with_insights backlog entry points at the same hole). An
+    # ordered page here must carry explicit rank labels in the row
+    # label slots. Remove ordered_member when a ranked-list layout
+    # lands.
+    relations: [single_subject_profile, ordered_member]
+    # ordered_sequence_member precondition WITHDRAWN 2026-09-09 (owner
+    # ruling; the storyline-side "no sequence field, refuse" check went
+    # with it). No replacement condition.
+    when_to_use: >
+      Use for one named deployment, company or product instance presented
+      against a fixed question grid: who deployed what and where, who
+      supplied it, what the use case is, what it delivered. The house
+      case-study page - 69 pages across the four decks, always recurring as
+      a pack with identical row labels. Avoid for aggregate evidence across
+      many instances (state_of_play layouts), for comparing instances
+      side by side (matrix_grid or table_block), and for anything whose
+      left column is not a label rail. Signals: page title names one
+      company or deployment; an eyebrow strip carries a running number and
+      sector label; logos and a product photo sit top right.
+
+    elements:
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        # R168 ships a two-line 123-char headline.
+        max_chars: 160
+        role: page_title
+
+      eyebrow_num:
+        kind: text
+        order: 1
+        shape_name: slot_eyebrow_num
+        # Running number in the 0.20in circle ("3").
+        max_chars: 3
+        role: case_number
+        # design size of the number chip - declared, so the typography
+        # gate verifies it against this and the 11-14 band but keeps it
+        # out of the accidental-mix census (owner ruling 2026-09-04)
+        font_size: 11
+
+      eyebrow_label:
+        kind: text
+        order: 2
+        shape_name: slot_eyebrow_label
+        # 3.70in single line at 12pt ("Energy & utilities - Quadruped").
+        max_chars: 40
+        role: sector_label
+
+      subhead:
+        kind: text
+        order: 10
+        shape_name: slot_subhead
+        # 7.98in single line ("Offshore platform inspection").
+        max_chars: 80
+        role: case_subhead
+
+      label_1:
+        kind: text
+        order: 20
+        shape_name: slot_label_1
+        note: 'When the payload relation is ordered_member, start this
+          label with its rank numeral (1) - the rank-labels gate blocks
+          a ranked page whose labels do not show their order'
+        # Grey label cells, 1.53in wide, 12pt: ~15 chars per line. Rows 1-2
+        # are 0.70in (3 lines); ships "Context & deployment".
+        max_lines: 3
+        chars_per_line: 15
+        role: row_label
+
+      body_1:
+        kind: text
+        order: 21
+        shape_name: slot_body_1
+        # 8.52x0.70in fixed box, 12pt: 3 lines of ~87 chars. Ships 93.
+        max_lines: 3
+        chars_per_line: 87
+        role: row_body
+
+      label_2:
+        kind: text
+        order: 30
+        shape_name: slot_label_2
+        note: 'When the payload relation is ordered_member, start this
+          label with its rank numeral (2) - the rank-labels gate blocks
+          a ranked page whose labels do not show their order'
+        max_lines: 3
+        chars_per_line: 15
+        role: row_label
+
+      body_2:
+        kind: text
+        order: 31
+        shape_name: slot_body_2
+        # 9.19x0.70in: 3 lines of ~94 chars. Ships 203 across bold runs -
+        # dense but inside the box; treat 200 as the practical ceiling.
+        max_lines: 3
+        chars_per_line: 94
+        role: row_body
+
+      label_3:
+        kind: text
+        order: 40
+        shape_name: slot_label_3
+        note: 'When the payload relation is ordered_member, start this
+          label with its rank numeral (3) - the rank-labels gate blocks
+          a ranked page whose labels do not show their order'
+        # 1.53x1.62in: room for 8 lines, but labels stay short.
+        max_lines: 3
+        chars_per_line: 15
+        role: row_label
+
+      body_3:
+        kind: text
+        order: 41
+        shape_name: slot_body_3
+        # 9.73x1.62in fixed box, 12pt: 8 lines of ~99 chars. Ships 624
+        # (sub-head paragraphs + bullets).
+        max_lines: 8
+        chars_per_line: 99
+        role: row_body
+
+      label_4:
+        kind: text
+        order: 50
+        shape_name: slot_label_4
+        note: 'When the payload relation is ordered_member, start this
+          label with its rank numeral (4) - the rank-labels gate blocks
+          a ranked page whose labels do not show their order'
+        max_lines: 3
+        chars_per_line: 15
+        role: row_label
+
+      body_4:
+        kind: text
+        order: 51
+        shape_name: slot_body_4
+        # 10.52x1.74in: 8 lines of ~107 chars. Ships 434.
+        max_lines: 8
+        chars_per_line: 107
+        role: row_body
+
+      footnote:
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        # renamed slot_footnote in the master session 2026-09-02 (was "Google Shape;763;g3d6336215f1_0_0").
+        max_chars: 220
+        role: sources_and_notes
+
+    manual:
+      # A5 shim (owner 2026-08-31): on an ordered_member page the case
+      # furniture is semantic noise, AND slot_photo occludes body_2's
+      # last 1.3cm (photo left 27.97cm vs body_2 right 29.30cm, measured
+      # on the built p08) - the case-study use never hits that because
+      # its row-2 text is short. Conditional removal; the case-study use
+      # keeps everything below.
+      remove_on_relation:
+        ordered_member:
+          - shape_name: slot_photo
+          - shape_name: slot_logo_1
+          - shape_name: slot_logo_2
+          - shape_name: "Google Shape;384;g3d558e488a3_3_28"  # USE CASE EXAMPLE tag
+          # Owner item 2 (2026-08-31): the stray block + line at
+          # (10.69,1.23)in - the divider BETWEEN the two logo slots,
+          # registered static furniture FOR THE CASE USE ("logo divider
+          # shapes are furniture: leave them"). Removed conditionally
+          # rather than remove_on_build: unconditional deletion would
+          # strip declared furniture from case pages. Deviation from the
+          # instruction's letter reported; one line makes it
+          # unconditional if so ruled.
+          - shape_name: "Google Shape;772;g3d6336215f1_0_0"
+          - shape_name: "Google Shape;773;g3d6336215f1_0_0"
+      images:
+        - shape_name: slot_logo_1   # 9.71,1.08 0.55in square, client logo
+        - shape_name: slot_logo_2   # 10.92,1.07 2.13x0.60, supplier logo
+        - shape_name: slot_photo    # 11.01,1.65 1.99x1.32, product photo
+        # All three ship as flat grey placeholders; human asset drops.
+      static:
+        - "USE CASE EXAMPLE tag (top right) and the logo divider shapes are
+           furniture: leave them - on the CASE use; the ordered_member use
+           removes the tag and the asset slots (see remove_on_relation)."
+
+  # Owner ruling 2026-09-07 (shim dual-role, path A): labeled_row_stack is
+  # the house case-study page AND the A5 ranked-list shim; the shim role
+  # carries mandatory sequence decoration (P1(b)), which barred competitor
+  # PROFILE pages from the layout's own home semantics. Two intents, two
+  # entries - same discipline as declarations-over-whitelists. This entry
+  # is the PROFILE variant: same skeleton, no eyebrow strip, no case
+  # furniture (tag/logos/photo), no sequence precondition.
+  profile_row_stack:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [single_message_with_evidence]
+    not_for:
+      - "members of an ordered sequence (labeled_row_stack)"
+      - "comparing several instances side by side (table_block, data_table)"
+      - "co-equal openable aspects without a shared question rail (headed_columns)"
+    # STATUS (owner ruling 2026-09-07, path C): built, verified (master
+    # page 18 hand-made + owner-stamped; dynamic row heights landed),
+    # NO PAGE USES IT in the locked 23-page storyline - the same round
+    # approved the variant and the budget cut that removed both profile
+    # pages (rulings-unreconciled incident, on record). Kept as a ready
+    # page type for (a) a client follow-up on any single competitor and
+    # (b) a future engagement needing competitor depth. Living examples:
+    # build/acceptance/profile_row_stack/p12_profile.final.pptx
+    # (Derichebourg) and p14_profile.final.pptx (TSR), archived, not
+    # deleted.
+    template_file: layouts/profile_row_stack.pptx
+    pack: true
+    relations: [single_subject_profile]
+    # Content-driven row heights (owner ruling 2026-09-07, plan 1+3): the
+    # case family's fixed row heights assumed near-identical content
+    # lengths across its 69 pages; profile rows vary too much. Heights
+    # are computed from the line estimate (+1 headroom line - a stopgap,
+    # not a fix), rows re-stacked from the first row's template top,
+    # MIDDLE anchor kept. Estimate inputs and written heights go to the
+    # build log per row so estimate drift becomes measurable (the
+    # main_with_sidebar tighter-than-estimate precedent was never
+    # quantified). Overflow past the footnote band REFUSES loudly -
+    # table-capacity discipline, never a silent shrink.
+    row_stack:
+      rows:
+        - [label_1, body_1]
+        - [label_2, body_2]
+        - [label_3, body_3]
+        - [label_4, body_4]
+        - [label_5, body_5]  # cloned from row 4 at build time when a page has five rows (owner ruling 2026-09-15)
+      gap_emu: 165600
+      headroom_lines: 0  # owner ruling 2026-09-14: the one-line headroom was the 1.5 line-pitch era's stopgap; at 1.2 it double-insured
+      font_pt: 12
+      inset_emu: 91400  # reference page 82: body inset 45700 top + 45700 bottom
+    when_to_use: 'Use for ONE named company, deployment or product profiled
+      against a question grid: identity and footprint, assets and supply,
+      what it does, what that means for us. The left rail carries the
+      questions, rows read rightward. Pack semantics (owner ruling
+      2026-09-07): profile pages in the SAME section share the first three
+      row labels verbatim - the fact rows (Origin / Footprint / Scale
+      class) that must line up when the pages are read side by side; the
+      FOURTH row is per-entity, carrying what is singular about this one
+      (an open question, a downstream position). Comparability comes from
+      the same questions being answered, not from forcing the same label
+      onto unlike facts. The SUBHEAD describes the company, never the
+      page ("French scrap recycler: industrial feedstock, owned yards,
+      metal casting" - yes; "competitor profile and the questions still
+      open" - no; owner ruling 2026-09-07). A profile page speaks about
+      one entity only: cross-company comparison belongs to the mode page
+      or the board, never to a profile row. Avoid for members of an ordered sequence
+      (labeled_row_stack, whose eyebrow numbering is mandatory there), for
+      comparing several instances side by side (table_block or the board),
+      and for co-equal openable aspects without a shared question rail
+      (headed_columns).
+
+      '
+    elements:
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        max_chars: 160
+        role: page_title
+      subhead:
+        kind: text
+        order: 10
+        shape_name: slot_subhead
+        max_chars: 80
+        role: case_subhead
+      label_1:
+        kind: text
+        order: 20
+        shape_name: slot_label_1
+        max_lines: 3
+        chars_per_line: 15
+        role: row_label
+      body_1:
+        kind: text
+        order: 21
+        shape_name: slot_body_1
+        max_lines: 3
+        chars_per_line: 87
+        role: row_body
+      label_2:
+        kind: text
+        order: 30
+        shape_name: slot_label_2
+        max_lines: 3
+        chars_per_line: 15
+        role: row_label
+      body_2:
+        kind: text
+        order: 31
+        shape_name: slot_body_2
+        max_lines: 3
+        chars_per_line: 94
+        role: row_body
+      label_3:
+        kind: text
+        order: 40
+        shape_name: slot_label_3
+        max_lines: 3
+        chars_per_line: 15
+        role: row_label
+      body_3:
+        kind: text
+        order: 41
+        shape_name: slot_body_3
+        max_lines: 8
+        chars_per_line: 99
+        role: row_body
+      label_4:
+        kind: text
+        order: 50
+        shape_name: slot_label_4
+        max_lines: 3
+        chars_per_line: 15
+        role: row_label
+      body_4:
+        kind: text
+        order: 51
+        shape_name: slot_body_4
+        max_lines: 8
+        chars_per_line: 107
+        role: row_body
+      label_5:
+        kind: text
+        order: 60
+        shape_name: slot_label_5
+        clone_of: label_4  # not on the template; build_page clones slot_label_4 when a page has five rows (2026-09-15)
+        max_lines: 3
+        chars_per_line: 15
+        role: row_label
+      body_5:
+        kind: text
+        order: 61
+        shape_name: slot_body_5
+        clone_of: body_4
+        max_lines: 8
+        chars_per_line: 107
+        role: row_body
+      footnote:
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        max_chars: 220
+        role: sources_and_notes
+
+  headed_columns:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [parallel]
+    not_for:
+      - "aspects with an order or causal chain (process_chain)"
+      - "a single argument typeset in columns (single_text_block)"
+      - "a shared row dimension rated per column (table_block)"
+      - "labels down a left rail with content per row (labeled_row_stack, profile_row_stack)"
+    template_file: layouts/headed_columns.pptx
+    # CJ6 (2026-08-31): the relation among this page claims that the
+    # layout PRESUMES. The architect judges each A page actual
+    # relation; code refuses a mismatch naming both sides.
+    # A3 (owner adjudication 2026-08-31, BCM p04): three aspects of one
+    # subject in three columns is a REGULAR use of this layout - the
+    # missing vocabulary entry was a coverage gap, not a layout error.
+    relations: [parallel, single_subject_profile]
+    # Strict when_to_use (AX2/BE3): this skeleton serves 12 purposes across
+    # 42 pages and is the easiest to over-select. Work through the
+    # exclusions before choosing it.
+    when_to_use: >
+      Use when the page's point splits into 2-4 co-equal, mutually
+      independent aspects, each openable by a short column header and each
+      readable top-to-bottom on its own; cross-column comparison must be
+      optional, not required. Exclusions, checked one by one: aspects with
+      an order or causal chain belong to process_chain; a single argument
+      typeset in columns belongs to single_text_block; self-contained
+      bordered boxes with no opening header are card_array (the boundary is
+      content organisation: a header opening a top-down read vs a
+      headerless card); the moment a shared row dimension appears - the
+      same criteria rated per column - it is matrix_grid or table_block;
+      labels running down a left rail with content extending rightwards
+      per row are labeled_row_stack. If two or more exclusions feel
+      partly true, pick the more specific skeleton, not this one.
+
+    elements:
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        max_chars: 160
+        role: page_title
+
+      col1_head:
+        kind: text
+        order: 10
+        shape_name: slot_col1_head
+        # 3.18x0.55in, spAutoFit, 14pt. P2-4 (2026-08-31): capacity is
+        # LINES - a 47-char head passed max_chars 60 and wrapped onto a
+        # third line across the divider. Bold 14pt holds ~22 chars/line.
+        max_lines: 2
+        chars_per_line: 22
+        role: column_header
+
+      col1_body:
+        kind: text
+        order: 11
+        shape_name: slot_col1_body
+        # 3.10in wide, 12pt bullets, spAutoFit. Design height 2.24in = 11
+        # lines of ~32 chars; the box may grow to 16 lines before touching
+        # the footer at y=6.9 (R24's third column ships 409 chars and does
+        # exactly that). 11 lines is the design line, 16 the hard stop.
+        max_lines: 11
+        chars_per_line: 32
+        role: column_body
+
+      col2_head:
+        kind: text
+        order: 20
+        shape_name: slot_col2_head
+        # P2-4 (2026-08-31): capacity is LINES, not characters - bold 14pt
+        # in 3.18in holds ~22 chars/line, two lines fit above the divider.
+        max_lines: 2
+        chars_per_line: 22
+        role: column_header
+
+      col2_body:
+        kind: text
+        order: 21
+        shape_name: slot_col2_body
+        max_lines: 11
+        chars_per_line: 32
+        role: column_body
+
+      col3_head:
+        kind: text
+        order: 30
+        shape_name: slot_col3_head
+        # P2-4 (2026-08-31): capacity is LINES, not characters - bold 14pt
+        # in 3.18in holds ~22 chars/line, two lines fit above the divider.
+        max_lines: 2
+        chars_per_line: 22
+        role: column_header
+
+      col3_body:
+        kind: text
+        order: 31
+        shape_name: slot_col3_body
+        max_lines: 11
+        chars_per_line: 32
+        role: column_body
+
+      footnote:
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        # renamed slot_footnote in the master session 2026-09-02 (was "Espace réservé du contenu 5").
+        max_chars: 220
+        role: sources_and_notes
+
+    manual:
+      # Owner ruling 2026-08-31: the template icons (chip / person / cloud)
+      # are SEMANTIC content no pipeline pass selects, so every page shipped
+      # them regardless of what its columns say - the when_to_use mirror
+      # image: a registered slot with no producer. Deleted on every build
+      # until an icon library indexed by concept AND a selection role with
+      # written criteria both exist (a wrong icon is worse than none) - N28.
+      remove_on_build:
+        - shape_name: slot_icon_1   # 0.66,1.91 0.55in square
+        - shape_name: slot_icon_2   # 4.77,1.91 0.55in square
+        - shape_name: slot_icon_3   # 8.89,1.91 0.55in square
+      static:
+        - "The three check-mark divider groups and the hairlines above the
+           bodies are furniture: leave them."
+      # blank_on_build entry for "Sous-titre 3" withdrawn 2026-09-02:
+      # the shape was DELETED in the master session (transition retired).
+
+  # ── Batch 3 layouts, master pages 9-15 ────────────────────────────────
+
+  single_text_block:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [single_message_with_evidence]
+    not_for:
+      - "anything with structure: two sentences arguing with each other"
+      - "an A page (no footnote slot; ruled 2026-08-31)"
+    template_file: layouts/single_text_block.pptx
+    # CJ6 (2026-08-31): the relation among this page claims that the
+    # layout PRESUMES. The architect judges each A page actual
+    # relation; code refuses a mismatch naming both sides.
+    relations: [single_assertion]
+    when_to_use: >
+      Use for a section-opening statement: one assertion the coming section
+      will substantiate, on the near-empty band page. Avoid for anything
+      with structure - two sentences arguing with each other already want a
+      different layout. Signals: the deck is moving between parts; the text
+      is a claim, not evidence.
+    manual:
+      # blank_on_build entry for "Espace réservé du contenu 11" withdrawn 2026-09-02:
+      # the shape was DELETED in the master session (transition retired,
+      # U+200B guard confirms zero residue).
+    # The statement IS this page's typography: the master ships it at 22pt,
+    # the size a section-divider assertion is set in, and the body line the
+    # page_intent adds under it clones that paragraph. Declared as a role
+    # band (owner order 2026-09-17, same family as person_card / step_how)
+    # so the 11-14pt content band is checked where it applies and this role
+    # is verified against its own exact size instead.
+    role_bands:
+      section_statement: 22
+    elements:
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        # The part label in the left band ("Part 1 - Where we stand now").
+        max_chars: 40
+        role: section_label
+      statement:
+        kind: text
+        order: 10
+        shape_name: slot_statement
+        # 8.84in at 22pt, autofit grows downward; shipped 85 chars over two
+        # lines. Three lines is the design ceiling.
+        max_chars: 160
+        role: section_statement
+
+  table_block:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [matrix]
+    not_for:
+      - "cells that are prose paragraphs (headed_columns)"
+      - "no shared column dimension (labeled_row_stack)"
+    template_file: layouts/table_block.pptx
+    # Row structure read by the page_intent generator (2026-09-10/11, table
+    # unit): rows the table does not use are removed together with the
+    # separator line above them and their height is shared out to the rows
+    # that stay (table bottom as the master's five rows); the rail group is
+    # removed unless the page_intent gives the rail a text unit (place:
+    # rail); the label column keeps bold and loses its bullet; the data
+    # columns are written as plain text (the template's bold rating colours
+    # and the tinted example column carry a rating scale the table unit
+    # does not have; wrong emphasis is worse than none); every cell anchors
+    # its text at the top.
+    table_rows:
+      rail_group: [rail, rail_num, h1]
+      rail_separator: Connecteur droit 48
+      label_column: task
+      rows:
+        - cells: [r1_task, r1_mat1, r1_mat2, r1_ex]
+        - cells: [r2_task, r2_mat1, r2_mat2, r2_ex]
+          separator: Connecteur droit 44
+        - cells: [r3_task, r3_mat1, r3_mat2, r3_ex]
+          separator: Connecteur droit 46
+        - cells: [r4_task, r4_mat1, r4_mat2, r4_ex]
+          separator: Connecteur droit 47
+        - cells: [r5_task, r5_mat1, r5_mat2, r5_ex]
+          separator: Connecteur droit 59
+      plain_columns: [mat1, mat2, ex]
+    # CJ6 (2026-08-31): the relation among this page claims that the
+    # layout PRESUMES. The architect judges each A page actual
+    # relation; code refuses a mismatch naming both sides.
+    relations: [parallel_same_metric]
+    when_to_use: >
+      Use for rating parallel items against fixed criteria in a shape-built
+      table: one rail category, one row per item, one column per criterion.
+      The R79 family rates value-chain tasks against deployment maturity.
+      Avoid when cells are prose paragraphs (headed_columns) or when there
+      is no shared column dimension (labeled_row_stack). Signals: a header
+      row of criteria; rows that read left-to-right; a legend defining the
+      rating scale.
+    # Rows built at the factory count of 5. Row parameterisation reuses the
+    # BE4 rows pass once row-slot names are configurable (planned follow-up);
+    # rows are uniform 0.76in so the proportional rule degenerates to equal
+    # heights.
+    # rating-severity red (owner formal identity 2026-09-04): FF4335 is
+    # the Robotisation rating decks' Low/Very-low marker (198 recorded
+    # uses there, zero anywhere else incl. theme) - a rating-table
+    # SEMANTIC color, deliberately not a theme color. Scope = rating row
+    # cells only (role row_cell); the brand check allows it there and
+    # still warns on any use outside that role.
+    role_colors:
+      row_cell: [FF4335]
+    elements:
+      title: {kind: text, order: 0, shape_name: slot_title, max_chars: 160, role: page_title}
+      h1: {kind: text, order: 10, shape_name: slot_h1, max_chars: 25, role: column_header}
+      h2: {kind: text, order: 11, shape_name: slot_h2, max_chars: 65, role: column_header}
+      h3: {kind: text, order: 12, shape_name: slot_h3, max_chars: 48, role: column_header}
+      h4: {kind: text, order: 13, shape_name: slot_h4, max_chars: 48, role: column_header}
+      h5: {kind: text, order: 14, shape_name: slot_h5, max_chars: 50, role: column_header}
+      rail: {kind: text, order: 20, shape_name: slot_rail, max_chars: 30, role: rail_category}
+      rail_num: {kind: text, order: 21, shape_name: slot_rail_num, max_chars: 3, role: rail_number}
+      # Data rows: 0.76in at 11pt = 4 lines. Cell widths 3.17/2.36/2.36/2.45in.
+      r1_task: {kind: text, order: 30, shape_name: slot_r1_task, max_lines: 4, chars_per_line: 33, role: row_cell}
+      r1_mat1: {kind: text, order: 31, shape_name: slot_r1_mat1, max_lines: 4, chars_per_line: 24, role: row_cell}
+      r1_mat2: {kind: text, order: 32, shape_name: slot_r1_mat2, max_lines: 4, chars_per_line: 24, role: row_cell}
+      r1_ex:   {kind: text, order: 33, shape_name: slot_r1_ex,   max_lines: 4, chars_per_line: 25, role: row_cell}
+      r2_task: {kind: text, order: 40, shape_name: slot_r2_task, max_lines: 4, chars_per_line: 33, role: row_cell}
+      r2_mat1: {kind: text, order: 41, shape_name: slot_r2_mat1, max_lines: 4, chars_per_line: 24, role: row_cell}
+      r2_mat2: {kind: text, order: 42, shape_name: slot_r2_mat2, max_lines: 4, chars_per_line: 24, role: row_cell}
+      r2_ex:   {kind: text, order: 43, shape_name: slot_r2_ex,   max_lines: 4, chars_per_line: 25, role: row_cell}
+      r3_task: {kind: text, order: 50, shape_name: slot_r3_task, max_lines: 4, chars_per_line: 33, role: row_cell}
+      r3_mat1: {kind: text, order: 51, shape_name: slot_r3_mat1, max_lines: 4, chars_per_line: 24, role: row_cell}
+      r3_mat2: {kind: text, order: 52, shape_name: slot_r3_mat2, max_lines: 4, chars_per_line: 24, role: row_cell}
+      r3_ex:   {kind: text, order: 53, shape_name: slot_r3_ex,   max_lines: 4, chars_per_line: 25, role: row_cell}
+      r4_task: {kind: text, order: 60, shape_name: slot_r4_task, max_lines: 4, chars_per_line: 33, role: row_cell}
+      r4_mat1: {kind: text, order: 61, shape_name: slot_r4_mat1, max_lines: 4, chars_per_line: 24, role: row_cell}
+      r4_mat2: {kind: text, order: 62, shape_name: slot_r4_mat2, max_lines: 4, chars_per_line: 24, role: row_cell}
+      r4_ex:   {kind: text, order: 63, shape_name: slot_r4_ex,   max_lines: 4, chars_per_line: 25, role: row_cell}
+      r5_task: {kind: text, order: 70, shape_name: slot_r5_task, max_lines: 4, chars_per_line: 33, role: row_cell}
+      r5_mat1: {kind: text, order: 71, shape_name: slot_r5_mat1, max_lines: 4, chars_per_line: 24, role: row_cell}
+      r5_mat2: {kind: text, order: 72, shape_name: slot_r5_mat2, max_lines: 4, chars_per_line: 24, role: row_cell}
+      r5_ex:   {kind: text, order: 73, shape_name: slot_r5_ex,   max_lines: 4, chars_per_line: 25, role: row_cell}
+      # footer-class 8pt (owner ruling 2026-09-04, option iii): the rating
+      # legend is explanatory small print like an in-table note; it shipped
+      # at 9pt only through run inheritance nobody declared. max_chars
+      # re-measured at 8pt: 11.97in box, 2 lines x ~167 chars.
+      legend: {kind: text, order: 90, shape_name: slot_legend, max_chars: 330,
+               font_size: 8, role: rating_legend}
+      footnote:
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        # renamed slot_footnote in the master session 2026-09-02 (was "Espace réservé du contenu 24").
+        max_chars: 220
+        role: sources_and_notes
+
+  main_with_sidebar:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [parallel, sequence]
+    not_for:
+      - "a sidebar that would repeat the main content"
+      - "a main body that is evidence rather than plan"
+    template_file: layouts/main_with_sidebar.pptx
+    # CJ6 (2026-08-31): the relation among this page claims that the
+    # layout PRESUMES. The architect judges each A page actual
+    # relation; code refuses a mismatch naming both sides.
+    relations: [main_aside]
+    # EVIDENCE DISCLAIMER: the five delivered main_with_sidebar pages are
+    # five different fingerprint families (D44/R109/R140/R161/S3 - no two
+    # alike). This canonical form was CHOSEN BY US from D44, the proposal
+    # deliverable-focus page; it is NOT a corpus-given template. One page of
+    # direct evidence; the other four only prove the main+sidebar
+    # arrangement exists.
+    when_to_use: >
+      Use for a proposal's deliverable-focus page: the numbered outline of
+      what the study will produce in the main area, discussion priorities
+      in the sidebar. Built from D44 alone - a deliberate canonical choice,
+      not a family template (see disclaimer above) - so treat fit beyond
+      that use as unproven. Avoid when the sidebar would just repeat the
+      main content, and when the main body is evidence rather than plan.
+    manual:
+      # remove_on_build entry for "slot_status" withdrawn 2026-09-04 (B1):
+      # the slide-level Preliminary chip was DELETED in master session B
+      # (per-build deletion retired; the layout-level tag remains the
+      # status carrier). History: named Rectangle 3 until the 2026-09-02
+      # rename; P2-5 upgraded blanking to deletion 2026-08-31.
+      # blank_on_build entry for "Content Placeholder 25" withdrawn 2026-09-02:
+      # the shape was DELETED in the master session (transition retired,
+      # U+200B guard confirms zero residue).
+    elements:
+      title: {kind: text, order: 0, shape_name: slot_title, max_chars: 160, role: page_title}
+      subhead: {kind: text, order: 5, shape_name: slot_subhead, max_chars: 80, role: page_subhead}
+      main:
+        kind: text
+        order: 10
+        shape_name: slot_main
+        # 9.09x5.17in, 11/14pt numbered outline; shipped 1189 chars.
+        # P2-5 (2026-08-31): declared 26x90 matches the box geometry
+        # (9.09 x 5.17in) yet p15 rendered AT the estimate (26/26, zero
+        # slack) and still overflowed the page bottom - effective wrap and
+        # line height run tighter than the BG3 calibration here. Derated
+        # on that observation; recalibrate against a measured render.
+        max_lines: 22
+        chars_per_line: 85
+        role: deliverable_outline
+        # template design hierarchy declared (2026-09-07, p22 case):
+        # 14pt heads over 11pt body IS the slot's design - the set
+        # declaration verifies each run against exactly these and takes
+        # the slot out of the accidental-mix census (declaration family
+        # third form: value -> role band -> value set)
+        font_sizes: [11, 14]
+        # The template's 12 pt after every body paragraph was set for 14 pt
+        # text (owner order 2026-10-06). Declaring the reference size makes
+        # the spacing scale with the content size - in the line model and on
+        # the written page - so a step down the ladder buys room: 13 pt
+        # carries 11.1, 12 pt 10.3, 11 pt 9.4. Held fixed, 12 pt was
+        # unreachable on all 16 pages built on this layout.
+        spacing_ref_pt: 14
+        # Owner order 2026-08-31: main's template paragraphs are size-
+        # layered but bullet-free, so the built page carried no bullets.
+        # The correct bullet form on this slide lives on the sidebar's
+        # bulleted heads - postprocess grafts those bullet properties
+        # onto main's head AND body prototypes (sizes stay 14/11pt).
+        bullets_from: sidebar
+      sidebar:
+        kind: text
+        order: 20
+        shape_name: slot_sidebar
+        # 2.83x5.75in green box, 12pt; shipped 254 chars.
+        max_lines: 29
+        chars_per_line: 29
+        role: priorities_sidebar
+        font_size: 12
+
+  chart_full:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: []
+    not_for:
+      - "any page: retired, fill-broken (header comment, s31)"
+    # FILL-BROKEN, RETIRED FROM SELECTION (2026-08-31). Empirical law,
+    # three independent fills: BOTH charts swallow the FIRST payload row
+    # (Forvia p07 twice - 5-row and exact-capacity 4-row payloads - and
+    # re-examination of the 2026-08-28 chartfull_test, where Germany's
+    # entire row is absent from the built chart). The "dual charts fill"
+    # verification of 2026-08-28 was never number-checked: the old
+    # chart-data-applied read element [0] only and this template predates
+    # the denominator fixes. Suspected cause: the C3 placeholder charts
+    # carry a hidden leading series (floating-bar base?) that eats row 1.
+    # Investigation is a HUMAN tc-UI task (s22); until then no A page may
+    # select this layout (removed from deck_types allowed_layouts), and
+    # the max_series values below are as-built facts, NOT a workaround.
+    template_file: layouts/chart_full.pptx
+    when_to_use: >
+      Use when one quantified comparison IS the page: full-width think-cell
+      chart(s), title stating the conclusion, no side commentary. C3 pairs a
+      main chart with a smaller lower panel comparing a second cut of the
+      same data. Argument shape (BL2): this layout argues levels and
+      composition - what things amount to, side by side. Avoid when the
+      reader needs prose interpretation beside the chart - that is
+      chart_side_text (stacked_column_with_insights) - and when the point
+      is change over time with commentary, which wants period columns and
+      an insights rail, not a single wide snapshot.
+    # Both charts are think-cell (one CChartSE OLE). They must be named
+    # through the think-cell menu (F11: Selection Pane names do not bind tc
+    # elements): chart_main (upper), chart_lower (lower). Until that is
+    # done, a .ppttc fill will not find them.
+    # DANGER, recorded 2026-08-31 (P1): two unmapped CONTENT shapes from
+    # the source project survive on this template and ship on every page
+    # built from it:
+    #   Subtitle 323  chart subtitle text (Minerals used in electric...)
+    #   Oval 511      an ANALYTICAL CONCLUSION CARRYING A FIGURE
+    #                 (On average ~5X more mineral-intensive...)
+    # Oval 511 sits in no slot, so the zero-fabrication gates never see
+    # it. BEFORE this retired layout is ever re-enabled, both shapes must
+    # be cleared or mapped, or another project turns up quoted on the page.
+    elements:
+      title: {kind: text, order: 0, shape_name: slot_title, max_chars: 165, role: page_title}
+      subhead: {kind: text, order: 5, shape_name: slot_subhead, max_chars: 100, role: chart_header}
+      chart:
+        kind: chart
+        order: 10
+        marker_slot: subhead
+        tc_name: chart_main
+        chart_type: stacked_bar
+        # AS-BUILT series capacity (found live 2026-08-31, Forvia p07):
+        # think-cell does NOT grow this chart beyond its placeholder
+        # series count - overflow rows drop SILENTLY. Template ships 4.
+        max_series: 4
+        role: primary_chart
+      chart_lower:
+        kind: chart
+        order: 20
+        marker_slot: subhead
+        tc_name: chart_lower
+        chart_type: stacked_bar
+        # AS-BUILT series capacity (found live 2026-08-31, Forvia p07):
+        # think-cell does NOT grow this chart beyond its placeholder series
+        # count - overflow rows are dropped SILENTLY (chart-data-applied
+        # caught 2 of 11 numbers missing). Template ships 2 series here.
+        max_series: 2
+        role: secondary_chart
+      footnote:
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        # renamed slot_footnote in the master session 2026-09-02 (was "Content Placeholder 322").
+        max_chars: 220
+        role: sources_and_notes
+
+  process_chain:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [sequence, causal_chain]
+    not_for:
+      - "undated conceptual groupings without order (headed_columns)"
+      - "calendar plans (gantt_timeline)"
+      - "network diagrams"
+    template_file: layouts/process_chain.pptx
+    # CJ6 (2026-08-31): the relation among this page claims that the
+    # layout PRESUMES. The architect judges each A page actual
+    # relation; code refuses a mismatch naming both sides.
+    relations: [chain]
+    # select_warning withdrawn 2026-09-02: the zero circle (Ellipse 96)
+    # was DELETED in the master session. Owner's report states it was
+    # removed without the keep-vs-leftover adjudication and without a
+    # recorded reason; the pre-deletion state survives in
+    # master_all_layouts.pptx.bak_20260902 (sha 13bf98bd...) if a step-0
+    # marker ever turns out to be wanted.
+    when_to_use: >
+      Use for a linear left-to-right process: numbered steps, each with a
+      duration tag, an objective and a who/how row. Reading order IS the
+      process order. Avoid for undated conceptual groupings
+      (headed_columns), calendar plans (gantt_timeline) and network
+      diagrams (architecture_diagram - not templated, drawn by hand).
+    # The five step HEADERS (ee4pHeader1) carry think-cell tags: they are
+    # tc-managed elements, edited in the think-cell UI like gantt bars.
+    # The pipeline never renames or fills them - step titles are a human
+    # edit. Everything else on the page is ordinary shapes.
+    # step obj/how run at the template's own 10.5pt (see the element
+    # declarations); the band exemption is role-scoped, same family
+    # as person_card (rc10 case 2026-09-07).
+    role_bands:
+      step_objective: 10.5
+      step_how: 10.5
+    elements:
+      title: {kind: text, order: 0, shape_name: slot_title, max_chars: 160, role: page_title}
+      subhead: {kind: text, order: 5, shape_name: slot_subhead, max_chars: 80, role: page_subhead}
+      premise:
+        kind: text
+        order: 8
+        shape_name: slot_premise
+        # The step-0 band above the chain; shipped 218 chars.
+        max_chars: 220
+        role: premise_band
+      # step obj/how boxes declare font_size 10.5 - the house template's
+      # own design size for them (rc10 caught the fill restyling steps
+      # 1-4 to 11pt while step 5 kept 10.5, 2026-09-07; the declaration
+      # binds the whole family, effect scoped to this layout).
+      step1_dur: {kind: text, order: 10, shape_name: slot_step1_dur, max_chars: 16, role: step_duration}
+      step1_obj: {kind: text, order: 11, shape_name: slot_step1_obj, font_size: 10.5, max_lines: 5, chars_per_line: 20, role: step_objective}
+      step1_how: {kind: text, order: 12, shape_name: slot_step1_how, font_size: 10.5, max_lines: 5, chars_per_line: 20, role: step_how}
+      step2_dur: {kind: text, order: 20, shape_name: slot_step2_dur, max_chars: 16, role: step_duration}
+      step2_obj: {kind: text, order: 21, shape_name: slot_step2_obj, font_size: 10.5, max_lines: 5, chars_per_line: 20, role: step_objective}
+      step2_how: {kind: text, order: 22, shape_name: slot_step2_how, font_size: 10.5, max_lines: 5, chars_per_line: 20, role: step_how}
+      step3_dur: {kind: text, order: 30, shape_name: slot_step3_dur, max_chars: 16, role: step_duration}
+      step3_obj: {kind: text, order: 31, shape_name: slot_step3_obj, font_size: 10.5, max_lines: 5, chars_per_line: 20, role: step_objective}
+      step3_how: {kind: text, order: 32, shape_name: slot_step3_how, font_size: 10.5, max_lines: 5, chars_per_line: 20, role: step_how}
+      step4_dur: {kind: text, order: 40, shape_name: slot_step4_dur, max_chars: 16, role: step_duration}
+      step4_obj: {kind: text, order: 41, shape_name: slot_step4_obj, font_size: 10.5, max_lines: 5, chars_per_line: 20, role: step_objective}
+      step4_how: {kind: text, order: 42, shape_name: slot_step4_how, font_size: 10.5, max_lines: 5, chars_per_line: 20, role: step_how}
+      step5_dur: {kind: text, order: 50, shape_name: slot_step5_dur, max_chars: 16, role: step_duration}
+      step5_obj: {kind: text, order: 51, shape_name: slot_step5_obj, font_size: 10.5, max_lines: 5, chars_per_line: 20, role: step_objective}
+      step5_how: {kind: text, order: 52, shape_name: slot_step5_how, font_size: 10.5, max_lines: 5, chars_per_line: 20, role: step_how}
+      footnote:
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        # renamed slot_footnote in the master session 2026-09-02 (was "Espace réservé du contenu 5").
+        max_chars: 220
+        role: sources_and_notes
+
+    manual:
+      finish:
+        - item: "Step HEADERS carry another project's content (ee4pHeader1
+            x5: 'Task selection' / 'Site assessment' / 'Task adaptation' /
+            'Safety & supervised go-live' / 'Ramp-up & scaling' - the ee4p
+            robot-deployment steps): rebuild the five step titles for THIS
+            project in the think-cell UI before any use. Same class as the
+            gantt content (P1-revisit 2026-08-31)."
+          mandatory: true
+      static:
+        - "Five ee4pHeader1 step headers: think-cell managed, edit step
+           titles in the tc UI, never via the pipeline."
+        - "Numbered circles 1-5, Objective/Who-how row labels, duration
+           hairlines, vertical dashed dividers: furniture."
+        - "Numbered circles are 1-5 since 2026-09-02: the zero circle
+           (Ellipse 96) was deleted in the master session without
+           semantic adjudication (owner report); restore from
+           bak_20260902 if a step-0 marker is ever wanted."
+
+  logo_wall:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [parallel]
+    not_for:
+      - "anything needing per-logo commentary"
+    template_file: layouts/logo_wall.pptx
+    # CJ6 (2026-08-31): the relation among this page claims that the
+    # layout PRESUMES. The architect judges each A page actual
+    # relation; code refuses a mismatch naming both sides.
+    relations: [parallel]
+    when_to_use: >
+      Use for the client-reference wall in credentials sections: two
+      labelled halves of logos. Avoid for anything needing per-logo
+      commentary - that is a labeled row or card layout. Signals: the
+      page's entire argument is "look who we have worked for".
+    elements:
+      title: {kind: text, order: 0, shape_name: slot_title, max_chars: 80, role: page_title}
+      head_left: {kind: text, order: 10, shape_name: slot_head_left, max_chars: 30, role: half_header}
+      head_right: {kind: text, order: 11, shape_name: slot_head_right, max_chars: 30, role: half_header}
+    manual:
+      finish:
+        - item: "Review the credentials wall per project (house client
+            logos; hand-packed zone, owner ruling on record)."
+          mandatory: false
+      images:
+        - "The ~30-logo wall is a single manual asset zone, deliberately
+           NOT gridded into slots: the wall is hand-packed (12 different
+           logo sizes) and gridding it would be false precision. Swapping
+           logos is a human edit. These are DWDG's own client logos and
+           ship with the template."
+
+  person_grid:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [parallel]
+    not_for:
+      - "one person presented in depth (bio_profile)"
+      - "client-side stakeholder maps"
+    template_file: layouts/person_grid.pptx
+    # CJ6 (2026-08-31): the relation among this page claims that the
+    # layout PRESUMES. The architect judges each A page actual
+    # relation; code refuses a mismatch naming both sides.
+    relations: [parallel]
+    when_to_use: >
+      Use for the team gallery in credentials sections: a grid of core-team
+      cards plus a rail of network experts. One page shows many people
+      shallowly; one person presented deeply is bio_profile. Avoid for
+      client-side stakeholder maps (ecosystem layouts).
+    # role band (owner ruling 2026-09-06, p24 case): the person-card
+    # text is DESIGNED at 10pt - inside the house bounds (10-16), below
+    # the pipeline content band (11-14). Neither weakening the band nor
+    # redesigning the template to fit the rule is right; the declared-
+    # band road is: a ROLE may declare its own exact size, the gate
+    # verifies against the declaration, and anything outside the role
+    # stays under 11-14. Same family as font_size declarations and
+    # role_colors (declaration scoped to its domain).
+    role_bands:
+      person_card: 10
+      expert_row: 10
+    elements:
+      title: {kind: text, order: 0, shape_name: slot_title, max_chars: 160, role: page_title}
+      rail_head: {kind: text, order: 5, shape_name: slot_rail_head, max_chars: 60, role: rail_header}
+      p1_text: {kind: text, order: 10, shape_name: slot_p1_text, max_lines: 10, chars_per_line: 21, role: person_card}
+      p2_text: {kind: text, order: 11, shape_name: slot_p2_text, max_lines: 10, chars_per_line: 21, role: person_card}
+      p3_text: {kind: text, order: 12, shape_name: slot_p3_text, max_lines: 10, chars_per_line: 21, role: person_card}
+      p4_text: {kind: text, order: 13, shape_name: slot_p4_text, max_lines: 10, chars_per_line: 21, role: person_card}
+      p5_text: {kind: text, order: 14, shape_name: slot_p5_text, max_lines: 10, chars_per_line: 21, role: person_card}
+      p6_text: {kind: text, order: 15, shape_name: slot_p6_text, max_lines: 10, chars_per_line: 21, role: person_card}
+      p7_text: {kind: text, order: 16, shape_name: slot_p7_text, max_lines: 10, chars_per_line: 21, role: person_card}
+      p8_text: {kind: text, order: 17, shape_name: slot_p8_text, max_lines: 10, chars_per_line: 21, role: person_card}
+      x1_text: {kind: text, order: 30, shape_name: slot_x1_text, max_chars: 100, role: expert_row}
+      x2_text: {kind: text, order: 31, shape_name: slot_x2_text, max_chars: 100, role: expert_row}
+      x3_text: {kind: text, order: 32, shape_name: slot_x3_text, max_chars: 100, role: expert_row}
+      x4_text: {kind: text, order: 33, shape_name: slot_x4_text, max_chars: 100, role: expert_row}
+      x5_text: {kind: text, order: 34, shape_name: slot_x5_text, max_chars: 100, role: expert_row}
+      x6_text: {kind: text, order: 35, shape_name: slot_x6_text, max_chars: 100, role: expert_row}
+      x7_text: {kind: text, order: 36, shape_name: slot_x7_text, max_chars: 100, role: expert_row}
+      x8_text: {kind: text, order: 37, shape_name: slot_x8_text, max_chars: 100, role: expert_row}
+    manual:
+      finish:
+        - item: "Drop the 16 portraits (8 team, 8 experts) - grey circles
+            ship otherwise."
+          mandatory: true
+      # blank_on_build entry for "Content Placeholder 1028" withdrawn 2026-09-02:
+      # the shape was DELETED in the master session (transition retired,
+      # U+200B guard confirms zero residue).
+      images:
+        - "slot_p1..p8_photo (0.87in circles) and slot_x1..x8_photo (0.60in
+           circles): all 16 ship as grey placeholders; portraits are human
+           asset drops."
+
+  # ── Chart family, second variant (BP2/BP3) ────────────────────────────
+  # Family: stacked_column_with_insights argues composition moving over
+  # time; this variant argues LEVELS across options or scenarios at one
+  # moment. Same five slots, same chart_main, same insights rail - the
+  # difference is the argument, not the furniture. bar_with_insights
+  # (long category labels, horizontal) is backlog per revision_01 s19.
+  # No alias keys (BF1 rule).
+
+  column_simple_with_insights:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [contrast]
+    not_for:
+      - "how a composition moves across periods (stacked_column_with_insights)"
+      - "categories with long labels that cannot sit under columns (bar variant, not templated)"
+    template_file: layouts/column_simple_with_insights.pptx
+    # CJ6 (2026-08-31): the relation among this page claims that the
+    # layout PRESUMES. The architect judges each A page actual
+    # relation; code refuses a mismatch naming both sides.
+    relations: [reading]
+    when_to_use: >
+      Use when the argument is the level DIFFERENCE between a handful of
+      options, scenarios or peers at one moment: one column each, values
+      on the columns, the reading on the right. Argument shape first
+      (BL2): if the point is how a composition moves across periods, that
+      is stacked_column_with_insights; if the categories need long labels
+      that cannot sit under columns, that is the backlog bar variant.
+      Signals: the title compares alternatives ("every scenario lifts",
+      "X exceeds Y"); columns are peers, not periods; one series.
+
+    elements:
+
+      chart:
+        kind: chart
+        order: 20
+        marker_slot: left_header
+        tc_name: chart_main
+        chart_type: column
+        # Single-series: series labels are off in the template and segment
+        # labels show value only (a percentage of one series is always
+        # 100). Feed it one-row series claims (c240 shape).
+        #
+        # AS-BUILT frame (CD3, dragged by hand 2026-08-30; xfrm, inches):
+        # 0.526, 2.087, 6.752 x 4.606 - no label gutter on this variant, so
+        # xfrm ~= visible edges. Rebuild by dragging the OUTER frame to
+        # ruler band 15.4cm-left / 4.6cm-up / 1.4cm-right / 8.0cm-down.
+        # NEVER set programmatically - revision_01 section 22.
+        role: primary_chart
+
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        max_chars: 160
+        role: page_title
+
+      left_header:
+        kind: text
+        order: 10
+        shape_name: slot_left_header
+        max_chars: 80
+        role: chart_column_header
+        # two lines (owner ruling 2026-09-15): the chart title at 14 bold, the unit name at 12 regular
+        font_sizes: [14, 12]
+
+      right_header:
+        kind: text
+        order: 30
+        shape_name: slot_right_header
+        max_chars: 80
+        role: insights_column_header
+
+      insights:
+        kind: text
+        order: 40
+        shape_name: slot_right_body
+        max_lines: 20
+        chars_per_line: 45
+        role: insights_body
+
+      footnote:
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        # Right edge (owner ruling 2026-09-10): the master's box runs to
+        # 10849942 EMU, 73.8 pt UNDER the copyright line (left edge 9912424).
+        # The standalone path writes this width instead: right edge 9840415,
+        # 5.7 pt clear of the copyright line, the same gap headed_columns and
+        # profile_row_stack have in the master. Master untouched.
+        width_emu: 8677777
+        max_chars: 400
+        role: sources_and_notes
+
+# ── Element-count parameterisation (BE4/BG1) ─────────────────────────────
+#
+# Read by engine/layout_params.py, ignored by the BrandPack schema. A spec
+# opts in with `layout_params: {columns: n}` / `{rows: n}`; no layout_params
+# means the factory count and a byte-identical template (zero drift).
+#
+# Where the numbers come from (BG1: derived from the survey's ground truth,
+# then verified against it - see engine/verify_layout_params.py):
+#
+#   headed_columns, n != 3, uses the HOUSE GRID: text frame 0.60..12.73
+#   (usable 12.13) with a constant 0.33 gutter, w = (12.13-(n-1)*0.33)/n.
+#   Evidence: all 7 real 2-column pages sit at x=0.60/6.82 w=5.90 (g=0.32-
+#   0.33), and all three 4-column sub-families (R11, R25, R123) land in the
+#   same 0.05-grid cells as this formula. The factory 3-column page (R24
+#   family) is an INSET variant of its own (left 1.04, gutter 1.02) - which
+#   is why n=3 is a no-op rather than reformulated: the factory page is the
+#   evidence for 3.
+#
+#   labeled_row_stack rows have no cross-family ground truth: the wild
+#   2/3-row pages belong to families with different frames and content-
+#   driven heights, so no external fingerprint target exists. The rule is
+#   the family's own invariant instead: the row stack fills the vertical
+#   frame 1.64..6.95 (factory row 4 ends at exactly 6.95), gaps stay 0.18,
+#   and surviving rows keep their factory height RATIOS, stretched to fill.
+#   Row semantics are positional, not fixed: a 3-row case that wants
+#   context/robot/benefits simply writes benefits into body_3.
+#
+# Capacity scaling (BG3): chars_per_line = round(10.32 * width_in) - the
+# factory calibration 32 chars per 3.10in at 12pt; head max_chars =
+# round(18.9 * width_in) from 60 chars per 3.18in. Row max_lines =
+# floor(height_in / 0.196) at 12pt. The gates consume the scaled values,
+# so overflow is judged against the actual count (BG4).
+#
+# chars_per_line declarations, status 2026-09-16 (owner order): every
+# chars_per_line in this file is a deck-path capacity from the 10.32
+# chars-per-inch era, read by engine/render.check_capacity, engine/b_gates and
+# engine/layout_params (frozen paths). The standalone content-size decision
+# (engine/page_intent measure, grow_heights, page_used) and the standalone row
+# stack (engine/build_page) no longer read them: they compute chars per line
+# from each slot's own text width with engine/text_metrics.cpl_for_width and
+# count lines by a greedy word wrap. The values stay because the deck path
+# reads them; none is an override of the width model.
+
+  data_table:
+    # argument shapes this layout expresses (config/argument_shapes.yaml) and
+    # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
+    shapes: [matrix]
+    not_for:
+      - "rating grids against a fixed scale (table_block)"
+      - "prose panels (headed_columns)"
+      - "rows that are not registry entities"
+    template_file: layouts/data_table.pptx
+    # M4: storyline refuses a requires_table layout whose page line
+    # carries no `table:` binding to a confirmed spec.
+    requires_table: true
+    # board (owner-approved 2026-09-02): entity rows judged against
+    # shared typed columns; the table IS the argument. Its own CJ6
+    # member - a boilerplate parallel_rationale on every table page
+    # would be the signal dilution CJ6 exists to prevent.
+    relations: [board]
+    when_to_use: >
+      Use when the page's evidence is one confirmed table claim:
+      entities as rows, typed attributes as columns, grouping bands from
+      the spec's grouping column. The table is the argument; the thesis
+      states what the board shows. Requires a table binding to a
+      confirmed spec (M4). Avoid for rating grids against a fixed scale
+      (table_block), prose panels (headed_columns), or anything whose
+      rows are not registry entities. Standalone (page_intent table unit,
+      2026-09-11): the same region takes a native table built from the
+      unit's labels and cell fragments, geometry from the content.
+    # Brand assets for the code-built table (design s2): values are the
+    # reference deck's Table 15 facts, extracted in
+    # docs/probe_table_paths.md s3. Logic lives in engine/build_table.py;
+    # a brand change is an edit HERE, reviewable in diff.
+    table_style:
+      # TYPOGRAPHY RULE (owner 2026-09-03): table content is ONE size in
+      # the DWDG 11-14pt band - body, bands, header and the foot note
+      # never diverge. The previous 8.5/9/8 mix was lifted from the
+      # REFERENCE deck's own hand-built table, which itself violates the
+      # 11pt floor - reference facts do not outrank the house rule.
+      band: {fill: E2F0D9, color: "007A33", font: Arial, size: 11,
+             bold: true, row_height_emu: 260000}
+      header: {color: "000000", font: Arial, size: 11, bold: true,
+               row_height_emu: 260000}
+      data: {color: "000000", font: Arial, size: 11,
+             row_height_emu: 360000, first_col_bold: true}
+      # size 8 LOCKED (owner 2026-09-03, retracting the 7pt ruling):
+      # the source standard is 8pt; never lower it again. Space order
+      # REVISED 2026-09-03: ABBREVIATE source labels (two-word cap in
+      # sources.yaml) -> EXTEND the footnote box downward, past the
+      # slide edge if needed, LOUDLY (build WARNING + manual-finish
+      # list + qa --expect-footnote-overflow reconciliation) -> deletion
+      # is a HUMAN act in the finish pass. Sources and mandatory notes
+      # always stay; the claim layer is never touched.
+      # in-table note row: footer-class 8pt (owner ruling 2026-09-04)
+      legend: {color: "595959", font: Arial, size: 8,
+               row_height_emu: 260000}
+      col_weights: {prose: 3, entity_set: 1.5, entity_label: 1.2,
+                    default: 1}
+      min_col_width_emu: 900000
+      cell_margin_emu: 12000
+      # Heatmap anchors (owner pick 2026-09-03: candidate A, theme
+      # accent4 blue - farthest from the DWDG emphasis green; amber's
+      # warning connotation misfits a column where big is not bad; grey
+      # steps would fight the n.d. blanks that dominate this column).
+      # Single hue, light anchor distinguishable from the white table
+      # ground, dark cells switch to white text automatically.
+      heatmap: {low: E9F1F9, high: 2683C6}
+      # inner grid FINAL (owner 2026-09-03 after seeing all three built
+      # variants): C - theme dk1 at 0.5pt. Width halved from the template
+      # table style's 1pt; the style's own line colour (lt1/white) is
+      # invisible on white cells, hence the theme pick. (This grid is the
+      # deck path's shape-grid table; the standalone native table's inner
+      # lines are content.inner_lines below.)
+      grid: {w: 6350, color: "262626"}
+      # heatmap_diverging: NOT IMPLEMENTED (owner 2026-09-03; design in
+      # design_table_layout.md). Reserved shape: {viable_low: <hex...>,
+      # viable_high: <hex...>, mid: <grey>, steps: from-spec}. Built at
+      # the first live diverging column - a branch with no live example
+      # is an untested branch; the owner picks hues and steps then.
+      # Footer clearance (owner rule 2026-09-02; remeasured 2026-09-03
+      # with the mandated two-line foot row). (1) DESIGN rule:
+      # slot_table_region's bottom edge sits >= 100000 EMU above the
+      # layout's footer separator (Connecteur droit, y=6453188); region
+      # is top 1100000 h 5253000 -> bottom 6353000 = 100188 margin.
+      # (2) RENDER reality, measured: line pitch is ~1.5x font size (the
+      # 1.2 model made a build CROSS the line by 1.4pt before the
+      # estimator was recalibrated), and a capacity-full 16-row table
+      # with a 2-line foot renders ~112000 EMU over its declared
+      # heights. Measured final clearance on the acceptance build:
+      # 25118 EMU = 2.0pt above the line - legal but THIN; if more air
+      # is wanted, shrink the foot font or its text (owner call).
+      footer_clearance_emu: 100000
+      # Standalone content tables (owner ruling 2026-09-11): a page_intent
+      # table unit is built as a native table whose geometry comes from the
+      # content (engine/build_table.py build_content_table_on_slide).
+      # Colours are THEME NAMES resolved through the page's own theme at
+      # build time (accent1 = brand green, lt1 = white, dk1 = text, lt2 =
+      # light green), so qa_brand sees palette colours; the face is the
+      # table face above; sizes come from the content size band.
+      # Style of the reference page build/reference/robotics_test_edited.pptx
+      # (owner hand edit, read cell by cell 2026-09-14): header row in the
+      # first emphasis colour with white bold centred text, the corner cell
+      # white and empty, NO borders on any cell (rows separate by height and
+      # white space), label column bold, data cells regular, all left and
+      # top aligned; the table top sits 455011 EMU under the title box
+      # (981074 + 455011 = 1436085), left edge on the title, bottom on the
+      # body region's. "emphasisN" = the N-th entry of emphasis_order.
+      content:
+        font: Arial
+        header: {fill: emphasis1, color: bg1, bold: true, align: center}
+        corner: {fill: bg1}
+        label: {color: dk1, bold: true}
+        data: {color: dk1, bold: false}
+        shade: {fill: lt2}
+        highlight: {line: emphasis1, w: 19050, label_fill: emphasis1, label_color: bg1}
+        borders: none
+        # inner lines (owner order 2026-09-16, Esther's review): 6pt white on
+        # the inner right and bottom edges of every cell, so filled cells
+        # (header, shaded rows, rating blocks) read as cards with white
+        # gutters; the outer frame stays empty. Theme role, read by the brand
+        # gate as a declaration.
+        inner_lines: {w: 76200, color: bg1}
+        top_emu: 1436085
+        cell_margin_emu: 36000
+        side_margin_emu: 91440
+        label_col_max_share: 0.35
+        min_col_width_emu: 900000
+        # rating cells (owner ruling 2026-09-14, reference pages 24 and 30 of
+        # the Robotisation exec sum): a colour block inset by the cell margins,
+        # no text. strong = first emphasis colour (tx2), partial = third
+        # (accent5), none = the reference's light grey: bg1 darkened 5 percent
+        # (schemeClr bg1 lumMod 95000). The legend row sits under the header
+        # (both references), swatch 140487 x 128012 EMU (page 30), label text
+        # at the smallest content size (the references use 10 and 10.5 pt,
+        # under the 11 to 14 band; the band wins).
+        rating:
+          strong: emphasis1
+          # a table whose ratings measure something BAD declares
+          # polarity: negative and `strong` takes this role instead (owner
+          # order 2026-10-05). emphasis4 = accent4 #2683C6, the only hue in
+          # the brand scheme that is neither the green family (tx2, accent1,
+          # accent2, accent3), nor the gold `partial` already uses
+          # (accent5), nor the grey of `none` (accent6). The scheme has no
+          # red: this colour says "not the good one", it does not say danger
+          # on its own, which is why the legend words change with it.
+          negative:
+            strong: accent6
+            none: tx2
+          partial: emphasis3
+          none: bg1
+          none_brightness: -0.05
+          swatch_w_emu: 140487
+          swatch_h_emu: 128012
+          swatch_gap_emu: 43225
+          item_gap_emu: 300000
+          legend_pt: 11
+          col_w_emu: 980712  # a rating-only column: the reference page's column pitch
+        # the table top is a default (owner ruling 2026-09-14): content that does not fit under
+        # it may raise the top, no higher than the reference page 24 header top (1012067 EMU)
+        top_floor_emu: 1012067
+        # cross-column span bars (owner order 2026-09-15, Robotisation reference page 13): a
+        # rounded rectangle across the spanned columns, translucent dark-green fill, dashed
+        # dark-green outline, bold label; each bar a row of its own
+        span: {fill: emphasis2, alpha: 23137, line: emphasis2, dash: dash, h_emu: 344076, color: emphasis2, pad_emu: 36000}
+        # the comment card right of the table (owner order 2026-09-15, reference page 47): white
+        # card with the reference's outer shadow (declared here so the brand gate reads it as a
+        # declaration), bold head in the first emphasis colour, body in dk1, table region
+        # narrowed by the card width and a gutter
+        aside:
+          width_emu: 1850554
+          gutter_emu: 496620
+          pad_emu: 36000
+          fill: bg1
+          head_color: emphasis1
+          body_color: dk1
+          shadow: {blur: 50800, dist: 59227, dir: 5400000, color: "000000", alpha: 43137}
+    elements:
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        max_chars: 160
+        role: page_title
+      footnote:
+        # was MISSING until 2026-09-02: without it render never fills
+        # slot_footnote, the template's residual sources line ships, and
+        # cell markers point at stale sources. Links are CREATED at
+        # build (postprocess run.hyperlink), not inherited from the
+        # template shape.
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        # explicit size (owner 2026-09-03): 8pt was previously inherited
+        # from the layout placeholder - coincidentally right is not
+        # written-down right; postprocess stamps it on every run
+        font_size: 8
+        role: footnote
+      table_region:
+        # a rectangle that only DECLARES the table's area; the builder
+        # reads its xfrm, deletes it, and constructs the native table
+        # there. Geometry stays in the master where a hand can tune it.
+        kind: table_region
+        shape_name: slot_table_region
+
+  # ── Owner hand session 2026-09-15 (evening): master pages 19-21 ───────────
+  #
+  # Three PowerPoint-native duplicates of the chart pages, specification in
+  # docs/NEW_CHART_LAYOUTS_RESEARCH.md section 4, as-built geometry in
+  # docs/MASTER_SESSION_STEPS.md. Candidates since the same evening (renderer
+  # and generator wired): waterfall_with_insights for the bridge shape, the
+  # combination for trend when the series unit names line_rows, chart_with_table
+  # for trend or contrast when a series unit and a table unit share the page.
+  # Frames are think-cell
+  # objects placed by hand (revision_01 section 22): never set them
+  # programmatically.
+
+  waterfall_with_insights:
+    shapes: [bridge]
+    not_for:
+      - "a composition moving over time (stacked_column_with_insights)"
+    template_file: layouts/waterfall_with_insights.pptx
+    relations: [reading]
+    when_to_use: >
+      Use when the argument is a bridge from one level to another: a start
+      column, a few positive or negative steps, an end column that
+      think-cell computes (the e cell of the datasheet). Master page 19,
+      built 2026-09-15 as a think-cell build-up waterfall (datasheet 100 /
+      30 / -20 / e). Same five slots and insights rail as the stacked page.
+
+    elements:
+
+      chart:
+        kind: chart
+        order: 20
+        marker_slot: left_header
+        tc_name: chart_main
+        chart_type: waterfall
+        # AS-BUILT frame (owner drag 2026-09-15, xfrm EMU): 857250, 1641475,
+        # 5449888 x 4529138 (right 6307138, bottom 6170613).
+        role: primary_chart
+
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        max_chars: 160
+        role: page_title
+
+      left_header:
+        kind: text
+        order: 10
+        shape_name: slot_left_header
+        max_chars: 80
+        role: chart_column_header
+        # two lines (owner ruling 2026-09-15): the chart title at 14 bold, the unit name at 12 regular
+        font_sizes: [14, 12]
+
+      right_header:
+        kind: text
+        order: 30
+        shape_name: slot_right_header
+        max_chars: 80
+        role: insights_column_header
+
+      insights:
+        kind: text
+        order: 40
+        shape_name: slot_right_body
+        max_lines: 20
+        chars_per_line: 45
+        role: insights_body
+
+      footnote:
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        # standalone right edge 9840415 (owner ruling 2026-09-10), as on the chart pages
+        width_emu: 8677777
+        max_chars: 400
+        role: sources_and_notes
+
+  combo_column_line_with_insights:
+    shapes: [trend]
+    not_for:
+      - "one series across options (column_simple_with_insights)"
+    template_file: layouts/combo_column_line_with_insights.pptx
+    relations: [reading]
+    when_to_use: >
+      Use when a yearly flow and its running total belong on one chart:
+      columns for the annual additions, a line for the cumulative level,
+      one shared value axis with both axes hidden and the values on the
+      marks (owner ruling 2026-09-15: single axis). Master page 20, built
+      2026-09-15 from the column page; datasheet rows Annual additions and
+      Cumulative, the second series a line.
+
+    elements:
+
+      chart:
+        kind: chart
+        order: 20
+        marker_slot: left_header
+        tc_name: chart_main
+        chart_type: combo_column_line
+        # AS-BUILT frame (owner drag 2026-09-15, xfrm EMU): 1687513, 1733550,
+        # 4459287 x 4349750 (right 6146800, bottom 6083300).
+        role: primary_chart
+
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        max_chars: 160
+        role: page_title
+
+      left_header:
+        kind: text
+        order: 10
+        shape_name: slot_left_header
+        max_chars: 80
+        role: chart_column_header
+        # two lines (owner ruling 2026-09-15): the chart title at 14 bold, the unit name at 12 regular
+        font_sizes: [14, 12]
+
+      right_header:
+        kind: text
+        order: 30
+        shape_name: slot_right_header
+        max_chars: 80
+        role: insights_column_header
+
+      insights:
+        kind: text
+        order: 40
+        shape_name: slot_right_body
+        max_lines: 20
+        chars_per_line: 45
+        role: insights_body
+
+      footnote:
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        # standalone right edge 9840415 (owner ruling 2026-09-10), as on the chart pages
+        width_emu: 8677777
+        max_chars: 400
+        role: sources_and_notes
+
+  chart_with_table:
+    shapes: [trend, contrast]
+    not_for:
+      - "a chart with a text reading on the right (stacked_column_with_insights)"
+    template_file: layouts/chart_with_table.pptx
+    relations: [reading]
+    when_to_use: >
+      Use when the chart's reading is a small table (a few rows, up to
+      three data columns): the chart takes two thirds of the body on the
+      left, the native table the right third, no text rail. Master page
+      21, built 2026-09-15 from the stacked page: header widened to the
+      two-thirds line, rail slots removed, a transparent slot_table_region
+      on the right that the builder deletes and rebuilds as on data_table.
+
+    table_style:
+      # TYPOGRAPHY RULE (owner 2026-09-03): table content is ONE size in
+      # the DWDG 11-14pt band - body, bands, header and the foot note
+      # never diverge. The previous 8.5/9/8 mix was lifted from the
+      # REFERENCE deck's own hand-built table, which itself violates the
+      # 11pt floor - reference facts do not outrank the house rule.
+      band: {fill: E2F0D9, color: "007A33", font: Arial, size: 11,
+             bold: true, row_height_emu: 260000}
+      header: {color: "000000", font: Arial, size: 11, bold: true,
+               row_height_emu: 260000}
+      data: {color: "000000", font: Arial, size: 11,
+             row_height_emu: 360000, first_col_bold: true}
+      # size 8 LOCKED (owner 2026-09-03, retracting the 7pt ruling):
+      # the source standard is 8pt; never lower it again. Space order
+      # REVISED 2026-09-03: ABBREVIATE source labels (two-word cap in
+      # sources.yaml) -> EXTEND the footnote box downward, past the
+      # slide edge if needed, LOUDLY (build WARNING + manual-finish
+      # list + qa --expect-footnote-overflow reconciliation) -> deletion
+      # is a HUMAN act in the finish pass. Sources and mandatory notes
+      # always stay; the claim layer is never touched.
+      # in-table note row: footer-class 8pt (owner ruling 2026-09-04)
+      legend: {color: "595959", font: Arial, size: 8,
+               row_height_emu: 260000}
+      col_weights: {prose: 3, entity_set: 1.5, entity_label: 1.2,
+                    default: 1}
+      min_col_width_emu: 900000
+      cell_margin_emu: 12000
+      # Heatmap anchors (owner pick 2026-09-03: candidate A, theme
+      # accent4 blue - farthest from the DWDG emphasis green; amber's
+      # warning connotation misfits a column where big is not bad; grey
+      # steps would fight the n.d. blanks that dominate this column).
+      # Single hue, light anchor distinguishable from the white table
+      # ground, dark cells switch to white text automatically.
+      heatmap: {low: E9F1F9, high: 2683C6}
+      # inner grid FINAL (owner 2026-09-03 after seeing all three built
+      # variants): C - theme dk1 at 0.5pt. Width halved from the template
+      # table style's 1pt; the style's own line colour (lt1/white) is
+      # invisible on white cells, hence the theme pick. (This grid is the
+      # deck path's shape-grid table; the standalone native table's inner
+      # lines are content.inner_lines below.)
+      grid: {w: 6350, color: "262626"}
+      # heatmap_diverging: NOT IMPLEMENTED (owner 2026-09-03; design in
+      # design_table_layout.md). Reserved shape: {viable_low: <hex...>,
+      # viable_high: <hex...>, mid: <grey>, steps: from-spec}. Built at
+      # the first live diverging column - a branch with no live example
+      # is an untested branch; the owner picks hues and steps then.
+      # Footer clearance (owner rule 2026-09-02; remeasured 2026-09-03
+      # with the mandated two-line foot row). (1) DESIGN rule:
+      # slot_table_region's bottom edge sits >= 100000 EMU above the
+      # layout's footer separator (Connecteur droit, y=6453188); region
+      # is top 1100000 h 5253000 -> bottom 6353000 = 100188 margin.
+      # (2) RENDER reality, measured: line pitch is ~1.5x font size (the
+      # 1.2 model made a build CROSS the line by 1.4pt before the
+      # estimator was recalibrated), and a capacity-full 16-row table
+      # with a 2-line foot renders ~112000 EMU over its declared
+      # heights. Measured final clearance on the acceptance build:
+      # 25118 EMU = 2.0pt above the line - legal but THIN; if more air
+      # is wanted, shrink the foot font or its text (owner call).
+      footer_clearance_emu: 100000
+      # Standalone content tables (owner ruling 2026-09-11): a page_intent
+      # table unit is built as a native table whose geometry comes from the
+      # content (engine/build_table.py build_content_table_on_slide).
+      # Colours are THEME NAMES resolved through the page's own theme at
+      # build time (accent1 = brand green, lt1 = white, dk1 = text, lt2 =
+      # light green), so qa_brand sees palette colours; the face is the
+      # table face above; sizes come from the content size band.
+      # Style of the reference page build/reference/robotics_test_edited.pptx
+      # (owner hand edit, read cell by cell 2026-09-14): header row in the
+      # first emphasis colour with white bold centred text, the corner cell
+      # white and empty, NO borders on any cell (rows separate by height and
+      # white space), label column bold, data cells regular, all left and
+      # top aligned; the table top sits 455011 EMU under the title box
+      # (981074 + 455011 = 1436085), left edge on the title, bottom on the
+      # body region's. "emphasisN" = the N-th entry of emphasis_order.
+      content:
+        font: Arial
+        header: {fill: emphasis1, color: bg1, bold: true, align: center}
+        corner: {fill: bg1}
+        label: {color: dk1, bold: true}
+        data: {color: dk1, bold: false}
+        shade: {fill: lt2}
+        highlight: {line: emphasis1, w: 19050, label_fill: emphasis1, label_color: bg1}
+        borders: none
+        # inner lines (owner order 2026-09-16, Esther's review): 6pt white on
+        # the inner right and bottom edges of every cell, so filled cells
+        # (header, shaded rows, rating blocks) read as cards with white
+        # gutters; the outer frame stays empty. Theme role, read by the brand
+        # gate as a declaration.
+        inner_lines: {w: 76200, color: bg1}
+        top_emu: 1436085
+        cell_margin_emu: 36000
+        side_margin_emu: 91440
+        label_col_max_share: 0.35
+        min_col_width_emu: 900000
+        # rating cells (owner ruling 2026-09-14, reference pages 24 and 30 of
+        # the Robotisation exec sum): a colour block inset by the cell margins,
+        # no text. strong = first emphasis colour (tx2), partial = third
+        # (accent5), none = the reference's light grey: bg1 darkened 5 percent
+        # (schemeClr bg1 lumMod 95000). The legend row sits under the header
+        # (both references), swatch 140487 x 128012 EMU (page 30), label text
+        # at the smallest content size (the references use 10 and 10.5 pt,
+        # under the 11 to 14 band; the band wins).
+        rating:
+          strong: emphasis1
+          # polarity: negative puts this role on `strong` (owner order 2026-10-05);
+          # emphasis4 = accent4 #2683C6, see the data_table block for why
+          negative:
+            strong: accent6
+            none: tx2
+          partial: emphasis3
+          none: bg1
+          none_brightness: -0.05
+          swatch_w_emu: 140487
+          swatch_h_emu: 128012
+          swatch_gap_emu: 43225
+          item_gap_emu: 300000
+          legend_pt: 11
+          col_w_emu: 980712  # a rating-only column: the reference page's column pitch
+        # the table top is a default (owner ruling 2026-09-14): content that does not fit under
+        # it may raise the top, no higher than the reference page 24 header top (1012067 EMU)
+        top_floor_emu: 1012067
+        # cross-column span bars (owner order 2026-09-15, Robotisation reference page 13): a
+        # rounded rectangle across the spanned columns, translucent dark-green fill, dashed
+        # dark-green outline, bold label; each bar a row of its own
+        span: {fill: emphasis2, alpha: 23137, line: emphasis2, dash: dash, h_emu: 344076, color: emphasis2, pad_emu: 36000}
+        # the comment card right of the table (owner order 2026-09-15, reference page 47): white
+        # card with the reference's outer shadow (declared here so the brand gate reads it as a
+        # declaration), bold head in the first emphasis colour, body in dk1, table region
+        # narrowed by the card width and a gutter
+        aside:
+          width_emu: 1850554
+          gutter_emu: 496620
+          pad_emu: 36000
+          fill: bg1
+          head_color: emphasis1
+          body_color: dk1
+          shadow: {blur: 50800, dist: 59227, dir: 5400000, color: "000000", alpha: 43137}
+    elements:
+
+      chart:
+        kind: chart
+        order: 20
+        marker_slot: left_header
+        tc_name: chart_main
+        chart_type: stacked_column
+        stack_from: bottom
+        # AS-BUILT frame (owner drag 2026-09-15, xfrm EMU): 1079500, 2066925,
+        # 6083300 x 3956050 (right 7162800, bottom 6022975).
+        role: primary_chart
+
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        max_chars: 160
+        role: page_title
+
+      left_header:
+        kind: text
+        order: 10
+        shape_name: slot_left_header
+        max_chars: 80
+        role: chart_column_header
+        font_sizes: [14, 12]
+        # AS-BUILT: 564147 / 1197864 / 7405200 x 208053 (right 7969347, the two-thirds line)
+
+      table_region:
+        # a rectangle that only DECLARES the table's area (as on data_table):
+        # AS-BUILT 7640638 / 1527681 / 3912025 x 4554825 (right 11552663); the
+        # builder reads its left and width, deletes it and builds the native
+        # table there (top from the style default, bottom on the footer rule)
+        kind: table_region
+        shape_name: slot_table_region
+
+      footnote:
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        # standalone right edge 9840415 (owner ruling 2026-09-10), as on the chart pages
+        width_emu: 8677777
+        max_chars: 400
+        role: sources_and_notes
+
+  chart_over_cards:
+    # Master page 22, hand-drawn by the owner 2026-09-17 (baseline sha256
+    # 03ece0d0...). Read-back inventory: scratch r53/r54; every geometry
+    # figure below is the master's own, in EMU.
+    shapes: [trend]
+    not_for:
+      - "a chart whose reading is a text rail on the right (stacked_column_with_insights)"
+      - "a chart whose reading is a small table (chart_with_table)"
+    template_file: layouts/chart_over_cards.pptx
+    relations: [reading]
+    when_to_use: >
+      Use when the chart carries the page and its reading splits into two to
+      four parallel points, each with a head: the stacked column chart runs
+      the full width across the top, the points sit in a row of cards under
+      it (a green head bar, two to four bullets). The chart object is the
+      stacked-column kind (m_ect 0): one series unit, no waterfall. The
+      stacked page keeps a rail for one connected argument; this page is
+      for readings that stand side by side.
+
+    elements:
+
+      chart:
+        kind: chart
+        # AS-BUILT frame (master p22): 482600 / 1903413 / 11241088 x 2622550
+        # (bottom 4525963). The standalone header shift leaves the frame
+        # where it is; the header's bottom after the shift (1832324) sits
+        # 71089 EMU above the frame's top.
+        order: 20
+        marker_slot: left_header
+        tc_name: chart_main
+        chart_type: stacked_column
+        stack_from: bottom
+        role: primary_chart
+
+      title:
+        kind: text
+        order: 0
+        shape_name: slot_title
+        max_chars: 160
+        role: page_title
+
+      left_header:
+        kind: text
+        order: 10
+        shape_name: slot_left_header
+        max_chars: 80
+        role: chart_column_header
+        font_sizes: [14, 12]
+        # AS-BUILT 565200 / 1404000 / 11113200 x 486000. The standalone path
+        # moves every body slot so the first one tops at 1436085 (title
+        # bottom 981074 + 455011): delta +32085 EMU, accepted by the owner
+        # 2026-09-17; the next master session moves the header itself to
+        # 1404000 + 32085 = 1436085 and the delta is 0.
+
+      # Cards: head 2552400 x 453600 at y 4723200 (tx2 fill, 14pt bold bg1,
+      # centred), body 2552400 x 824400 at y 5176800 (12pt bullets, marL
+      # 399600, insets 0, no autofit). After the +32085 shift the body
+      # bottom is 6033285: 419903 EMU above the footer rule (6453188).
+      # Capacity is computed at render time from the card width (params
+      # block chart_over_cards): 4 cards 27 chars per line, 3 cards 44, 2
+      # cards 67 at 12pt; the body holds 4 lines. The figures declared
+      # here are the 4-card values for the deck-path reader.
+      card1_head:
+        kind: text
+        order: 30
+        shape_name: slot_card1_head
+        max_lines: 1
+        chars_per_line: 22
+        role: column_header
+      card1_body:
+        kind: text
+        order: 31
+        shape_name: slot_card1_body
+        max_lines: 4
+        chars_per_line: 27
+        role: column_body
+      card2_head:
+        kind: text
+        order: 40
+        shape_name: slot_card2_head
+        max_lines: 1
+        chars_per_line: 22
+        role: column_header
+      card2_body:
+        kind: text
+        order: 41
+        shape_name: slot_card2_body
+        max_lines: 4
+        chars_per_line: 27
+        role: column_body
+      card3_head:
+        kind: text
+        order: 50
+        shape_name: slot_card3_head
+        max_lines: 1
+        chars_per_line: 22
+        role: column_header
+      card3_body:
+        kind: text
+        order: 51
+        shape_name: slot_card3_body
+        max_lines: 4
+        chars_per_line: 27
+        role: column_body
+      card4_head:
+        kind: text
+        order: 60
+        shape_name: slot_card4_head
+        max_lines: 1
+        chars_per_line: 22
+        role: column_header
+      card4_body:
+        kind: text
+        order: 61
+        shape_name: slot_card4_body
+        max_lines: 4
+        chars_per_line: 27
+        role: column_body
+
+      footnote:
+        kind: text
+        order: 90
+        shape_name: slot_footnote
+        # standalone right edge 9840415 (owner ruling 2026-09-10), as on the chart pages
+        width_emu: 8677777
+        max_chars: 400
+        role: sources_and_notes
+
+    # No manual block. The nine accent1 boxes named "Espace reserve du texte 2"
+    # inside the chart area are think-cell's own label shapes of the sample
+    # chart (the stacked page carries fifteen of the same kind); the fill
+    # rebuilds them. Never listed for removal (owner ruling 2026-08-31: no
+    # tc-managed shape). Two placeholders on this page ship EMPTY (no run):
+    # slot_title and slot_footnote; the text pass synthesises their run
+    # style from the placeholder (engine/postprocess, 2026-09-17).
+
+# TYPOGRAPHY (owner rule mechanized 2026-09-03 - it had lived as a
+# spoken rule for many rounds while 8.5/9/8pt shipped): content text
+# sits in ONE size inside the declared band; the footer is EXPLICITLY
+# 8pt (inheritance banned - the footnote slot had been 8pt only by
+# placeholder coincidence); title and footer are their own bands and do
+# not count toward the content-size count. Enforced by
+# qa/qa_typography.py on the FINAL file.
+# Emphasis colour order (owner ruling 2026-09-14, set by Seb): every place
+# that needs an emphasis colour takes the first entry, the next place the
+# second, and so on - native table header, highlight frame and tag, series
+# colours when the page_intent names no role, edit_page colouring defaults.
+# tx2 is the theme's dk2 (00C259), accent1 008F43, accent5 FFC000, accent4
+# 2683C6; the remaining theme colours follow. shade_row keeps lt2.
+emphasis_order: [tx2, accent1, accent5, accent4, accent2, accent3, accent6]
+
+
+# Chart data-point colours (owner order 2026-09-16): the brand gate reads every
+# series fill and every data-point fill in a chart part. Two uses are declared:
+# series and category colours are theme roles in emphasis_order (engine/chart_colors
+# color_chart_points), and forecast columns are the series' own role at the tint
+# below (engine/chart_colors tint_points, measured 2026-09-15: the same hue at
+# 40 percent). Any other tint, or a literal colour, is reported.
+chart_points:
+  roles: emphasis_order
+  tints:
+    - {lumMod: 40000, lumOff: 60000}
+  # waterfall colours by meaning (owner order 2026-09-16, Esther's review):
+  # the end columns in the brand green, increases light green, decreases
+  # grey; engine/chart_colors color_waterfall_points writes them, a
+  # waterfall unit's colors {ends, up, down} overrides
+  waterfall: {ends: tx2, up: accent3, down: accent6}
+  # label text colour per waterfall role (owner order 2026-09-17): think-cell
+  # sets a label white for a dark template fill, and the light green increase
+  # column (accent3 CFFFE2) then carries an unreadable white label - WCAG
+  # contrast 1.10; dk1 on it is 13.73. The end columns keep think-cell's
+  # choice (their labels sit outside the column, dark), the grey decreases
+  # keep white (5.25; dk1 on grey would be 2.88). Roles not listed are left
+  # as think-cell drew them. Theme references only.
+  waterfall_labels: {up: dk1}
+# standalone page geometry (owner ruling 2026-09-15): the content frame is the
+# title box (550800 to 11676000); every layout's first body element sits
+# 455011 EMU under the title box (the table's reference top, 1436085); the
+# right rail ends at the content frame's right edge minus the chart area's
+# left margin (564148 - 550800 = 13348), symmetric with the left side
+standalone_geometry:
+  title_to_body_gap_emu: 455011
+  content_left_emu: 550800
+  content_right_emu: 11676000
+  rail_right_margin_emu: 13348
+  # body groups end this far above the footer rule: the SAME distance as the gap under the title
+  # (owner ruling 2026-09-15: symmetric margins; the table's old region bottom 6353000 sat 100188 above the rule)
+  bottom_margin_emu: 455011
+
+typography:
+  content_pt: {min: 11, max: 14}
+  footer_pt: 8
+  # owner ruling 2026-09-04: in-table legends and in-table notes are
+  # explanatory small print, footer-family - explicit 8pt, outside the
+  # content band. Roles listed here are checked as footer, not content.
+  footer_roles: [footnote, rating_legend]
+
+chart_rules:
+  # When the columns of a stacked chart get narrow think-cell stops putting
+  # the value labels inside their segments and floats them above the bars on
+  # leader lines. Measured 2026-10-06 on eighteen built pages: the trigger is
+  # the COLUMN PITCH (the distance between adjacent category label centres),
+  # not the smallest segment and not the segment count. In place at 0.87,
+  # 0.65 and 0.61 in; floated at 0.55, 0.53, 0.49 and 0.40 in - so the line
+  # sits between 0.55 and 0.61 and the warning is set at the top of that
+  # band. It is a WARNING, never a block: the page is readable either way and
+  # only a person can decide to drop a year or split the chart.
+  column_pitch_warn_in: 0.6
+
+params:
+
+  headed_columns:
+    kind: columns
+    factory_n: 3
+    min_n: 2
+    # 3 = what the MASTER draws (slot_col1..3, read 2026-09-17). The five
+    # came from a reference deck's widest page, and a fourth column was
+    # accepted by the fit, filled nowhere and died at the renderer
+    # ("requires slot 'col4_head'"): the column CLONE that layout_params can
+    # do on a template copy has no matching element in the fill loop, which
+    # reads the master's own elements. Owner order 2026-09-17: the mapping
+    # says what the master has. Four or five columns need a master session.
+    max_n: 3
+    frame_left: 0.60
+    frame_width: 12.13
+    gutter: 0.33
+    factory_x: [1.04, 5.16, 9.28]
+    factory_w: 3.10
+    # Per-column shape offsets relative to the body box, for GENERATED
+    # counts. The factory page hangs the header 0.08 and the icon 0.38 left
+    # of the body - slack that its inset frame absorbs. On the house grid
+    # there is no slack to absorb (a -0.38 icon at n=2 lands at x=0.22,
+    # outside the 0.60 margin), and the ground truth normalises it away:
+    # the real 2-column pages put headers exactly at x=0.60, and R25 (the
+    # same icon+header+check family at 4 columns) left-aligns icons with
+    # the column edge. Revision_01 section 15: take the family's intent,
+    # not the page's accidents. n=3 stays factory and keeps its quirk.
+    head_dx: 0.0
+    icon_dx: 0.0
+    cpl_per_inch: 14.2  # recalibrated 2026-09-15 with engine/text_metrics.CPL_PER_INCH_AT_11PT (single source)
+    head_chars_per_inch: 18.9
+    # unnamed furniture found by position: connector at body x/w (y~3.28),
+    # check group centred (y~3.11)
+
+  chart_over_cards:
+    # master page 22 (2026-09-17), EMU / 914400: frame 565200 .. 11678400,
+    # four cards 2552400 wide at x 565200 / 3416400 / 6271200 / 9126000.
+    # The hand-drawn gutters are 298800, 302400, 302400; the machine gutter
+    # is the one that makes four card widths plus three gutters fill the
+    # frame exactly: (11113200 - 4 x 2552400) / 3 = 301200. Inches to six
+    # places so the 4-card width comes back as the master's 2552400.
+    kind: columns
+    slot_prefix: card
+    factory_n: 4
+    min_n: 2
+    max_n: 4
+    frame_left: 0.618110
+    frame_width: 12.153543
+    gutter: 0.329396
+    factory_x: [0.618110, 3.736220, 6.858268, 9.980315]
+    factory_w: 2.791339
+    head_dx: 0.0
+    icon_dx: 0.0
+    cpl_per_inch: 14.2
+    head_chars_per_inch: 18.9
+
+  labeled_row_stack:
+    kind: rows
+    factory_n: 4
+    min_n: 2
+    max_n: 4           # no clone rule for rows: heights are type-bound
+                       # (short fact rows vs tall content rows); inventing
+                       # a fifth row's height has no basis in the family
+    frame_top: 1.64
+    frame_bottom: 6.95
+    gap: 0.18
+    factory_h: [0.70, 0.70, 1.62, 1.75]
+    line_height: 0.196

@@ -1,0 +1,12 @@
+# BC4/BD1 chain test: first zero-chart layout through build_page.
+# Content is throwaway; the test is the pipeline, not the words.
+
+layout: cover_title
+genre: proposal
+title: "Chain test: refining and recycling for the energy transition"
+
+slots:
+  subtitle: "Collaborative study"
+  date: "August 2026"
+
+footnote: auto

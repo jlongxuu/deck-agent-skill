@@ -1,0 +1,2095 @@
+sections:
+- name: 6.1 The right segmentation axis
+  defaults:
+    source: null
+    tier: UNKNOWN
+    perimeter: Competitor segmentation framework for the Alpha deck; players compared
+      on PIR and PCR feedstock origin
+    date: null
+  claims:
+  - id: c401
+    type: statement
+    text: a competitor is not only a competitor on PIR, it is also a competitor
+      on PCR, because PCR is Alpha's likely diversification path
+    caveats: 'Manager''s redirect recorded in research.md; no external source named.
+      It is the instruction that set the segmentation scope, not an evidenced market
+      finding. Tier P3 per the document''s own grading (s12: ''The competitive read-outs
+      in Sections 3.7, 6.1 and 7'' are P3, never in client material without flagging).
+      Client-page pathway after this downgrade: the thesis carries the framework
+      in its own words; the framework is never a cited claim on a client page (the
+      c445 pattern, s38).'
+    origin:
+      section: 6.1 The right segmentation axis
+      line: null
+      note: statement - no locatable value; section-level origin
+    tier: P3
+  - id: c402
+    type: statement
+    text: The current slide table still mixes four classification standards (feedstock
+      origin, business model, material specialisation, waste-stream breadth). They
+      are not mutually exclusive, so one company can sit in several boxes.
+    perimeter: Critique of the existing competitor slide table in the current deck
+      draft
+    caveats: 'Internal assessment of the deck''s own draft table. No external source.
+      Useful as the justification for the replacement framework rather than as evidence
+      about the market. Tier P3 per the document''s own grading (s12: ''The competitive
+      read-outs in Sections 3.7, 6.1 and 7'' are P3, never in client material without
+      flagging). Client-page pathway after this downgrade: the thesis carries the
+      framework in its own words; the framework is never a cited claim on a client
+      page (the c445 pattern, s38).'
+    origin:
+      section: 6.1 The right segmentation axis
+      line: null
+      note: statement - no locatable value; section-level origin
+    tier: P3
+  - id: c403
+    type: statement
+    text: 'Recommended replacement: one primary axis plus two independent columns.
+      Primary axis, feedstock origin: PIR-led / PCR-led / both / mainly non-metal.
+      Column one, processing depth: pure trading / trading plus shredding / shredding
+      plus downstream integration. Column two, acquisition mode: in-plant / container
+      collection / OEM-appointed channel / merchant purchase'
+    caveats: 'Framework definition proposed in research.md, not a sourced fact.
+      Any page using it presents it as the analysis''s own classification scheme.
+      Tier P3 per the document''s own grading (s12: ''The competitive read-outs
+      in Sections 3.7, 6.1 and 7'' are P3, never in client material without flagging).
+      Client-page pathway after this downgrade: the thesis carries the framework
+      in its own words; the framework is never a cited claim on a client page (the
+      c445 pattern, s38). AXIS-EXTENSION DISCIPLINE (owner ruling 2026-09-02, the
+      Kilo mill-captive case): before adding a value to any axis, ask whether the
+      candidate answers THE SAME QUESTION as the existing values. ''Mill captive''
+      says who OWNS the recycler; acquisition_mode says how scrap REACHES it - ownership
+      is not acquisition, and shoving it in would recreate exactly the mixed-standards
+      table this framework replaced (c402). A candidate that answers a different
+      question needs its own AXIS, and axes are framework decisions at the P3 layer,
+      never enum additions. Also on record: ''both'' in the primary axis is the
+      framework''s own pre-named set of PIR+PCR - the same non-exclusivity phenomenon
+      that acquisition_mode handles with set cells; c403''s author solved it by
+      naming the set, the table type solves it structurally. ACQUISITION AXIS RE-DERIVED
+      (owner ruling 2026-09-02, docs/proposal_acquisition_axis_v2.md): the axis
+      asks ''by what arrangement does scrap pass from its producer into this recycler''s
+      hands''. Dropped: ''customer delivers to yard'' (zero instantiations in the
+      corpus - re-enters only with instances) and ''port export'' (answers where
+      output GOES - a selling-side fact, outside the axis question). Added: ''OEM-appointed
+      channel'' (access granted by the vehicle OEM via framework agreement / network
+      membership / JV / take-back; four statements, three players, spans PIR+PCR)
+      and ''merchant purchase'' (open-market buying and intermediation - which realigns
+      values 1/2/4 with s6.2''s own three-mode table). First recorded hole in the
+      research''s OWN framework, exposed only by filling it with real data (s43).'
+    origin:
+      section: 6.1 The right segmentation axis
+      line: null
+      note: statement - no locatable value; section-level origin
+    tier: P3
+  - id: c404
+    type: statement
+    text: 'Alpha on those three: PIR-led, pure trading with no shredding, in-plant.
+      It differs from every player below on all three. That contrast is the argument.'
+    perimeter: Alpha group positioning on the recommended three segmentation dimensions,
+      versus the competitor set listed in section 6
+    caveats: 'Placement of Alpha on the proposed axes; depends on c403 being the framework
+      used. The ''no shredding'' element is consistent with c119 (no hammer mill
+      and no post-shredder separation anywhere in the group). ''Differs from every
+      player below on all three'' is only verifiable against the competitor list
+      as finally drafted. Tier P3 per the document''s own grading (s12: ''The competitive
+      read-outs in Sections 3.7, 6.1 and 7'' are P3, never in client material without
+      flagging). Client-page pathway after this downgrade: the thesis carries the
+      framework in its own words; the framework is never a cited claim on a client
+      page (the c445 pattern, s38).'
+    origin:
+      section: 6.1 The right segmentation axis
+      line: null
+      note: statement - no locatable value; section-level origin
+    tier: P3
+  digest: c266e6e9
+- name: 6.2 Three ways to acquire scrap
+  defaults:
+    source: null
+    tier: UNKNOWN
+    perimeter: Scrap acquisition operating models and the named players associated
+      with each; no geography, volume or period stated in the section
+  claims:
+  - id: c405
+    type: statement
+    text: 'In-plant: recycler''s people and equipment resident in the customer''s
+      factory. Alpha, Bravo.'
+    caveats: Section gives no source for the assignment of players to modes. Mode
+      definition is the section's own wording, not a quoted industry definition.
+      No volumes or shares attached.
+    origin:
+      section: 6.2 Three ways to acquire scrap
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c406
+    type: statement
+    text: 'Container collection: customer sorts and bins on its own site; recycler
+      drops containers and collects on schedule, then processes at its own yard.
+      Charlie, Golf.'
+    caveats: Section gives no source for the assignment of players to modes. Does
+      not state that these players operate exclusively in this mode.
+    origin:
+      section: 6.2 Three ways to acquire scrap
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c407
+    type: statement
+    text: 'Trading and intermediation: little site operation; buying, selling and
+      logistics matching. Charlie also positions itself this way.'
+    caveats: 'Self-positioning, not verified operating fact: the section says Charlie
+      ''positions itself this way''. Same player also listed under container collection,
+      so the modes are not mutually exclusive.'
+    origin:
+      section: 6.2 Three ways to acquire scrap
+      line: null
+      note: statement - no locatable value; section-level origin
+  digest: cefc4ab8
+- name: 6.3 Verified players
+  defaults:
+    source: null
+    tier: UNKNOWN
+    perimeter: Competitor company, group level, latest reported year
+    date: 2025
+  claims:
+  - id: c408
+    type: statement
+    text: 'Bravo runs all three modes: in-plant industrial services ("global
+      management on industrial sites"), container collection, and the Eco-VHU ELV
+      network'
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo group, service modes offered
+    caveats: Company self-description of service modes; no volume split by mode
+      is given.
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c409
+    type: statement
+    text: Eco-VHU is a dismantler network, not a shredder. It operates approved
+      dismantling plants under framework agreements with PSA, Rigel, BMW, Fiat
+      and Mercedes, collecting vehicles, depolluting and removing parts, then sending
+      hulks to shredding
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo Eco-VHU network, ELV activity
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c410
+    type: statement
+    text: Origin is Compagnie Francaise des Ferrailles, 1956. Industrial scrap was
+      historically the core, and the CEO describes the environment division as mainly
+      concerned with recycling metal waste generated by industry
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo group, historical and current feedstock orientation
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c411
+    type: statement
+    text: Downstream integrated in aluminium and lead, casting ingots sold straight
+      back to industry
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo group, downstream integration in aluminium and lead
+      only
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c412
+    type: scalar
+    text: Ferrous and non-ferrous processed, FY2024/25
+    value: 5.11
+    unit: Mt
+    source: derichebourg_reports
+    tier: P1
+    perimeter: Bravo group, all ferrous and non-ferrous processed, FY2024/25
+    caveats: Down 5 percent year on year. Volumes elsewhere reported as 4.4 Mt steel
+      (now claim c702) plus 0.70 Mt non-ferrous; those figures already sit inside
+      c123's scope and are on a different reporting basis. BASIS A = the FY2024/25
+      reporting set (this claim / c415 / c416).
+    date: 2025
+    never_with_page:
+    - c123
+    - c417
+    - c418
+    - c419
+    - c701
+    - c702
+    - c703
+    - c704
+    origin:
+      section: 6.3 Verified players
+      line: 511
+    comparability_basis: ferrous_plus_nf
+  - id: c413
+    type: series
+    text: EBITDA margin, prior year and FY2024/25
+    columns:
+    - prior year
+    - FY2024/25
+    rows:
+      EBITDA margin:
+      - 0.092
+      - 0.096
+    unit: share
+    source: derichebourg_reports
+    tier: P1
+    perimeter: Bravo group, EBITDA margin on group revenue, FY2024/25 and
+      prior year
+    caveats: EBITDA fell 3.2 percent year on year while the margin rose, because
+      volume and revenue fell faster.
+    date: 2025
+    origin:
+      section: 6.3 Verified players
+      line: 511
+    series_kind: comparison
+  - id: c414
+    type: scalar
+    text: Capex a year, EUR m
+    value: 200000000
+    unit: EUR
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo group, annual capex, recent run rate
+    caveats: Source states the figure in EUR millions; stored here at full value.
+      (roughly EUR 200m a year); no single reported year is attached.
+    origin:
+      section: 6.3 Verified players
+      line: 512
+  - id: c415
+    type: scalar
+    text: Sites
+    value: 280
+    unit: count
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo group, all sites
+    caveats: 285 recycling sites reported elsewhere; the two counts may be on different
+      bases (all sites versus recycling sites).
+    never_with_page:
+    - c123
+    - c417
+    - c418
+    - c419
+    - c701
+    - c702
+    - c703
+    - c704
+    origin:
+      section: 6.3 Verified players
+      line: 512
+  - id: c416
+    type: scalar
+    text: Group revenue, EUR bn
+    value: 3500000000
+    unit: EUR
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo group revenue, all divisions
+    caveats: 'Source states the figure in EUR billions; stored here at full value.
+      FY2025 group revenue reported as EUR 3.3bn in a separate release; both figures
+      are in circulation and no ruling between them is recorded. OWNER RULING 2026-09-01:
+      this claim carries the FY2024/25 basis-A figure (EUR 3.5bn), consistent with
+      c412/c415. The FY2025 separate-release figure is its own claim c701 (basis
+      B, never_with_page-locked against this set). BASIS A = the FY2024/25 reporting
+      set (c412 5.11 Mt / c415 280 sites / this claim). EXPLICIT PAIR EXCLUSION
+      with c701 (owner 2026-09-01): same metric, two reporting vintages (FY2024/25
+      3.5bn vs FY2025 3.3bn) - deliberate, not incidental.'
+    note: 'Group revenue of EUR 3.5bn is the FY2024/25 reported figure; a separate
+      FY2025 release states EUR 3.3bn.'
+    never_with_page:
+    - c123
+    - c417
+    - c418
+    - c419
+    - c701
+    - c702
+    - c703
+    - c704
+    origin:
+      section: 6.3 Verified players
+      line: 512
+  - id: c417
+    type: scalar
+    text: Countries
+    value: 13
+    unit: count
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo group, countries of operation, pre-Delta
+    caveats: 'From the ''volumes elsewhere reported'' set, which is on a different
+      basis from the 5.11 Mt / 280-site figures. Basis B (''volumes elsewhere reported'',
+      with 4.4 Mt steel and 285 sites carried in c412''s caveats): never on one
+      page with the basis-A set c412/c415/c416 (owner ruling 2026-09-01; machine-enforced
+      via never_with_page).'
+    never_with_page: &id001
+    - c412
+    - c415
+    - c416
+    origin:
+      section: 6.3 Verified players
+      line: 513
+  - id: c418
+    type: scalar
+    text: Employees
+    value: 5393
+    unit: count
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo group, employees, pre-Delta
+    caveats: 'From the ''volumes elsewhere reported'' set, which is on a different
+      basis from the 5.11 Mt / 280-site figures. Basis B (''volumes elsewhere reported'',
+      with 4.4 Mt steel and 285 sites carried in c412''s caveats): never on one
+      page with the basis-A set c412/c415/c416 (owner ruling 2026-09-01; machine-enforced
+      via never_with_page).'
+    never_with_page: *id001
+    origin:
+      section: 6.3 Verified players
+      line: 513
+  - id: c419
+    type: scalar
+    text: Non-ferrous processed
+    value: 0.7
+    unit: Mt
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo group, non-ferrous volumes only, reported alongside
+      4.4 Mt steel
+    caveats: 'Paired in the source with the 4.4 Mt steel figure that already sits
+      inside c123''s scope; do not add to c412''s 5.11 Mt, which is a different
+      reporting basis. Basis B (''volumes elsewhere reported'', with 4.4 Mt steel
+      and 285 sites carried in c412''s caveats): never on one page with the basis-A
+      set c412/c415/c416 (owner ruling 2026-09-01; machine-enforced via never_with_page).
+      BASIS B = the ''volumes elsewhere reported'' sentence (L513): 4.4 Mt steel
+      (c702), 0.70 Mt NF (this claim), 285 sites (c703), 13 countries (c417), 5,393
+      employees (c418).'
+    never_with_page: *id001
+    origin:
+      section: 6.3 Verified players
+      line: 513
+  - id: c420
+    type: statement
+    text: Delta acquisition, completed 31 July 2026. Signed 5 May 2026, EC clearance
+      23 July 2026 under the EU merger regulation, case M.00000, simplified procedure
+    source: ec_m12491
+    tier: P1
+    perimeter: Bravo acquisition of Delta, transaction timeline
+    date: 2026
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c421
+    type: scalar
+    text: Enterprise value of the Delta acquisition, EUR m
+    value: 480000000
+    unit: EUR
+    source: derichebourg_scholz_pr
+    tier: P2
+    perimeter: Bravo acquisition of Delta, enterprise value at completion,
+      2026
+    caveats: 'Source states the figure in EUR millions; stored here at full value.
+      6.5 times EBITDA on a three-year average including expected synergies. Funded
+      from cash and facilities including a a lending bank bridge. Triggered by enforcement
+      of security interests against Solstice, with receivers running
+      the sale, so the price is a distressed-sale price. Source ruled derichebourg_scholz_pr,
+      NOT ec_m12491 (owner 2026-09-01): a simplified-procedure EC clearance does
+      not normally publish enterprise value; the EV/multiple/funding detail has
+      the shape of company disclosure. When two candidates are uncertain, land LOW,
+      never high.'
+    date: 2026
+    origin:
+      section: 6.3 Verified players
+      line: 515
+  - id: c422
+    type: scalar
+    text: Delta turnover, 2025, EUR bn
+    value: 1600000000
+    unit: EUR
+    perimeter: Delta standalone, group turnover, 2025
+    caveats: 'Source states the figure in EUR billions; stored here at full value.
+      3,500-plus employees, founded in the nineteenth century, footprint Germany, Czech Republic, Poland,
+      Slovenia plus JVs in Germany, Austria and Romania. No source is named in the
+      section. Tier P2 per owner batch ruling 2026-09-01: company self-reported
+      or public announcement - traceable source, not an audited filing or official
+      register, and no P3 downgrade condition applies.'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 515
+    source: derichebourg_scholz_pr
+  - id: c423
+    type: scalar
+    text: Delta volumes sold, 2025
+    value: 3
+    unit: Mt
+    perimeter: Delta standalone, volumes sold across metals, paper and plastics,
+      2025
+    caveats: 'Stated as more than 3 Mt, so a floor not a point estimate. Covers
+      metals, paper and plastics, not metals only, and is therefore not comparable
+      with metals-only volumes. Tier P2 per owner batch ruling 2026-09-01: company
+      self-reported or public announcement - traceable source, not an audited filing
+      or official register, and no P3 downgrade condition applies.'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 515
+    source: derichebourg_scholz_pr
+    bound: floor
+    comparability_basis: metals_paper_plastics
+  - id: c424
+    type: scalar
+    text: Delta sites
+    value: 180
+    unit: count
+    perimeter: Delta standalone, sites including JVs, 2025
+    caveats: 'Includes JVs; no source is named in the section. Tier P2 per owner
+      batch ruling 2026-09-01: company self-reported or public announcement - traceable
+      source, not an audited filing or official register, and no P3 downgrade condition
+      applies.'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 515
+    source: derichebourg_scholz_pr
+  - id: c425
+    type: scalar
+    text: Combined Bravo and Delta revenue, EUR bn
+    value: 4900000000
+    unit: EUR
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo plus Delta, pro forma combined revenue, 2026
+    caveats: Source states the figure in EUR billions; stored here at full value.
+      (roughly EUR 4.9bn); a pro forma sum, not a reported consolidated figure.
+    date: 2026
+    origin:
+      section: 6.3 Verified players
+      line: 515
+  - id: c426
+    type: scalar
+    text: Combined Bravo and Delta volume
+    value: 8
+    unit: Mt
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo plus Delta, pro forma combined volume, 2026
+    caveats: Stated as roughly 8 Mt. Delta's share includes paper and plastics
+      as well as metals.
+    date: 2026
+    origin:
+      section: 6.3 Verified players
+      line: 515
+    approx: true
+  - id: c427
+    type: scalar
+    text: Revenue uplift from the Delta acquisition
+    value: 0.5
+    unit: share
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo group revenue, percentage increase on acquisition of
+      Delta, 2026
+    caveats: Stated as roughly 50 percent.
+    date: 2026
+    origin:
+      section: 6.3 Verified players
+      line: 515
+    approx: true
+  - id: c428
+    type: series
+    text: Germany as a share of Bravo group, before and after Delta
+    columns:
+    - before Delta
+    - after Delta
+    rows:
+      Germany share of group:
+      - 0.03
+      - 0.05
+    unit: share
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo group, Germany as a share of group, before and after
+      the Delta acquisition, 2026
+    caveats: Germany becomes the group's second largest market. The basis of the
+      share (revenue or volume) is not stated.
+    date: 2026
+    origin:
+      section: 6.3 Verified players
+      line: 515
+    series_kind: comparison
+  - id: c429
+    type: scalar
+    text: Alpha countries overlapped by the combined Bravo and Delta footprint
+    value: 8
+    unit: count
+    source: derichebourg_reports
+    tier: P3
+    perimeter: Overlap between the combined Bravo-Delta footprint and Alpha's
+      15 countries, 2026
+    caveats: Overlap count derived from comparing two footprint lists; country presence
+      does not imply site-level or customer-level competition.
+    date: 2026
+    origin:
+      section: 6.3 Verified players
+      line: 515
+  - id: c430
+    type: scalar
+    text: Approved VHU centres in Rigel's ELV network after Bravo was added,
+      January 2026
+    value: 480
+    unit: count
+    perimeter: Rigel ELV system, France, approved VHU centres, January 2026
+    caveats: 'Up from 440, plus 20 additional shredding installations. Bravo
+      joins alongside the incumbent Indra. No source is named in the section. Tier
+      P2 per owner batch ruling 2026-09-01: company self-reported or public announcement
+      - traceable source, not an audited filing or official register, and no P3
+      downgrade condition applies.'
+    date: 2026
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 517
+    source: auto_infos_renault_elv
+  - id: c431
+    source: vw_agreement
+    type: scalar
+    text: Approved centres covered by the Larch France agreement signed in
+      June 2025
+    value: 105
+    unit: count
+    perimeter: Larch France ELV agreement with Bravo, approved centres,
+      June 2025
+    caveats: 'A tie-up with the eco-organisme Recycler mon vehicule followed in
+      March 2025. No source is named in the section. Tier P2 per owner batch ruling
+      2026-09-01: company self-reported or public announcement - traceable source,
+      not an audited filing or official register, and no P3 downgrade condition
+      applies. Downgraded P2 -> UNKNOWN 2026-09-01 by the P2-requires-registered-source
+      rule. Reason: SOURCE NOT REGISTERED - a registration gap, not a doubt about
+      the fact itself (data_gaps carries the gap). Prior P2 was set by: owner batch
+      3. Author left this fact ungraded'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 517
+  - id: c432
+    type: statement
+    text: Indra is a Zephyr entity. Bravo is now inside the Rigel circular
+      ecosystem next to Alpha's own shareholder. Stream 3 fact, not just a competitor
+      fact
+    source: tfin_site
+    tier: P3
+    perimeter: Rigel circular ecosystem, France, 2026
+    caveats: The ownership fact is verifiable; the strategic reading of it is the
+      researcher's inference.
+    date: 2026
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c433
+    type: statement
+    text: Bravo's stated rationale for Delta is supporting steel decarbonisation
+      as EAFs replace blast furnaces and consume large quantities of high-quality
+      scrap. The competitor is publicly endorsing Alpha's own thesis
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo public rationale for the Delta acquisition, 2026
+    caveats: Second sentence is the researcher's reading of the first.
+    date: 2026
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c434
+    type: statement
+    text: Explicitly not in-plant. Its own site describes the customer sorting by
+      type on its own premises, Charlie supplying containers and vehicles for scheduled
+      or on-call collection, and processing at Charlie's own yards
+    source: charlie_site
+    tier: P2
+    perimeter: Charlie, service mode as described on its own website
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c435
+    type: scalar
+    text: Owned sites
+    value: 170
+    unit: count
+    source: charlie_site
+    tier: P2
+    perimeter: Charlie, owned sites
+    caveats: Restated on L529 as 'roughly 170 sites' - a looser second occurrence,
+      not the origin. 2017 company figures gave 140 branches.
+    origin:
+      section: 6.3 Verified players
+      line: 526
+      note: line per owner adjudication 2026-09-01
+  - id: c436
+    type: scalar
+    text: Countries
+    value: 13
+    unit: count
+    source: charlie_site
+    tier: P2
+    perimeter: Charlie, countries of operation
+    origin:
+      section: 6.3 Verified players
+      line: 529
+  - id: c437
+    type: scalar
+    text: Staff
+    value: 4300
+    unit: count
+    source: charlie_site
+    tier: P2
+    perimeter: Charlie, staff
+    caveats: Stated as roughly 4,300. 2017 company figures gave 2,500 staff.
+    origin:
+      section: 6.3 Verified players
+      line: 529
+    approx: true
+  - id: c438
+    type: scalar
+    text: Steel scrap volume, 2023
+    value: 6.5
+    unit: Mt
+    source: charlie_site
+    tier: P2
+    perimeter: Charlie, steel scrap only, 2023
+    caveats: 2017 company figures gave 7.8 Mt including non-ferrous, a wider perimeter
+      that is not comparable with this steel-only figure.
+    date: 2023
+    origin:
+      section: 6.3 Verified players
+      line: 529
+    comparability_basis: steel_only
+  - id: c439
+    type: scalar
+    text: Revenue, 2022, EUR bn
+    value: 5100000000
+    unit: EUR
+    source: charlie_site
+    tier: P2
+    perimeter: Charlie revenue, 2022
+    caveats: Source states the figure in EUR billions; stored here at full value.
+      Most recent revenue figure available is three years older than the volume
+      and headcount figures; 2017 company figures gave EUR 2.8bn.
+    date: 2022
+    origin:
+      section: 6.3 Verified players
+      line: 529
+  - id: c440
+    type: statement
+    text: No ELV business appears in the website product list, in contrast to Bravo
+      which lists it explicitly. Electronic waste recycling is present
+    source: charlie_site
+    tier: P2
+    perimeter: Charlie, product list as published on its own website
+    caveats: Sits awkwardly with the Riverport 450 kt/yr ELV processing finding in
+      c444; see Section 9.1.
+    note: 'Based on Charlie''s published product list; absence from that list does not
+      establish that Charlie has no ELV business.'
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c441
+    type: statement
+    text: HKS Scrap Metals BV is Charlie's Dutch subsidiary, which acquired Van Dalen
+      in 2018 covering NL, BE and UK
+    source: charlie_site
+    tier: P2
+    perimeter: Charlie, Dutch subsidiary structure
+    note_internal: Listing HKS separately double counts Charlie.
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c442
+    type: statement
+    text: Nordic held 20 percent of Charlie before Remondis consolidated full ownership
+    tier: P2
+    perimeter: Charlie ownership, historical
+    caveats: No source is named in the section; the date of consolidation is not
+      given. Author left this fact ungraded
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+    source: recyclingintl_cronimet_tsr
+  - id: c443
+    type: statement
+    text: 'PIR offer: Audi take-back scheme, closed-loop production scrap marketing,
+      long-term supply agreements with thyssenkrupp and voestalpine'
+    source: charlie_site
+    tier: P2
+    perimeter: Charlie, production-scrap (PIR) offer
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c444
+    type: scalar
+    text: The Riverport plant processes ELVs, mixed scrap and large appliances into
+      the Charlie40 certified low-residual grade
+    value: 450
+    unit: kt
+    source: recyclingtoday_charlie40
+    tier: P2
+    perimeter: Charlie Riverport plant only, annual throughput of ELVs, mixed scrap and
+      large appliances
+    caveats: New measurement, detection and separation technology determines copper,
+      nickel and chromium content precisely. thyssenkrupp's CTO has publicly endorsed
+      it as letting mills raise recycled content without losing quality. Sits awkwardly
+      with the website product list finding in c440; see Section 9.1. Source re-attached
+      to the Recycling Today Charlie40 piece per owner ruling 2026-09-01; charlie_site previously
+      stood in and remains a corroborating reference.
+    date: null
+    origin:
+      section: 6.3 Verified players
+      line: 533
+  - id: c445
+    type: statement
+    text: Alpha's entire logic is that only PIR is clean enough for automotive flat.
+      Charlie is engineering PCR up to specification. If that works and the ELV delegated
+      act favours post-consumer content, Alpha loses the specification advantage and
+      the regulatory advantage at the same time
+    tier: P3
+    perimeter: Competitive read on Charlie's PCR upgrading capability, Europe
+    caveats: Researcher's inference from the Riverport Charlie40 finding; conditional
+      on the ELV delegated act outcome, which is not settled.
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c446
+    type: statement
+    text: 'Same mode as Charlie: scheduled collection, transport to its own network
+      of certified recycling plants'
+    perimeter: Golf, service mode
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+    source: charlie_site
+    tier: P2
+  - id: c447
+    type: scalar
+    text: Certified recycling plants
+    value: 178
+    unit: count
+    perimeter: Golf, certified recycling plants
+    caveats: '200-plus sites reported at Golf group level, a wider perimeter.
+      No source is named in the section. Tier P2 per owner batch ruling 2026-09-01:
+      company self-reported or public announcement - traceable source, not an audited
+      filing or official register, and no P3 downgrade condition applies.'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 539
+    source: stena_site
+  - id: c448
+    type: scalar
+    text: Industrial waste and end-of-life products handled a year
+    value: 6
+    unit: Mt
+    perimeter: Golf, all industrial waste and end-of-life products, annual
+    caveats: 'SOURCE REGISTERED 2026-09-06 (owner order): URL-verified; tier restored to the 2026-09-01 batch ruling''s P2 - the downgrade''s only ground was the registration gap. Stated as more than 6 Mt, so a floor. Covers all waste streams, not
+      metals only, and is not comparable with metals-only volumes. More than 100,000
+      customers. Tier P2 per owner batch ruling 2026-09-01: company self-reported
+      or public announcement - traceable source, not an audited filing or official
+      register, and no P3 downgrade condition applies. Downgraded P2 -> UNKNOWN
+      2026-09-01 by the P2-requires-registered-source rule. Reason: SOURCE NOT REGISTERED
+      - a registration gap, not a doubt about the fact itself (data_gaps carries
+      the gap). Prior P2 was set by: owner batch 1. Author left this fact ungraded'
+    tier: P2
+    source: stena_about
+    origin:
+      section: 6.3 Verified players
+      line: 540
+    bound: floor
+    comparability_basis: all_waste
+  - id: c449
+    source: stena_annual
+    type: scalar
+    text: Countries
+    value: 7
+    value_high: 8
+    unit: count
+    perimeter: Golf, countries of operation
+    caveats: '9 countries at Golf group level, a wider perimeter. Tier P2
+      per owner batch ruling 2026-09-01: company self-reported or public announcement
+      - traceable source, not an audited filing or official register, and no P3
+      downgrade condition applies. Downgraded P2 -> UNKNOWN 2026-09-01 by the P2-requires-registered-source
+      rule. Reason: SOURCE NOT REGISTERED - a registration gap, not a doubt about
+      the fact itself (data_gaps carries the gap). Prior P2 was set by: owner batch
+      1. Author left this fact ungraded'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 540
+  - id: c450
+    source: stena_annual
+    type: scalar
+    text: Staff
+    value: 4400
+    unit: count
+    perimeter: Golf group level, staff across seven business areas
+    caveats: 'Group-level figure covering seven business areas including Golf Aluminium,
+      Golf Oil, Golf Stal and Golf Finans, not Golf alone.
+      Tier P2 per owner batch ruling 2026-09-01: company self-reported or public
+      announcement - traceable source, not an audited filing or official register,
+      and no P3 downgrade condition applies. Downgraded P2 -> UNKNOWN 2026-09-01
+      by the P2-requires-registered-source rule. Reason: SOURCE NOT REGISTERED -
+      a registration gap, not a doubt about the fact itself (data_gaps carries the
+      gap). Prior P2 was set by: owner batch 1. Author left this fact ungraded'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 540
+  - id: c451
+    type: statement
+    text: ELV work also runs through the recycling plant network, not through in-plant
+      dismantling
+    perimeter: Golf, ELV service mode
+    tier: P2
+    caveats: 'Tier P2 per owner batch ruling 2026-09-01: company self-reported or
+      public announcement - traceable source, not an audited filing or official
+      register, and no P3 downgrade condition applies.'
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+    source: stena_volvo
+  - id: c452
+    type: scalar
+    text: Carmaker One cars recycled a year at Westport
+    value: 40000
+    unit: units
+    perimeter: Golf Westport site only, Carmaker One ELVs, annual
+    caveats: 'Stated as roughly 40,000. Golf also recycles Carmaker One production waste,
+      a separate PIR relationship. No source is named in the section. Tier P2 per
+      owner batch ruling 2026-09-01: company self-reported or public announcement
+      - traceable source, not an audited filing or official register, and no P3
+      downgrade condition applies.'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 544
+    source: stena_volvo
+    approx: true
+  - id: c453
+    source: stena_lkab
+    type: scalar
+    text: Supplier One contract volume
+    value: 30
+    unit: kt
+    perimeter: Golf and Supplier One, contracted annual volume under a five-year
+      contract
+    caveats: 'Five-year contract, described in the section as the industrial template.
+      No source is named. Tier P2 per owner batch ruling 2026-09-01: company self-reported
+      or public announcement - traceable source, not an audited filing or official
+      register, and no P3 downgrade condition applies. Downgraded P2 -> UNKNOWN
+      2026-09-01 by the P2-requires-registered-source rule. Reason: SOURCE NOT REGISTERED
+      - a registration gap, not a doubt about the fact itself (data_gaps carries
+      the gap). Prior P2 was set by: owner batch 1. Author left this fact ungraded'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 544
+  - id: c454
+    type: scalar
+    text: Echo volume
+    value: 10
+    unit: Mt
+    perimeter: Echo (Ausurus Group), group volumes, all materials
+    caveats: 'Stated as roughly 10 Mt. None of the Echo figures has been checked
+      against the company''s own site. Verify before use. Owner ruling 2026-09-01
+      (option a): stays UNKNOWN + do_not_cite. s12 lists ''Echo written evidence
+      to the UK Parliament'' - a document that exists - but nothing says the table''s
+      figures come from it; attaching it would let an existing source vouch for
+      unverified numbers, exactly what do_not_cite guards. Upgrading requires READING
+      that evidence and checking the figures - a research action, in data_gaps.'
+    do_not_cite: true
+    origin:
+      section: 6.3 Verified players
+      line: 548
+    comparability_basis: all_materials
+    approx: true
+  - id: c455
+    type: scalar
+    text: Echo sites
+    value: 150
+    unit: count
+    perimeter: Echo (Ausurus Group), sites
+    caveats: 'Family owned, port-based export model, more than GBP 4bn revenue also
+      carried in the table (GBP is not a legal unit here). None of these figures
+      has been checked against the company''s own site. Verify before use. Owner
+      ruling 2026-09-01 (option a): stays UNKNOWN + do_not_cite. s12 lists ''Echo
+      written evidence to the UK Parliament'' - a document that exists - but nothing
+      says the table''s figures come from it; attaching it would let an existing
+      source vouch for unverified numbers, exactly what do_not_cite guards. Upgrading
+      requires READING that evidence and checking the figures - a research action,
+      in data_gaps.'
+    do_not_cite: true
+    origin:
+      section: 6.3 Verified players
+      line: 548
+  - id: c456
+    type: statement
+    text: The line "on-site work is vehicle destruction services, not production-scrap
+      management" describes the service mode, not the feedstock mix. It cannot be
+      used to infer that Echo is PCR-led
+    perimeter: Echo (Ausurus Group), interpretation of the on-site service description
+    caveats: 'A research caution, not a slide assertion: registered so that the
+      inference it forbids can be blocked. Owner ruling 2026-09-01 (option a): stays
+      UNKNOWN + do_not_cite. s12 lists ''Echo written evidence to the UK Parliament''
+      - a document that exists - but nothing says the table''s figures come from
+      it; attaching it would let an existing source vouch for unverified numbers,
+      exactly what do_not_cite guards. Upgrading requires READING that evidence
+      and checking the figures - a research action, in data_gaps.'
+    do_not_cite: true
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c457
+    source: galloo_figures
+    type: scalar
+    text: Ferrous volume, 2025
+    value: 1
+    unit: Mt
+    perimeter: Foxtrot group, ferrous only, 2025
+    caveats: 'VERIFICATION 2026-09-06 (owner ruling): the claimed scope (ferrous >1Mt) is UNCONFIRMABLE - galloo.com states over 1M tons of METAL (ferrous plus non-ferrous combined) and Recycling Today''s 2025 detail puts recycled steel above 950,000 t. Held IN RESERVE per the ruling: metal-total >1 Mt 2025 (galloo.com), steel >950 kt 2025 (Recycling Today) - usable when the volume column''s basis is unified; the board cell went n.d., mixing bases is worse than an empty. Stated as more than 1 Mt, so a floor. No source is named in the section.
+      Tier P2 per owner batch ruling 2026-09-01: company self-reported or public
+      announcement - traceable source, not an audited filing or official register,
+      and no P3 downgrade condition applies. Downgraded P2 -> UNKNOWN 2026-09-01
+      by the P2-requires-registered-source rule. Reason: SOURCE NOT REGISTERED -
+      a registration gap, not a doubt about the fact itself (data_gaps carries the
+      gap). Prior P2 was set by: owner batch 1. Author left this fact ungraded'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 554
+    bound: floor
+    comparability_basis: steel_only
+  - id: c458
+    source: galloo_figures
+    type: scalar
+    text: Non-ferrous volume, 2025
+    value: 137
+    unit: kt
+    perimeter: Foxtrot group, non-ferrous only, 2025
+    caveats: '27 kt of plastics also reported for 2025. No source is named in the
+      section. Tier P2 per owner batch ruling 2026-09-01: company self-reported
+      or public announcement - traceable source, not an audited filing or official
+      register, and no P3 downgrade condition applies. Downgraded P2 -> UNKNOWN
+      2026-09-01 by the P2-requires-registered-source rule. Reason: SOURCE NOT REGISTERED
+      - a registration gap, not a doubt about the fact itself (data_gaps carries
+      the gap). Prior P2 was set by: owner batch 1. Author left this fact ungraded'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 554
+  - id: c459
+    source: galloo_figures
+    type: scalar
+    text: Yards
+    value: 48
+    unit: count
+    perimeter: Foxtrot group, yards across Belgium, France and Netherlands, 2025
+    caveats: '680 staff; 4 dense media separators also reported. Tier P2 per owner
+      batch ruling 2026-09-01: company self-reported or public announcement - traceable
+      source, not an audited filing or official register, and no P3 downgrade condition
+      applies. Downgraded P2 -> UNKNOWN 2026-09-01 by the P2-requires-registered-source
+      rule. Reason: SOURCE NOT REGISTERED - a registration gap, not a doubt about
+      the fact itself (data_gaps carries the gap). Prior P2 was set by: owner batch
+      1. Author left this fact ungraded'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 554
+  - id: c460
+    source: galloo_figures
+    type: scalar
+    text: Shredders
+    value: 5
+    unit: count
+    perimeter: Foxtrot group, shredders across Belgium, France and Netherlands, 2025
+    caveats: 'Relevant against c119: Alpha has no hammer mill and no post-shredder
+      separation capability. Tier P2 per owner batch ruling 2026-09-01: company
+      self-reported or public announcement - traceable source, not an audited filing
+      or official register, and no P3 downgrade condition applies. Downgraded P2
+      -> UNKNOWN 2026-09-01 by the P2-requires-registered-source rule. Reason: SOURCE
+      NOT REGISTERED - a registration gap, not a doubt about the fact itself (data_gaps
+      carries the gap). Prior P2 was set by: owner batch 1. Author left this fact
+      ungraded'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 554
+  - id: c461
+    source: galloo_figures
+    tier: P2
+    type: statement
+    text: Belgium, France, Netherlands; founded in the nineteenth century, family owned; one of France's
+      three main shredders
+    perimeter: Foxtrot group, footprint and ownership
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c462
+    type: statement
+    text: ELV joint venture with Umbra, MOU June 2023, covering ELV recycling
+      for Umbra and other European carmakers, starting France, Belgium and
+      Luxembourg then Europe-wide. Historically dismantles ex-PSA vehicles
+    perimeter: Foxtrot and Umbra ELV joint venture, France, Belgium and Luxembourg
+      initially
+    caveats: Recorded at MOU stage; no source is named in the section.
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+    source: recyclingtoday_galloo
+    tier: P2
+  - id: c463
+    type: statement
+    text: Umbra uses Alpha on the PIR side and has a JV with Foxtrot on the PCR
+      side. That is the clearest available template for a PCR partnership in this
+      market. Volumes are the same order of magnitude as Alpha's
+    tier: P3
+    perimeter: Umbra relationships with Alpha and Foxtrot, Europe
+    caveats: Researcher's inference; the Umbra-Alpha relationship restates c136.
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c464
+    source: comet_site
+    type: scalar
+    text: Xenon Group ELV recycling rate via post-shredder technology
+    value: 0.98
+    unit: share
+    perimeter: Xenon Group, ELV recycling rate achieved via post-shredder technology,
+      Belgium
+    caveats: 'Stated as more than 98 percent, so a floor. Volumes not disclosed;
+      380 staff. No source is named in the section. Tier P2 per owner batch ruling
+      2026-09-01: company self-reported or public announcement - traceable source,
+      not an audited filing or official register, and no P3 downgrade condition
+      applies. Downgraded P2 -> UNKNOWN 2026-09-01 by the P2-requires-registered-source
+      rule. Reason: SOURCE NOT REGISTERED - a registration gap, not a doubt about
+      the fact itself (data_gaps carries the gap). Prior P2 was set by: owner batch
+      1. Author left this fact ungraded'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 562
+    bound: floor
+  - id: c465
+    type: series
+    text: Nordic revenue, FY2024 and FY2025, EUR bn
+    columns:
+    - FY2024
+    - FY2025
+    rows:
+      Revenue:
+      - 2600000000
+      - 2370000000
+    unit: EUR
+    perimeter: Nordic group revenue, FY2024 and FY2025
+    caveats: 'SOURCE REGISTERED 2026-09-06 (owner order): URL-verified; tier restored to the 2026-09-01 batch ruling''s P2 - the downgrade''s only ground was the registration gap. Source states the figure in EUR billions; stored here at full value.
+      FY2023 revenue reported as more than EUR 3bn, so the decline runs over three
+      years. Roughly 1,700 staff, 70-plus locations, founded in the nineteenth century, a southern German city, the founding family
+      family. Stainless and ferroalloys specialist, a different material from Alpha''s
+      carbon steel. No source is named in the section. Tier P2 per owner batch ruling
+      2026-09-01: company self-reported or public announcement - traceable source,
+      not an audited filing or official register, and no P3 downgrade condition
+      applies. Downgraded P2 -> UNKNOWN 2026-09-01 by the P2-requires-registered-source
+      rule. Reason: SOURCE NOT REGISTERED - a registration gap, not a doubt about
+      the fact itself (data_gaps carries the gap). Prior P2 was set by: owner batch
+      1. Author left this fact ungraded'
+    tier: P2
+    source: rt_cronimet
+    origin:
+      section: 6.3 Verified players
+      line: 563
+    series_kind: comparison
+  - id: c466
+    type: scalar
+    text: Juliet revenue, 2025, EUR bn
+    value: 3500000000
+    unit: EUR
+    perimeter: Juliet group revenue, all waste streams, 2025
+    caveats: 'SOURCE REGISTERED 2026-09-06 (owner order): URL-verified; tier restored to the 2026-09-01 batch ruling''s P2 - the downgrade''s only ground was the registration gap. Source states the figure in EUR billions; stored here at full value.
+      400 sites, 10 countries, roughly 18,000 staff. Municipal and plastics core,
+      metals a minority line, so group revenue is not a metals comparator. No source
+      is named in the section. Tier P2 per owner batch ruling 2026-09-01: company
+      self-reported or public announcement - traceable source, not an audited filing
+      or official register, and no P3 downgrade condition applies. Downgraded P2
+      -> UNKNOWN 2026-09-01 by the P2-requires-registered-source rule. Reason: SOURCE
+      NOT REGISTERED - a registration gap, not a doubt about the fact itself (data_gaps
+      carries the gap). Prior P2 was set by: owner batch 1. Author left this fact
+      ungraded'
+    tier: P2
+    source: euwid_paprec
+    origin:
+      section: 6.3 Verified players
+      line: 564
+  - id: c467
+    type: scalar
+    text: Juliet volume, all waste
+    value: 15
+    unit: Mt
+    perimeter: Juliet group, all waste streams, 2025
+    caveats: 'SOURCE REGISTERED 2026-09-06 (owner order): URL-verified; tier restored to the 2026-09-01 batch ruling''s P2 - the downgrade''s only ground was the registration gap. All waste, not metals: metals are a minority line and are not disclosed
+      separately. Not comparable with metals-only volumes. Tier P2 per owner batch
+      ruling 2026-09-01: company self-reported or public announcement - traceable
+      source, not an audited filing or official register, and no P3 downgrade condition
+      applies. Downgraded P2 -> UNKNOWN 2026-09-01 by the P2-requires-registered-source
+      rule. Reason: SOURCE NOT REGISTERED - a registration gap, not a doubt about
+      the fact itself (data_gaps carries the gap). Prior P2 was set by: owner batch
+      1. Author left this fact ungraded'
+    tier: P2
+    source: paprec_group
+    origin:
+      section: 6.3 Verified players
+      line: 564
+    comparability_basis: all_waste
+  - id: c468
+    type: scalar
+    text: Pegasus group revenue, 9M 2025, EUR bn
+    value: 32300000000
+    unit: EUR
+    perimeter: Pegasus group revenue, all activities, nine months to September 2025
+    caveats: 'SOURCE REGISTERED 2026-09-06 (owner order): URL-verified; tier restored to the 2026-09-01 batch ruling''s P2 - the downgrade''s only ground was the registration gap. Source states the figure in EUR billions; stored here at full value.
+      Nine-month figure, not a full year. Metals not disclosed. No source is named
+      in the section. Tier P2 per owner batch ruling 2026-09-01: company self-reported
+      or public announcement - traceable source, not an audited filing or official
+      register, and no P3 downgrade condition applies. Downgraded P2 -> UNKNOWN
+      2026-09-01 by the P2-requires-registered-source rule. Reason: SOURCE NOT REGISTERED
+      - a registration gap, not a doubt about the fact itself (data_gaps carries
+      the gap). Prior P2 was set by: owner batch 1. Author left this fact ungraded'
+    tier: P2
+    source: veolia_9m25
+    origin:
+      section: 6.3 Verified players
+      line: 565
+  - id: c469
+    type: statement
+    text: Utility. Already operates on customer sites, so the gap to Alpha's model
+      may be smaller than the label implies
+    tier: P3
+    perimeter: Pegasus, competitive positioning against Alpha's in-plant model
+    caveats: Second clause is the researcher's judgement, not a Pegasus statement.
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c470
+    type: scalar
+    text: Orion volume collected, 2021
+    value: 1.18
+    unit: Mt
+    perimeter: Orion, volume collected, all materials, 2021
+    caveats: 'SOURCE REGISTERED 2026-09-06 (owner order): URL-verified; tier restored to the 2026-09-01 batch ruling''s P2 - the downgrade''s only ground was the registration gap. Recycling revenue EUR 626m in the same year. Materials range not segment-disclosed.
+      Four years old. No source is named in the section. Tier P2 per owner batch
+      ruling 2026-09-01: company self-reported or public announcement - traceable
+      source, not an audited filing or official register, and no P3 downgrade condition
+      applies. Downgraded P2 -> UNKNOWN 2026-09-01 by the P2-requires-registered-source
+      rule. Reason: SOURCE NOT REGISTERED - a registration gap, not a doubt about
+      the fact itself (data_gaps carries the gap). Prior P2 was set by: owner batch
+      1. Author left this fact ungraded'
+    date: 2021
+    tier: P2
+    source: kuusakoski_ar21
+    origin:
+      section: 6.3 Verified players
+      line: 566
+    comparability_basis: all_materials
+  - id: c471
+    type: statement
+    text: Northern Europe, materials range not segment-disclosed, no footprint in
+      Alpha's markets
+    perimeter: Orion, footprint relative to Alpha's markets
+    do_not_cite: true
+    caveats: 'CORRECTED 2026-09-03 (class-1 universal-negative sweep, owner
+      ruling): the universal negative is FALSE - kuusakoski.com lists Poland
+      and the UK, both in Alpha''s 15. Superseded by c712 (corrected footprint,
+      kuusakoski_site P2) and c720 (overlap 2). The negative was written in
+      the research itself (line 566); extraction copied it faithfully.
+      do_not_cite until the research file itself is corrected.'
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c472
+    source: cronimet_report
+    type: series
+    text: Nordic EBIT, FY2024 and FY2025, EUR m
+    columns:
+    - FY2024
+    - FY2025
+    rows:
+      EBIT:
+      - 68000000
+      - 33000000
+    unit: EUR
+    perimeter: Nordic group EBIT, FY2024 and FY2025
+    caveats: 'Source states the figure in EUR millions; stored here at full value.;
+      split from the revenue series c465 because the two are reported at different
+      scales. Stainless and ferroalloys specialist, a different material from Alpha''s
+      carbon steel. No source is named in the section. Tier P2 per owner batch ruling
+      2026-09-01: company self-reported or public announcement - traceable source,
+      not an audited filing or official register, and no P3 downgrade condition
+      applies. Downgraded P2 -> UNKNOWN 2026-09-01 by the P2-requires-registered-source
+      rule. Reason: SOURCE NOT REGISTERED - a registration gap, not a doubt about
+      the fact itself (data_gaps carries the gap). Prior P2 was set by: owner batch
+      1. Author left this fact ungraded'
+    tier: P2
+    origin:
+      section: 6.3 Verified players
+      line: 563
+    series_kind: comparison
+  - id: c701
+    type: scalar
+    text: Group revenue, FY2025, separate release
+    value: 3300000000
+    unit: EUR
+    source: derichebourg_reports
+    tier: P2
+    date: 2025
+    perimeter: Bravo group revenue, FY2025 as reported in a separate release
+      - basis C, a third fiscal frame, distinct from both the FY2024/25 basis-A
+      set and the 'volumes elsewhere reported' basis-B sentence
+    caveats: 'Created at section-6 review (owner ruling 2026-09-01) so the latest
+      figure is citable instead of living in c416''s caveats. BASIS C = the FY2025
+      separate release (currently this one figure). EXPLICIT PAIR EXCLUSION with
+      c416 (owner 2026-09-01): c416 and c701 are the same metric - group revenue
+      - on two reporting vintages, the single most necessary block in this set;
+      never_with_page carries it deliberately, not as a side effect of the A-set
+      lock. Also page-locked against c412/c415 (mixed fiscal frames assemble a false
+      company picture). NOT locked against the basis-B claims c417/c418/c419: countries
+      and staff from the elsewhere-reported sentence do not depend on which year''s
+      revenue release sits beside them.'
+    never_with_page: &id002
+    - c412
+    - c415
+    - c416
+    origin:
+      section: 6.3 Verified players
+      line: 512
+  - id: c702
+    type: scalar
+    text: Steel volumes, elsewhere-reported basis
+    value: 4.4
+    unit: Mt
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo steel scrap volumes on the 'volumes elsewhere reported'
+      basis, distinct from the FY2024/25 5.11 Mt all-materials figure (c412)
+    caveats: 'Created at section-6 review (owner ruling 2026-09-01); previously
+      prose inside c412''s caveats. Do not add to c412''s 5.11 Mt. Basis B: never_with_page
+      against c412/c415/c416.'
+    never_with_page: *id002
+    origin:
+      section: 6.3 Verified players
+      line: 513
+  - id: c703
+    type: scalar
+    text: Recycling sites, elsewhere-reported basis
+    value: 285
+    unit: count
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo recycling sites on the 'volumes elsewhere reported'
+      basis, distinct from the 280-site basis-A figure (c415)
+    caveats: 'Created at section-6 review (owner ruling 2026-09-01); previously
+      prose inside c412''s caveats. Basis B: never_with_page against c412/c415/c416.'
+    never_with_page: *id002
+    origin:
+      section: 6.3 Verified players
+      line: 513
+  - id: c704
+    type: scalar
+    text: Ferrous share of recycling revenue
+    value: 0.415
+    unit: share
+    source: derichebourg_reports
+    tier: P2
+    perimeter: Bravo recycling revenue split, ferrous share, on the 'volumes
+      elsewhere reported' basis (basis B); the complement 53.4 percent is non-ferrous
+    caveats: 'Created at owner order 2026-09-01 to complete c123''s lineage (an
+      incomplete chain is no chain). Basis B: never on one page with the basis-A
+      set c412/c415/c416 (never_with_page, inherited class rule).'
+    never_with_page:
+    - c412
+    - c415
+    - c416
+    origin:
+      section: 6.3 Verified players
+      line: 513
+  - id: c705
+    type: scalar
+    text: Charlie operating countries
+    value: 13
+    unit: count
+    source: charlie_site
+    tier: P2
+    perimeter: Charlie, operating countries, group-wide (alongside roughly 170
+      sites), post-2024 renaming era
+    caveats: 'Count only - the file names no country roster for Charlie. Section 11
+      (line 778) notes German Wikipedia lists Slovakia, India and China (single
+      source, deliberately not used). Scope is the group (Remondis subsidiary),
+      not a metals-only cut.'
+    origin:
+      section: 6.3 Verified players
+      line: 529
+  - id: c706
+    type: scalar
+    text: Bravo operating countries
+    value: 13
+    unit: count
+    source: derichebourg_reports
+    tier: P1
+    perimeter: Bravo group recycling business (94.4 percent of revenue),
+      operating countries, FY24/25 reporting
+    caveats: Count only - the file names no country roster for Bravo
+      standalone. The combined Bravo-plus-Delta coverage is carried
+      separately (c715).
+    origin:
+      section: 6.3 Verified players
+      line: 513
+  - id: c707
+    type: statement
+    text: footprint Germany, Czech Republic, Poland, Slovenia plus JVs in Germany,
+      Austria and Romania
+    source: derichebourg_scholz_pr
+    tier: P2
+    perimeter: Delta group footprint at acquisition, 2025 - wholly-owned countries
+      versus JV countries stated separately in the same sentence
+    caveats: 'Roster is complete as stated: four wholly-owned countries plus three
+      JV countries (Germany appears in both). Scope is Delta standalone at the
+      time of the Bravo acquisition.'
+    origin:
+      section: 6.3 Verified players
+      line: 515
+  - id: c708
+    type: scalar
+    text: Golf operating countries
+    value: 7
+    value_high: 8
+    unit: count
+    source: stena_site
+    tier: P2
+    perimeter: Golf, operating countries, recycling-business scope (the
+      same line gives 9 countries and 200-plus sites at GROUP level - dual scope)
+    caveats: 'CONFIRMED 2026-09-03 (owner, source-backfill): stenarecycling.com
+      "About" page lists 8 countries verbatim - Sweden, Norway, Denmark, Finland,
+      Germany, Poland, Italy, US - i.e. 7 in Europe plus the US, matching the
+      extracted 7-to-8 range; the 178-facility figure appears on the same page.
+      The group-level figure (9) is a different entity boundary and is NOT this
+      claim.'
+    origin:
+      section: 6.3 Verified players
+      line: 540
+  - id: c709
+    type: scalar
+    text: Juliet operating countries
+    value: 10
+    unit: count
+    source: paprec_report
+    tier: P2
+    perimeter: Juliet group, operating countries, all-waste scope (metals a
+      minority line), 2025
+    caveats: 'CONFIRMED 2026-09-03 (owner, source-backfill): paprec.com and the
+      2024 sustainability report state 10 countries / 400-plus sites. NOTE the
+      Tundra acquisition adds five countries (Austria, Slovakia, Czech
+      Republic, Romania, Serbia -> 15 total, three of them in Alpha''s 15); this
+      claim keeps the pre-Tundra count the research recorded - re-date it
+      when the page needs the post-acquisition footprint.'
+    origin:
+      section: 6.3 Verified players
+      line: 564
+  - id: c711
+    type: statement
+    text: Belgium, France, Netherlands
+    source: galloo_site
+    tier: P2
+    perimeter: Foxtrot, operating countries (48 yards, 5 shredders), group scope,
+      2025
+    caveats: 'CONFIRMED 2026-09-03 (owner, source-backfill): galloo.com sites
+      page shows the network across exactly these three countries (40-plus
+      sites; per-country counts on the page). Roster complete per the company
+      itself.'
+    origin:
+      section: 6.3 Verified players
+      line: 554
+  - id: c712
+    type: statement
+    text: Orion operates in 12 countries across 75 locations, including
+      Finland, Sweden, Estonia, Latvia, Lithuania, Poland, Denmark and the UK
+    source: kuusakoski_site
+    tier: P2
+    perimeter: Orion, operating footprint, group scope, per the company's
+      own site 2026
+    caveats: 'CORRECTED 2026-09-03 (owner ruling, not a mere tier lift): the
+      research''s Others table asserted "no footprint in Alpha''s markets" - a
+      universal negative that the company''s own site refutes (Poland and the
+      UK are both in Alpha''s 15). Post-mortem, evidence in hand: the negative
+      was WRITTEN IN THE RESEARCH ITSELF (line 566 verbatim), and extraction
+      copied it faithfully with the N34 absence-of-evidence marking - the
+      failure sits in the research''s uneven search depth (its own section 11
+      line 783 flags exactly that), not in extraction. Original wording
+      preserved here for the record: "Northern Europe, materials range not
+      segment-disclosed, no footprint in Alpha''s markets".'
+    origin:
+      section: 6.3 Verified players
+      line: 566
+  - id: c721
+    type: statement
+    text: Echo operates over 130 sites in the UK, Germany, the Netherlands and
+      the US
+    source: emr_site
+    tier: P2
+    perimeter: Echo (Ausurus Group), operating countries, group scope, per the
+      company's own site 2026
+    caveats: 'First footprint evidence for Echo on file (owner-confirmed
+      candidate 2026-09-03); the research''s own Echo block is marked NOT
+      VERIFIED and contains no geography - that banner stays on the volume and
+      revenue figures, which this claim does not touch.'
+    origin:
+      section: 6.3 Verified players
+      line: 546
+      note: geography from the confirmed source; the research block itself
+        carries no country data
+  - id: c722
+    type: scalar
+    text: Echo overlap with Alpha countries
+    value: 2
+    unit: count
+    intersection_members: [GB, DE]
+    source: emr_site
+    tier: P2
+    derived_from: [c138, c721]
+    parents_snapshot: {c138: cbbdbd49, c721: 2afdc5b9}
+    perimeter: Echo footprint intersected with Alpha's 15 country subsidiaries
+    caveats: 'Mechanical intersection: {UK, Germany, Netherlands, US} meets
+      Alpha''s 15 at UK and Germany -> 2. (The candidate sheet''s preview said
+      1 - it forgot the UK; the mechanical derivation corrects it, which is
+      the point of deriving.)'
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: derived - mechanical intersection of c138 and c721
+  - id: c724
+    type: statement
+    text: Golf operates in Sweden, Norway, Denmark, Finland,
+      Germany, Poland, Italy and the US
+    source: stena_site
+    tier: P2
+    perimeter: Golf, operating-country roster, recycling-business
+      scope, per the company's own site 2026
+    caveats: 'Roster complete per source (8 countries verbatim on the About
+      page; 7 in Europe plus the US) - the enumerated form of the count
+      carried by c708. Group level (9 countries) is a different entity
+      boundary.'
+    origin:
+      section: 6.3 Verified players
+      line: 540
+      note: roster from the confirmed source; the research line carries the
+        count only
+  - id: c726
+    type: scalar
+    text: Golf overlap with Alpha countries
+    value: 2
+    unit: count
+    intersection_members: [DE, PL]
+    source: stena_site
+    tier: P2
+    derived_from: [c138, c724]
+    parents_snapshot: {c138: cbbdbd49, c724: 78cedf67}
+    perimeter: Golf footprint intersected with Alpha's 15 country
+      subsidiaries
+    caveats: 'Mechanical intersection over a COMPLETE roster: {Germany,
+      Poland} -> 2.'
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: derived - mechanical intersection of c138 and c724
+  - id: c725
+    type: statement
+    text: Juliet operates in France (home market) and internationally in
+      Spain, Switzerland and Italy, and through the Tundra acquisition in
+      Austria, Slovakia, the Czech Republic, Romania and Serbia
+    source: paprec_report
+    tier: P2
+    perimeter: Juliet group, operating-country roster, GROUP ALL-WASTE scope
+      (metals a minority line), post-Tundra 2026
+    caveats: 'Roster PARTIAL: 9 countries named across the company''s own
+      pages and the Tundra release, of a stated 15 post-acquisition (10
+      pre-Tundra per c709) - the locations page enumerates only France;
+      the remaining countries are not machine-verifiable this pass. Scope
+      per owner order: group all-waste, NOT a metals cut.'
+    origin:
+      section: 6.3 Verified players
+      line: 564
+      note: roster from the confirmed source; the research line carries the
+        count only
+  - id: c727
+    type: scalar
+    text: Juliet overlap with Alpha countries
+    value: 5
+    unit: count
+    intersection_members: [FR, ES, SK, CZ, RO]
+    source: paprec_report
+    tier: P2
+    derived_from: [c138, c725]
+    parents_snapshot: {c138: cbbdbd49, c725: befa918d}
+    perimeter: Juliet (group all-waste scope, post-Tundra) footprint
+      intersected with Alpha's 15 country subsidiaries
+    caveats: 'Mechanical intersection over the VERIFIED SUBSET of the roster:
+      {France, Spain, Slovakia, Czech Republic, Romania} -> 5 (Tundra
+      contributes SK/CZ/RO, per owner note). Six of the fifteen post-Tundra
+      countries are unenumerated in public material captured so far, so the
+      count can rise, never fall - stated, not assumed. Scope is group
+      all-waste, not metals.'
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: derived - mechanical intersection of c138 and c725
+  - id: c716
+    type: scalar
+    text: Charlie overlap with Alpha countries
+    value: 4
+    unit: count
+    source: null
+    tier: UNKNOWN
+    perimeter: Charlie footprint intersected with Alpha's 15 country subsidiaries, as
+      counted by the researcher
+    caveats: 'The RESEARCHER''S OWN count, from the section-11 open-questions
+      list (line 778): "Charlie''s overlap rises from 4 to 7 of Alpha''s 15 countries"
+      IF the Wikipedia-only Slovakia/India/China presence were confirmed (single
+      source, deliberately not used). Not derivable in the registry (no Charlie
+      roster on file). Author left this fact ungraded'
+    origin:
+      section: 6.3 Verified players
+      line: 778
+  - id: c717
+    type: scalar
+    text: Delta overlap with Alpha countries
+    value: 4
+    unit: count
+    intersection_members: [DE, CZ, PL, SI]
+    source: derichebourg_scholz_pr
+    tier: P2
+    derived_from: [c138, c707]
+    parents_snapshot: {c138: cbbdbd49, c707: 94e677ba}
+    perimeter: Delta WHOLLY-OWNED footprint intersected with Alpha's 15 country
+      subsidiaries
+    caveats: 'Mechanical intersection of two rosters (owner-ordered derivation
+      2026-09-02): Delta wholly-owned {Germany, Czech Republic, Poland,
+      Slovenia} are all in Alpha''s 15 -> 4. Including Delta''s JV countries adds
+      Romania (in Alpha''s 15) -> 5; Austria falls outside. The two readings are
+      stated here rather than blended; the headline value is the wholly-owned
+      cut.'
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: derived - mechanical intersection of c138 and c707
+  - id: c718
+    type: scalar
+    text: Foxtrot overlap with Alpha countries
+    value: 1
+    unit: count
+    intersection_members: [FR]
+    source: galloo_site
+    tier: P2
+    derived_from: [c138, c711]
+    parents_snapshot: {c138: cbbdbd49, c711: 330cdc5b}
+    perimeter: Foxtrot footprint intersected with Alpha's 15 country subsidiaries
+    caveats: 'Mechanical intersection: {Belgium, France, Netherlands} meets
+      Alpha''s 15 only at France -> 1. Tier follows inputs (s41): both parents
+      P2 since the 2026-09-03 source confirmation (c711 -> galloo_site).'
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: derived - mechanical intersection of c138 and c711
+  - id: c720
+    type: scalar
+    text: Orion overlap with Alpha countries
+    value: 2
+    unit: count
+    intersection_members: [PL, GB]
+    source: kuusakoski_site
+    tier: P2
+    derived_from: [c138, c712]
+    parents_snapshot: {c138: cbbdbd49, c712: 23abd493}
+    perimeter: Orion footprint intersected with Alpha's 15 country subsidiaries
+    caveats: 'CORRECTED 2026-09-03 with c712: the prior zero rested on the
+      research''s false universal negative. Mechanical intersection of the
+      corrected roster with Alpha''s 15: {Poland, UK} -> 2. The company site
+      lists 12 countries; only the eight named in c712 were verifiable this
+      pass, so 2 is the count over the VERIFIED subset - further members of
+      the unenumerated four could raise it (stated, not assumed).'
+    origin:
+      section: 6.3 Verified players
+      line: null
+      note: derived - reading of c712 against c138
+  digest: 000dbc25
+- name: 6.4 Challengers outside the industry
+  defaults:
+    source: null
+    tier: UNKNOWN
+    perimeter: Competitors outside the traditional scrap-collection industry that
+      could remove the contract rather than bid for it, 2024-2026
+    date: 2025
+  claims:
+  - id: c473
+    type: statement
+    text: These do not bid for the contract. They remove it. Three routes, distinguished
+      by whose balance sheet the processing equipment ends up on.
+    perimeter: 'Framing of the three non-industry challenger routes: mill captive,
+      OEM in-house, trading house'
+    caveats: Analyst framing in the section itself; no external source named.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c474
+    type: scalar
+    text: Kilo group runs 40-plus recycling facilities
+    value: 40
+    unit: count
+    perimeter: Kilo group recycling facilities, all geographies
+    caveats: Stated as "40-plus", so the value is a floor, not a point estimate.
+      Source not named in the section.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 576
+    source: gmk_polish_scrap
+    tier: P2
+    bound: floor
+  - id: c475
+    type: scalar
+    text: roughly 5 Mt/yr capacity
+    value: 5
+    unit: Mt
+    perimeter: Kilo group recycling facilities, annual capacity, all geographies
+    caveats: Stated as "roughly". Source not named in the section.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 576
+    source: gmk_polish_scrap
+    tier: P2
+    approx: true
+  - id: c476
+    type: scalar
+    text: its own 1.7 Mt Zawiercie EAF
+    value: 1.7
+    unit: Mt
+    perimeter: Kilo Zawiercie electric arc furnace, annual melt capacity
+    caveats: Source not named in the section.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 576
+    source: gmk_polish_scrap
+    tier: P2
+  - id: c477
+    source: gmk_polish_scrap
+    tier: P2
+    type: statement
+    text: Kilo is Poland's largest scrap recycler and feeds its own Zawiercie
+      EAF. Collection and melting in one company
+    perimeter: Kilo, scrap collection and melting, Poland
+    caveats: Ranking claim ("largest") not sourced in the section. Trimmed by deletion
+      from the original, which cites the 1.7 Mt figure carried separately as c476.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c478
+    source: gmk_polish_scrap
+    tier: P2
+    type: statement
+    text: 'Zlomex: ArcelorMittal Poland''s owned scrap collection arm'
+    perimeter: Zlomex, scrap collection, Poland
+    caveats: Source not named in the section.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c479
+    type: scalar
+    text: Roughly 80 percent of Moroccan national rebar capacity
+    value: 0.8
+    unit: share
+    source: conseil_concurrence
+    tier: P2
+    perimeter: Combined share of Sonasid, Riva Industries and Ingot in Moroccan
+      national rebar capacity, Feb 2026
+    date: 2026
+    caveats: Stated as "roughly". Measured against 3.29 Mt installed national rebar
+      capacity (c480). The section flags this group as directly relevant to Alpha's
+      Tangier and Kenitra sites.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 578
+  - id: c480
+    type: scalar
+    text: 3.29 Mt installed
+    value: 3.29
+    unit: Mt
+    source: conseil_concurrence
+    tier: P2
+    perimeter: Moroccan national rebar installed capacity, Feb 2026
+    date: 2026
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 578
+  - id: c481
+    type: scalar
+    text: 'Sonasid: ArcelorMittal and Al Mada JV, Jorf Lasfar EAF 800 kt'
+    value: 800
+    unit: kt
+    perimeter: Sonasid Jorf Lasfar electric arc furnace capacity, Morocco
+    date: 2026
+    caveats: Source not stated for the plant-level figure; may come from the same
+      Conseil de la concurrence publication as c479 and c480.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 578
+    source: conseil_concurrence
+    tier: P2
+  - id: c482
+    type: scalar
+    text: Nador rolling 1.2 Mt
+    value: 1.2
+    unit: Mt
+    perimeter: Sonasid Nador rolling capacity, Morocco
+    date: 2026
+    caveats: Rolling capacity, not melt capacity. Source not stated for the plant-level
+      figure; may come from the same Conseil de la concurrence publication as c479
+      and c480.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 578
+    source: conseil_concurrence
+    tier: P2
+  - id: c483
+    type: scalar
+    text: 'Riva: Jorf Lasfar 800 kt SBQ'
+    value: 800
+    unit: kt
+    perimeter: Riva Industries Jorf Lasfar SBQ capacity, Morocco
+    date: 2026
+    caveats: Source not stated for the plant-level figure; may come from the same
+      Conseil de la concurrence publication as c479 and c480.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 578
+    source: conseil_concurrence
+    tier: P2
+  - id: c484
+    type: scalar
+    text: 'Ingot: Sidi Hajjaj 700 kt'
+    value: 700
+    unit: kt
+    perimeter: Ingot Sidi Hajjaj capacity, Morocco
+    date: 2026
+    caveats: Source not stated for the plant-level figure; may come from the same
+      Conseil de la concurrence publication as c479 and c480.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 578
+    source: conseil_concurrence
+    tier: P2
+  - id: c485
+    type: scalar
+    text: 6.5 to 6.8 Mt collected in 2024-25
+    value: 6.5
+    value_high: 6.8
+    unit: Mt
+    perimeter: Poland, scrap collected, 2024-25
+    caveats: Range as stated. Source not named in the section.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 580
+    source: gmk_polish_scrap
+    tier: P2
+  - id: c486
+    type: scalar
+    text: 4.4 to 4.5 Mt consumed by local mills
+    value: 4.4
+    value_high: 4.5
+    unit: Mt
+    perimeter: Poland, scrap consumed by local mills, 2024-25
+    caveats: Range as stated. Source not named in the section. Paired with c485
+      to show a Polish collection surplus.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 580
+    source: gmk_polish_scrap
+    tier: P2
+  - id: c487
+    type: statement
+    text: In Turkey and Morocco the relevant counterparties are mills and their
+      procurement arms, not rival collectors. The screening method has to differ
+      from the EU core.
+    perimeter: Competitive screening method, Turkey and Morocco versus EU core
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c488
+    type: statement
+    text: 'OEM in-house (car-to-steel). Not a company, a mechanism: the OEM sells
+      stamping scrap back inside the flat-steel contract.'
+    perimeter: Car-to-steel mechanism, OEM to flat-steel supplier
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c489
+    type: statement
+    text: 'A previous version described this as needing no new assets on either
+      side. That is wrong. Processing still has to happen. What changes is who owns
+      the equipment and captures the margin. Light variant: mainly a contract change
+      with processing outsourced per job. Heavy variant: the OEM invests in its
+      own equipment and team.'
+    perimeter: Car-to-steel mechanism, asset and margin ownership, light and heavy
+      variants
+    note_internal: This is an explicit correction of an earlier framing that said
+      car-to-steel needs no new assets on either side.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c490
+    type: statement
+    text: What car-to-steel eliminates is Alpha's commercial role as the resident,
+      exclusive, self-funding provider, not the physical processing step.
+    perimeter: Impact of car-to-steel on Alpha's commercial role
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c491
+    source: tt_radius_pr
+    tier: P2
+    type: statement
+    text: Hotel, through Quartz, acquired Radius Recycling (US) in
+      July 2025.
+    perimeter: Hotel / Quartz acquisition of Radius Recycling, United
+      States, July 2025
+    date: 2025
+    caveats: Source not named in the section; not attributed to the existing toyota_tsusho
+      source key.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c492
+    type: statement
+    text: It is Alpha's contract partner in Turkey across three sites and simultaneously
+      a global scrap operator.
+    perimeter: Hotel relationship with Alpha, Turkey, three sites
+    caveats: The section states the tonnage of these three sites; that figure is
+      already in the registry (Turkey contracted throughput) and is not re-extracted
+      here.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c493
+    type: statement
+    text: 'The realistic risk is not overnight replication: Alpha''s model rests on
+      multi-year trust, self-funded equipment and accumulated sorting know-how.
+      The risk is that the partnership itself transfers the local knowledge. Unlike
+      the other two routes, here the partnership is the mechanism of risk accumulation.'
+    perimeter: Trading-house route risk to Alpha via the Hotel partnership
+    caveats: Analyst judgement stated in the section; no external source.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c494
+    source: novelis_tsr_pr
+    tier: P2
+    type: scalar
+    text: Novelis contracted Charlie in October 2024 for 75 kt/yr of sorted end-of-life
+      material into Nachterstedt for low-carbon automotive sheet
+    value: 75
+    unit: kt
+    perimeter: Novelis-Charlie contract, sorted end-of-life aluminium into Nachterstedt,
+      annual volume, from October 2024
+    date: 2024
+    caveats: Aluminium, not ferrous. Source not named in the section.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 590
+  - id: c495
+    type: statement
+    text: Charlie again, now tied into an aluminium OEM loop as well.
+    perimeter: Charlie position across ferrous and aluminium OEM loops
+    date: 2024
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c713
+    type: statement
+    text: Poland - Kilo is Poland's largest scrap recycler and feeds its
+      own Zawiercie EAF
+    source: gmk_polish_scrap
+    tier: P2
+    perimeter: Kilo (the Polish entity, NOT the Kilo group - the group runs
+      40-plus facilities across other geographies), operating country
+    caveats: Single-country footprint by construction (the row's whole point is
+      the mill-captive Polish operation). Group footprint is a different entity
+      boundary and is not this claim.
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 576
+  - id: c714
+    type: statement
+    text: Hotel operates metal recycling in Europe through Quartz
+      subsidiaries in the Czech Republic, France, Poland and the UK, and is
+      Alpha's contract partner in Turkey across three sites at 180 kt/yr; global
+      operator through Quartz (Radius Recycling, US, acquired July 2025)
+    source: toyota_tsusho_europe_site
+    tier: P2
+    perimeter: Hotel, European metal-recycling operating countries, via
+      the Quartz subsidiary family (entity boundary stated) plus the
+      Turkey partnership sites
+    caveats: 'CORRECTED 2026-09-03 (owner ruling): the prior wording treated a
+      PARTIAL list (Turkey, the only operation the research named) as the
+      list. toyota-tsusho-europe.com names Quartz subsidiaries in CZ,
+      FR, PL and the UK. The Turkey overlap is still the partnership itself.
+      Original wording preserved: "contract partner in Turkey ... and a global
+      scrap operator through Quartz".'
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: 588
+  - id: c723
+    type: scalar
+    text: Hotel overlap with Alpha countries
+    value: 5
+    unit: count
+    intersection_members: [CZ, FR, PL, GB, TR]
+    source: toyota_tsusho_europe_site
+    tier: P2
+    derived_from: [c138, c714]
+    parents_snapshot: {c138: cbbdbd49, c714: a2465429}
+    perimeter: Hotel European metal-recycling footprint (Quartz
+      subsidiaries plus the Turkey partnership) intersected with Alpha's 15
+    caveats: 'Mechanical intersection: {Czech Republic, France, Poland, UK,
+      Turkey} are ALL in Alpha''s 15 -> 5. Entity boundary stated: four via
+      Quartz subsidiaries, the fifth (Turkey) IS the Alpha partnership -
+      the overlap there is the relationship itself, not a rival presence.'
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: derived - mechanical intersection of c138 and c714
+  - id: c719
+    type: scalar
+    text: Kilo overlap with Alpha countries
+    value: 1
+    unit: count
+    intersection_members: [PL]
+    source: gmk_polish_scrap
+    tier: P2
+    derived_from: [c138, c713]
+    parents_snapshot: {c138: cbbdbd49, c713: 274e7190}
+    perimeter: Kilo footprint intersected with Alpha's 15 country
+      subsidiaries
+    caveats: 'Mechanical intersection: {Poland} is in Alpha''s 15 -> 1. Entity
+      boundary held: this is Kilo, not the Kilo group.'
+    origin:
+      section: 6.4 Challengers outside the industry
+      line: null
+      note: derived - mechanical intersection of c138 and c713
+  digest: 94b96944
+- name: 6.5 Why Alpha has not done PCR
+  defaults:
+    source: null
+    tier: P3
+    perimeter: Alpha group; PIR versus PCR asset shape and business model comparison;
+      2025
+    date: 2025
+  claims:
+  - id: c496
+    type: statement
+    text: PCR feedstock, end-of-life vehicles and white goods, almost always has
+      to be shredded before clean metal can be separated. Entering PCR is therefore
+      not adding a product line. It is either building shredding capacity, which
+      is heavy capex on the order of Bravo's EUR 200m a year, or finding
+      a partner that already has it
+    perimeter: PCR feedstock processing requirement generally, and Alpha's two entry
+      routes into PCR; Bravo annual capex cited as an order-of-magnitude
+      benchmark
+    caveats: Section names no source for either the technical assertion or the capex
+      benchmark. "Almost always" and "on the order of" are the section's own hedges.
+      The EUR 200m figure is Bravo group-wide annual capex used as a proxy,
+      not a shredder-only cost and not a costing of a Alpha entry; it is kept inside
+      this statement rather than extracted as a scalar because the text states it
+      only as an order of magnitude. Extends c119, which carries the capex-or-partner
+      choice but not the benchmark or the feedstock-side reason.
+    origin:
+      section: 6.5 Why Alpha has not done PCR
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c497
+    type: statement
+    text: Opposite asset shape. PIR is one plant, one contract, roughly 13 people
+      per site. PCR needs a national dismantling network plus shredders, permits
+      and residue liability
+    caveats: Analytical comparison, no source named. The "roughly 13 people per
+      site" figure rides inside this statement and is consistent with the group
+      site and staff counts (c105, c106); it is not extracted separately. Hedged
+      ("roughly").
+    origin:
+      section: 6.5 Why Alpha has not done PCR
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c498
+    type: statement
+    text: Opposite cash flow. Clean offcuts have positive value and Alpha pays for
+      them. ELVs start negative because of depollution, with revenue from treatment
+      fees and EPR money
+    caveats: Analytical comparison, no source named. Describes the direction of
+      cash flow at intake, not a quantified margin.
+    origin:
+      section: 6.5 Why Alpha has not done PCR
+      line: null
+      note: statement - no locatable value; section-level origin
+  - id: c499
+    type: statement
+    text: The output is a downgraded product. PCR yields copper-contaminated E40
+      that goes to rebar. Selling E40 would put Alpha against Echo, Bravo and
+      Charlie on tonnage, a fight it would lose. Rigel built its PCR capability outside
+      Alpha. That is itself a signal
+    perimeter: PCR output quality and competitive set, plus Rigel group allocation
+      of PCR capability relative to Alpha, as at 2025
+    caveats: Two of the section's supporting reasons combined into one claim because
+      the allocated id block is exhausted; a human may wish to split them. No source
+      named for either. Echo, Bravo and Charlie are named inside this claim as
+      the competitive set; no separate claim is made about any of them. "A fight
+      it would lose" and "that is itself a signal" are the author's inferences,
+      not observed outcomes. The Future is Neutral (tfin_site) is the likely supporting
+      reference for Rigel's PCR vehicle, and Rigel's PIR relationship with Alpha
+      is c134; attribution to confirm.
+    origin:
+      section: 6.5 Why Alpha has not done PCR
+      line: null
+      note: statement - no locatable value; section-level origin
+  digest: 4079a4a6

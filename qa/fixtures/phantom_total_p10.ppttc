@@ -1,0 +1,34 @@
+[
+  {
+    "template": "/Users/tianyu/Downloads/dwdg-deck/build/pp_io/_template/column_simple_with_insights.pptx",
+    "data": [
+      {
+        "name": "chart_main",
+        "table": [
+          [
+            null,
+            {
+              "string": "pack voltage"
+            }
+          ],
+          [
+            {
+              "string": "Tesla Optimus"
+            },
+            {
+              "number": 52.0
+            }
+          ],
+          [
+            {
+              "string": "Unitree G1"
+            },
+            {
+              "number": 46.8
+            }
+          ]
+        ]
+      }
+    ]
+  }
+]

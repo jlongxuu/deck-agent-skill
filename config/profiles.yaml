@@ -1,0 +1,127 @@
+# Model, prompt and parameters per role.
+#
+# `model` names a tier, not a version. Aliases are resolved in engine/llm.py,
+# which is the one place to edit when a generation lands. A full model id still
+# works here if a role ever needs to be pinned deliberately.
+#
+# Roles are separate because they fail differently. The filler must not invent
+# a word, so it runs cold. The title writer needs some room to find a phrasing
+# that carries a stance, so it runs slightly warmer. Splitting them also means
+# a bad title costs one cheap call to redo rather than the whole page.
+
+defaults:
+  # This is the ceiling on thinking plus visible output together, not on the
+  # spec alone. Current models think by default, and 2000 was low enough that
+  # thinking consumed the whole budget and the call returned no text at all.
+  # A spec is well under a thousand tokens; the headroom is for the reasoning
+  # in front of it.
+  max_tokens: 16000
+  max_retries: 3
+  # Every role gets config/style_rules.md appended to its prompt. The same file
+  # compiles into the gates, so a rule cannot be enforced without the model
+  # having been told about it first.
+  style_rules: config/style_rules.md
+
+roles:
+
+  filler:
+    model: opus
+    prompt: prompts/filler.md
+    temperature: 0.0
+    # Compression only removes. A warmer setting produces smoother copy by
+    # rewriting, which is exactly the failure this role exists to prevent.
+    # Current models ignore this: sampling controls were removed on that
+    # generation, so the instruction now rests on the prompt alone.
+    #
+    # Default effort. Measured against a six-model run on one page, opus at
+    # default effort produced the three-part structure this layout wants,
+    # no restatement between head and body, and the most exact account of
+    # which claims it dropped. Raising it to xhigh added a fourth insight and
+    # 82 percent to the bill without changing the judgement.
+
+  title_writer:
+    model: opus
+    prompt: prompts/title_writer.md
+    temperature: 0.3
+    # The title is the hardest sentence on the page and this role is called
+    # once, so the extra effort is bought on the cheapest possible unit. In the
+    # same run xhigh wrote the only headline that carried the state and the
+    # figure in one clause rather than two joined sentences.
+    effort: xhigh
+
+  thesis_proposer:
+    model: opus
+    prompt: prompts/thesis_proposer.md
+    temperature: 0.3
+    # Runs before anything is written, when no --thesis was given. Warm
+    # enough to range across framings; every candidate still has to be
+    # readable off the claims. Its data_gaps section accumulates into
+    # build/data_gaps.md (BR1) - the next research round's shopping list.
+
+  chart_picker:
+    model: opus
+    prompt: prompts/chart_picker.md
+    temperature: 0.0
+    # Deterministic role: maps the thesis to a shape class and picks the
+    # one series claim that carries it. Code re-checks the shape rule after
+    # it (BQ3), so a wrong pick fails loudly rather than flowing on.
+
+  attribute_extractor:
+    model: opus
+    prompt: prompts/attribute_extractor.md
+    temperature: 0.0
+    max_retries: 4
+    # Demand-driven entity-attribute harvest (design_table_type s5,
+    # 2026-09-02): the table spec's columns are the demand; the model
+    # never invents attribute keys. Deletion-shaped like the extractor:
+    # atoms come from the section text verbatim or the cell stays empty.
+
+  extractor:
+    model: opus
+    prompt: prompts/extractor.md
+    temperature: 0.0
+    # Extraction is deletion-shaped: values and wording come from the
+    # section text or not at all, so it runs as cold as the filler.
+    # style_rules are OFF for this role, deliberately: registry text is
+    # source-faithful, and a model told "no dashes" will fix the source's
+    # own punctuation, which is exactly the paraphrase drift the fidelity
+    # rule forbids. House style governs slide copy; the filler applies it
+    # at page time. extract.py's own checks - value-in-source, pydantic
+    # shape, id discipline - are what the retry loop enforces.
+    style_rules: null
+    max_tokens: 32000
+    # A dense section (4.7) can carry 8 claims with series tables; the
+    # ceiling covers the reasoning in front of a long claim list.
+
+  architect:
+    model: opus
+    prompt: prompts/architect.md
+    temperature: 0.3
+    # 5 retries (2026-09-06): the two-open-section allocation converged
+    # 1->5->1 problems and then 9->2 across two runs but the cap of 3
+    # cut it one round short both times; the retry loop is the designed
+    # correction mechanism, so the budget follows the problem size.
+    max_retries: 5
+    # One call per deck, and the storyline is the highest-leverage
+    # judgement in the run: the same reasoning as title_writer's xhigh,
+    # bought on an even cheaper unit (once per deck, not once per page).
+    effort: xhigh
+    max_tokens: 32000
+
+  deck_critic:
+    model: opus
+    prompt: prompts/deck_critic.md
+    temperature: 0.0
+    # Warn-only reader of the storyline table. It blocks nothing; its
+    # output rides on the frame-lock printout for the human.
+    max_tokens: 16000
+
+  b_drafter:
+    model: opus
+    prompt: prompts/b_drafter.md
+    temperature: 0.2
+    # Drafts structural pages (methodology, deliverables) from the brief.
+    # Slightly warm: unlike the filler it composes rather than compresses,
+    # but its numbers are gate-checked against the brief
+    # (number-without-brief) and a human confirms every draft - that
+    # confirmation is B's whole defence and is not skippable.

@@ -1,0 +1,353 @@
+sections:
+- name: 3.1 Scale
+  digest: 9e97f409
+  defaults:
+    source: call26
+    tier: P2
+    date: 2026
+    perimeter: Group perimeter, all 15 country subsidiaries
+    caveats: More than 95 percent steel by volume
+  claims:
+  - id: c101
+    type: scalar
+    text: Volume handled
+    value: 1.6
+    value_high: 1.8
+    unit: Mt
+  - id: c102
+    type: scalar
+    text: Group revenue
+    value: 650000000
+    unit: EUR
+  - id: c103
+    type: scalar
+    text: Material mix, steel by volume
+    value: 0.95
+    unit: share
+  - id: c104
+    type: scalar
+    text: Country subsidiaries
+    value: 15
+    unit: count
+    source: mig_site
+  - id: c105
+    type: scalar
+    text: Sites
+    value: 50
+    unit: count
+    source: tfin_site
+  - id: c106
+    type: scalar
+    text: Staff
+    value: 640
+    unit: count
+    source: tfin_site
+  - id: c107
+    type: scalar
+    text: Rigel share of volume
+    value: 0.2
+    unit: share
+  - id: c108
+    type: scalar
+    text: Share of supply and customers in Europe including Turkey and Morocco
+    value: 0.8
+    value_high: 0.9
+    unit: share
+  - id: c109
+    type: scalar
+    text: Group revenue 2022
+    value: 730000000
+    unit: EUR
+    source: suez_pr24
+    date: 2022
+    perimeter: Group perimeter. 2022, a different year from c102
+    caveats: CONDITIONAL. This and c102 must not be presented as a like-for-like
+      comparison unless both dates are stated. The gate blocks the pair outright,
+      because the perimeters differ by year and there is no field for a conditional
+      restriction
+  - id: c110
+    type: scalar
+    text: CO2 avoided
+    value: 1955000
+    unit: count
+    source: tfin_site
+    tier: P3
+    do_not_cite: true
+    caveats: Company self-reported. Calculation method undisclosed
+  - id: c111
+    type: scalar
+    text: French legal entity revenue
+    value: 171200000
+    unit: EUR
+    source: bodacc24
+    tier: P1
+    date: 2024
+    perimeter: French legal entity SIREN 316 917 392 only, 20 employees. Not the
+      group
+    caveats: The group figure c102 is roughly four times larger
+    never_with:
+    - c102
+  - id: c112
+    type: scalar
+    text: French legal entity net income
+    value: 9440000
+    unit: EUR
+    source: bodacc24
+    tier: P1
+    date: 2024
+    scope: French legal entity SIREN 316 917 392 only. 5.5 percent net margin
+  - id: c113
+    type: scalar
+    text: French legal entity net margin
+    value: 0.055
+    unit: share
+    source: bodacc24
+    tier: P1
+    date: 2024
+    scope: French legal entity SIREN 316 917 392 only
+  - id: c114
+    type: scalar
+    text: French legal entity total assets
+    value: 131400000
+    unit: EUR
+    source: bodacc24
+    tier: P1
+    date: 2024
+    scope: French legal entity SIREN 316 917 392 only
+  - id: c115
+    type: scalar
+    text: Non-controlling interest book value in Magnus accounts
+    value: 37000000
+    unit: EUR
+    source: suez_accounts25
+    tier: P1
+    date: 2025
+    scope: Magnus IFRS basis, Note 12.4. EUR 41m at end-2024. Implies roughly EUR
+      142m for the whole Alpha perimeter at a 26 percent interest, which is a reconstruction
+      and is not disclosed
+- name: 3.2 Business model
+  digest: 3ae2e829
+  defaults:
+    source: call26
+    tier: P2
+    date: 2026
+    perimeter: In-plant model. One exclusive provider per plant
+  claims:
+  - id: c116
+    type: scalar
+    text: Contract length
+    value: 3
+    value_high: 5
+    unit: count
+  - id: c117
+    type: scalar
+    text: Stamping offcut as a share of a car's steel weight
+    value: 0.35
+    unit: share
+    scope: Per tonne of steel in the vehicle. Client-stated figure, used in research.md
+      as the cross-validation anchor for the 29 percent model scrap rate c205
+  - id: c118
+    type: statement
+    text: The moat is the exclusive position inside the plant and the capillary
+      logistics network. The value sits in collection, sorting and logistics, not
+      in processing technology
+  - id: c119
+    type: statement
+    text: Alpha has no hammer mill and no post-shredder separation capability anywhere
+      in the group, so entering PCR means either heavy capex or a partner that already
+      has it
+- name: '3.3 Revenue recognition: merchant, not agent'
+  digest: fdbc458f
+  defaults:
+    source: call26
+    tier: P2
+    date: 2026
+    perimeter: Merchant accounting. Revenue recognised on the sale to the mill on
+      a gross trading basis
+  claims:
+  - id: c120
+    type: scalar
+    text: Blended realisation per tonne
+    value: 405
+    unit: EUR
+    scope: EUR 730m across 1.8 Mt, so 2022 revenue against a volume figure from
+      2026. Order of magnitude confirmation that the model is merchant rather than
+      agent, not a current unit price
+  - id: c121
+    type: scalar
+    text: Implied grade premium over EU E3 average
+    value: 0.19
+    value_high: 0.34
+    unit: share
+    tier: P3
+    do_not_cite: true
+    scope: 'EUR 650m over a 1.6 to 1.8 Mt range against an EU E3 average of EUR
+      303.8 per tonne in 2025. research.md marks this do not use as is: the years
+      do not match and the denominator is a range'
+  - id: c122
+    type: scalar
+    text: EU E3 average price
+    value: 303.8
+    unit: EUR
+    tier: P2
+    date: 2025
+    perimeter: Per tonne, EU average
+    caveats: research.md does not name the source
+  - id: c123
+    type: scalar
+    text: Bravo implied ferrous realisation
+    value: 320
+    unit: EUR
+    source: derichebourg_reports
+    tier: P3
+    scope: 'Per tonne. Derived from 4.4 Mt steel and 0.70 Mt non-ferrous with a
+      revenue split of 41.5 percent ferrous and 53.4 percent non-ferrous. Lands
+      on the E3 market price, which validates the decomposition method. Lineage
+      completed 2026-09-01: derived_from c702 (4.4 Mt steel), c419 (0.70 Mt NF),
+      c704 (41.5 percent ferrous revenue split). Page lock against the basis-A set
+      c412/c415/c416 INHERITED from the parents (all basis B; derived-inheritance
+      rule 2026-09-01). OPEN REVIEW FINDING: the derivation''s REVENUE input is
+      not named - 320 EUR/t does not recompute from any on-file combination (3.2bn
+      x 41.5pc / 4.4 Mt = 302; 3.5bn x 94.4pc x 41.5pc / 4.4 Mt = 312); the revenue
+      figure used must be identified before c123''s arithmetic can be machine-verified.
+      TIER RULING 2026-09-01: downgraded P1 -> UNKNOWN - the derivation''s revenue
+      input is MISSING A LINK (verified against the full document: L119 itself only
+      restates the IMPLICATION ''implying roughly EUR 320'', never the absolute
+      revenue; back-solving both implied prices gives a consistent ~EUR 3.4bn recycling
+      revenue that appears nowhere in the document). An unverifiable formula cannot
+      certify any tier. General rule on record: a derived claim''s tier follows
+      from its inputs and arithmetic, never stands alone, and never inherits the
+      best parent''s grade; incomplete inputs = UNKNOWN.'
+    derived_from:
+    - c702
+    - c419
+    - c704
+    never_with_page:
+    - c412
+    - c415
+    - c416
+    caveats: Author left this fact ungraded
+- name: '3.5 Materials: 28 classified grades'
+  digest: df947303
+  defaults:
+    source: mig_site
+    tier: P2
+    date: 2023
+    perimeter: Alpha's own catalogue classification, which places stainless and special
+      steels under non-ferrous
+    note: Catalogue breadth, not tonnage. More than 95 percent of volume is steel
+  claims:
+  - id: c124
+    type: scalar
+    text: Classified grades in total
+    value: 28
+    unit: count
+  - id: c125
+    type: scalar
+    text: Ferrous grades
+    value: 16
+    unit: count
+  - id: c126
+    type: scalar
+    text: Non-ferrous grades
+    value: 12
+    unit: count
+  - id: c127
+    type: statement
+    text: New cuttings is the core PIR line and E653 new automotive stamping cuttings
+      is the flagship grade
+- name: '3.6 Geography: multi-local, not global'
+  digest: 684d591b
+  defaults:
+    source: mig_site
+    tier: P2
+    date: 2026
+    perimeter: Company navigation as the authority on country count
+    caveats: 'Conflicting counts exist: 13 on the contact form, 16 in the Magnus 2024
+      release, 17 on the Zephyr site. research.md instructs using 15 and dating it'
+  claims:
+  - id: c128
+    type: scalar
+    text: Subsidiaries
+    value: 15
+    unit: count
+  - id: c129
+    type: scalar
+    text: France share of group revenue
+    value: 0.23
+    value_high: 0.31
+    unit: share
+    tier: P3
+    scope: Derived two ways that roughly agree. Was more than 50 percent in 2007.
+      Not disclosed
+  - id: c130
+    type: scalar
+    text: Morocco, Tangier throughput
+    value: 90
+    unit: kt
+    scope: Per year. Two platforms serving Rigel and its subcontractors, 83 percent
+      of Metals Maroc volumes, 25 staff
+  - id: c131
+    type: scalar
+    text: Turkey throughput, current
+    value: 120
+    unit: kt
+    scope: Per year, under the Hotel Europe contract covering Bursa, Gebze
+      and Adapazari
+  - id: c132
+    type: scalar
+    text: Turkey throughput, contracted
+    value: 180
+    unit: kt
+    source: toyota_tsusho
+    scope: Per year, rising from c131 under the Hotel Europe contract
+  - id: c133
+    type: statement
+    text: Presence in 15 countries produces no downstream synergy. Freight is charged
+      by volume and ferrous scrap is worth a few hundred euros a tonne, so each
+      site sells to mills within a short radius
+  - id: c138
+    type: statement
+    text: '15 subsidiaries: France, Spain, Portugal, Germany, UK; Slovakia, Czech
+      Republic, Poland, Slovenia, Romania; Morocco (Tangier and Kenitra); Turkey,
+      India, China, Brazil'
+    perimeter: Alpha group, country-subsidiary roster (which 15), 2026
+    caveats: 'RE-VERIFIED AT SOURCE 2026-09-02 (owner order: the remembered "15
+      countries" figure was not to be reused without re-verification): the roster
+      is stated verbatim at research line 159, count matches c104 and c128. The
+      section-level count conflict stands (13 on the contact form, 16 in the Magnus
+      2024 release, 17 on the Zephyr site; research.md instructs using 15). The map
+      is customer-led (opened to support Rigel and PSA); roster includes four
+      non-European countries (Morocco, Turkey counted as Europe-adjacent
+      operations elsewhere in the file; India, China, Brazil outside Europe).'
+    origin:
+      section: '3.6 Geography: multi-local, not global'
+      line: 159
+- name: 3.7 Customers
+  digest: 5725f02d
+  defaults:
+    tier: P2
+    date: 2026
+    perimeter: Named customer relationships confirmed in public material
+  claims:
+  - id: c134
+    type: statement
+    text: Rigel recycles steel and aluminium from production offcuts via Alpha
+    source: renault_site
+    tier: P1
+  - id: c135
+    type: statement
+    text: Hotel has a long-running partnership with Alpha across Europe, Brazil,
+      India and Turkey
+    source: toyota_tsusho
+  - id: c136
+    type: statement
+    text: Umbra is a Alpha customer
+    source: usine_nouvelle
+  - id: c137
+    type: statement
+    text: Customer concentration is lower than first assumed. Rigel at roughly
+      20 percent of volume is meaningful rather than existential
+    source: call26
+    scope: Corrects an earlier working version that inferred structurally high concentration.
+      See c107 for the figure

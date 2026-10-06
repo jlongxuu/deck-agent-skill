@@ -1,0 +1,18 @@
+# Comparability bases for the Alpha project (owner-approved initial set,
+# 2026-09-01). One line of definition per value.
+#
+# M2 / s37 (READ BEFORE COPYING): this enum is Alpha's own. A NEW PROJECT
+# STARTS FROM AN EMPTY ENUM - a human adds each value the first time it
+# is needed. Never copy these values into another project as a template:
+# Willow's comparability axes are battery axes (per model / per cell
+# chemistry / per voltage class), and copying scrap-volume bases there
+# would only manufacture mislabelled claims. Format requirements are
+# bonus, not hard (s37); an absent enum simply means no basis values may
+# be set yet.
+
+bases:
+  steel_only: "Steel scrap only (ferrous), no non-ferrous, no other materials"
+  ferrous_plus_nf: "Ferrous plus non-ferrous metals, nothing beyond metals"
+  metals_paper_plastics: "Metals plus paper plus plastics (the Delta reporting cut)"
+  all_materials: "All recycled materials, composition not broken out"
+  all_waste: "All industrial waste and end-of-life products handled, widest cut"

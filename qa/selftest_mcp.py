@@ -1,0 +1,489 @@
+#!/usr/bin/env python3
+"""MCP thin-layer selftest: protocol handshake, tool census, and the two
+ruling-class refusals (the layer's core discipline - owner 2026-09-08)."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+
+# A fresh clone carries no build/ directory (it is generated, and .gitignore
+# keeps it out), so this suite has nothing to run against. Say so plainly and
+# pass: a consultant following docs/INSTALL.md must be able to tell "not
+# installed" from "nothing built yet" (owner order 2026-10-07).
+_NEEDS = REPO / "build" / "standalone"
+if not _NEEDS.exists():
+    print("%s: SKIPPED, needs %s which a fresh clone does not carry "
+          "(build one page first, then rerun)" % ('selftest_mcp', _NEEDS))
+    raise SystemExit(0)
+fails = []
+# nothing this suite does may leave a file on the consultant's Desktop
+# (owner order 2026-10-05): forty-five test by-products were sitting there,
+# the oldest from 2026-09-16.
+_DESKTOP = Path.home() / "Desktop"
+_DESK_BEFORE = sorted(p.name for p in _DESKTOP.iterdir()) if _DESKTOP.exists() else []
+
+
+def check(name, ok):
+    print("%s %s" % ("ok  " if ok else "MISS", name))
+    if not ok:
+        fails.append(name)
+
+
+msgs = [
+    {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+     "params": {"protocolVersion": "2024-11-05", "capabilities": {},
+                "clientInfo": {"name": "selftest", "version": "0"}}},
+    {"jsonrpc": "2.0", "method": "notifications/initialized"},
+    {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+    {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+     "params": {"name": "next_steps", "arguments": {}}},
+    {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+     "params": {"name": "confirm_draft",
+                "arguments": {"page": "p01_cover_title"}}},
+    {"jsonrpc": "2.0", "id": 5, "method": "tools/call",
+     "params": {"name": "build_page", "arguments": {"page": "not-a-page"}}},
+    {"jsonrpc": "2.0", "id": 6, "method": "tools/call",
+     "params": {"name": "render_page",
+                "arguments": {"page_intent": "argument_shape: trend\nunits: []\n"}}},
+    {"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+     "params": {"name": "render_page",
+                "arguments": {"page_intent": "conclusion: x\nargument_shape: contrast\n"
+                              "units:\n  - id: s\n    kind: series\n    words: w\n    unit: kWh\n"
+                              "    columns: [{key: a}]\n    rows: [{key: [x], values: [1]}]\n"
+                              "    source: d\n" + "# padding\n" * 40}}},
+]
+import os
+_legacy_env = dict(os.environ, DWDG_MCP_LEGACY="1")  # the deck tools are hidden by default
+p = subprocess.run([sys.executable, str(REPO / "mcp" / "server.py")],
+                   input="".join(json.dumps(m) + "\n" for m in msgs),
+                   capture_output=True, text=True, timeout=600, env=_legacy_env)
+by_id = {}
+for line in p.stdout.splitlines():
+    d = json.loads(line)
+    if "id" in d:
+        by_id[d["id"]] = d
+check("initialize answers with serverInfo",
+      by_id.get(1, {}).get("result", {}).get("serverInfo", {}).get("name") == "dwdg-deck")
+tools = [t["name"] for t in by_id.get(2, {}).get("result", {}).get("tools", [])]
+check("DWDG_MCP_LEGACY=1: the 10 deck tools + the 16 public tools", sorted(tools) == sorted([
+    "deck_status", "next_steps", "get_draft", "get_storyline_proposal",
+    "deck_qa", "finish_list", "build_page", "build_resume",
+    "confirm_draft", "assemble", "render_page", "get_writing_rules", "assemble_pages", "start_deck", "open_deck", "edit_page", "refresh_toc",
+    "save_source", "list_sources", "update_source",  # the deck source store tools, 2026-09-17
+    "deck_map", "get_deck_settings", "update_deck_settings",  # the deck map and settings, 2026-09-17
+    "move_page", "delete_page", "copy_sources",  # the review pass: reorder, remove, share sources, 2026-10-05
+    "get_layout_catalogue"]))  # the catalogue off the description, 2026-10-06
+# default surface (owner ruling 2026-09-10): exactly two tools, the rules
+# doc served verbatim, a hidden deck tool not callable
+_pub = [
+    {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+    {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+     "params": {"name": "get_writing_rules", "arguments": {}}},
+    {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+     "params": {"name": "deck_status", "arguments": {}}},
+]
+_env = {k: v for k, v in os.environ.items() if k != "DWDG_MCP_LEGACY"}
+q = subprocess.run([sys.executable, str(REPO / "mcp" / "server.py")],
+                   input="".join(json.dumps(m) + "\n" for m in _pub),
+                   capture_output=True, text=True, timeout=120, env=_env)
+_by = {json.loads(l)["id"]: json.loads(l) for l in q.stdout.splitlines() if l.strip()}
+_names = sorted(t["name"] for t in _by.get(1, {}).get("result", {}).get("tools", []))
+check("default tools/list is exactly the seventeen public tools (the layout catalogue is one of them now)",
+      _names == ["assemble_pages", "copy_sources", "deck_map", "delete_page", "edit_page", "get_deck_settings",
+                 "get_layout_catalogue", "get_writing_rules", "list_sources", "move_page", "open_deck", "refresh_toc",
+                 "render_page", "save_source", "start_deck", "update_deck_settings", "update_source"])
+# live deck (owner ruling 2026-09-13): refusals before PowerPoint is touched; state redirected to a temp file
+_lstate = REPO / "build" / "pp_io" / "_selftest_live_state.json"
+_lstate.unlink(missing_ok=True)
+_lenv = dict(os.environ, DWDG_LIVE_DECK_STATE=str(_lstate))
+_lenv.pop("DWDG_MCP_LEGACY", None)
+_ldeck = REPO / "build" / "pp_io" / "_selftest_live_existing"
+_ldeck.mkdir(parents=True, exist_ok=True)
+(_ldeck / "_selftest_live_existing.pptx").write_bytes(b"x")
+_lmsgs = [
+    {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+     "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "selftest", "version": "0"}}},
+    {"jsonrpc": "2.0", "method": "notifications/initialized"},
+    {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "start_deck", "arguments": {"deck_name": "_selftest_live_existing"}}},
+    {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "open_deck", "arguments": {"deck_name": "no_such_deck_xyz"}}},
+    {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+     "params": {"name": "render_page", "arguments": {"append": True, "page_intent": "conclusion: x\nscope: s\nargument_shape: parallel\nunits:\n  - id: a\n    kind: text\n    head: H\n    words: w\n    source: s\nsources:\n  s: {label: Src}\n"}}},
+    {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "start_deck", "arguments": {"deck_name": "bad name!"}}},
+    {"jsonrpc": "2.0", "id": 6, "method": "tools/call",
+     "params": {"name": "render_page", "arguments": {"append": True, "replace": 2, "page_intent": "conclusion: x\nargument_shape: parallel\nunits: []\n"}}},
+    {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "edit_page", "arguments": {"page": 1, "ops": [{"op": "content_size", "pt": 12}]}}},
+    {"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": "edit_page", "arguments": {"page": 1}}},
+    {"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": "refresh_toc", "arguments": {}}},
+]
+_pl = subprocess.run([sys.executable, str(REPO / "mcp" / "server.py")],
+                     input="".join(json.dumps(m) + "\n" for m in _lmsgs), capture_output=True, text=True, timeout=600, env=_lenv)
+_lby = {}
+for _line in _pl.stdout.splitlines():
+    _d = json.loads(_line)
+    if "id" in _d:
+        _lby[_d["id"]] = _d
+_lt = lambda i: _lby.get(i, {}).get("result", {}).get("content", [{}])[0].get("text", "")  # noqa: E731
+check("start_deck refuses an existing deck with the two ways out", "REFUSED" in _lt(2) and "another deck_name" in _lt(2) and "open_deck" in _lt(2))
+check("open_deck refuses an unknown deck naming where it looked", "REFUSED" in _lt(3) and "no deck found" in _lt(3) and "build/pp_io/no_such_deck_xyz" in _lt(3))
+check("render_page append without an active deck refuses BEFORE building", "REFUSED" in _lt(4) and "start_deck" in _lt(4) and "nothing was built" in _lt(4))
+check("start_deck refuses a bad deck name", "REFUSED" in _lt(5) and "letters, digits" in _lt(5))
+check("render_page refuses append together with replace before building", "exclude each other" in _lt(6) and "nothing was built" in _lt(6))
+check("edit_page without an active deck refuses and names start_deck / open_deck", "REFUSED" in _lt(7) and "start_deck" in _lt(7))
+check("edit_page without ops explains the five operations", "ops is required" in _lt(8) and "chart_colors" in _lt(8) and "content_size" in _lt(8))
+check("refresh_toc without an active deck refuses and names start_deck / open_deck", "REFUSED" in _lt(9) and "start_deck" in _lt(9))
+# assemble_pages is refused while a live deck is active (owner ruling 2026-09-13)
+_astate = REPO / "build" / "pp_io" / "_selftest_live_state2.json"
+_adeck = REPO / "build" / "pp_io" / "_selftest_active" / "_selftest_active.pptx"
+_adeck.parent.mkdir(parents=True, exist_ok=True); _adeck.write_bytes(b"x")
+_astate.write_text(json.dumps({"active": {"deck_name": "_selftest_active", "path": str(_adeck), "name": _adeck.name, "pages": []}, "decks": {}}))
+_aenv = dict(os.environ, DWDG_LIVE_DECK_STATE=str(_astate)); _aenv.pop("DWDG_MCP_LEGACY", None)
+_pa2 = subprocess.run([sys.executable, str(REPO / "mcp" / "server.py")],
+                      input=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                        "params": {"name": "assemble_pages", "arguments": {"pages": ["x"], "deck_name": "y"}}}) + "\n",
+                      capture_output=True, text=True, timeout=300, env=_aenv)
+_at = json.loads(_pa2.stdout.splitlines()[0]).get("result", {}).get("content", [{}])[0].get("text", "")
+check("assemble_pages refuses while a live deck is active, naming the deck as the deliverable", "REFUSED" in _at and "live deck is active" in _at and str(_adeck) in _at and "nothing to assemble" in _at)
+import shutil as _sh2
+_sh2.rmtree(_adeck.parent, ignore_errors=True); _astate.unlink(missing_ok=True)
+import shutil as _sh
+_sh.rmtree(_ldeck, ignore_errors=True)
+_lstate.unlink(missing_ok=True)
+# assemble_pages (owner ruling 2026-09-11): refusals arrive before PowerPoint is touched
+import shutil as _sh
+_tmp_deck = REPO / "build" / "decks_standalone" / "_selftest_existing"
+_tmp_deck.mkdir(parents=True, exist_ok=True)
+(_tmp_deck / "_selftest_existing.pptx").write_bytes(b"x")
+_pages_ok = [d.name for d in sorted((REPO / "build" / "standalone").iterdir())
+             if d.is_dir() and list(d.glob("*.final.pptx"))][:2]
+_amsgs = [
+    {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+     "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "selftest", "version": "0"}}},
+    {"jsonrpc": "2.0", "method": "notifications/initialized"},
+    {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+     "params": {"name": "assemble_pages", "arguments": {"pages": ["no_such_page_dir_xyz"], "deck_name": "_selftest_missing"}}},
+    {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+     "params": {"name": "assemble_pages", "arguments": {"pages": _pages_ok, "deck_name": "_selftest_existing",
+                                                        "out_dir": str(REPO / "build" / "decks_standalone")}}},
+    {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+     "params": {"name": "assemble_pages", "arguments": {"pages": [], "deck_name": "x"}}},
+]
+# 2026-09-16: decks land on the Desktop by default; the test points the deck home at its own directory under build
+_noactive = dict(os.environ, DWDG_LIVE_DECK_STATE=str(REPO / "build" / "pp_io" / "_selftest_no_active_state.json"), DWDG_DECK_HOME=str(_tmp_deck))
+_pa = subprocess.run([sys.executable, str(REPO / "mcp" / "server.py")],
+                     input="".join(json.dumps(m) + "\n" for m in _amsgs), capture_output=True, text=True, timeout=600, env=_noactive)
+_aby = {}
+for _line in _pa.stdout.splitlines():
+    _d = json.loads(_line)
+    if "id" in _d:
+        _aby[_d["id"]] = _d
+_t2 = _aby.get(2, {}).get("result", {}).get("content", [{}])[0].get("text", "")
+_t3 = _aby.get(3, {}).get("result", {}).get("content", [{}])[0].get("text", "")
+_t4 = _aby.get(4, {}).get("result", {}).get("content", [{}])[0].get("text", "")
+check("assemble_pages refuses an unknown page directory and names the directory", "REFUSED" in _t2 and "no such page: no_such_page_dir_xyz" in _t2)
+check("assemble_pages refuses an existing deck without overwrite", "REFUSED" in _t3 and "already exists" in _t3 and "overwrite: true" in _t3)
+check("assemble_pages asks for the pages list when it is empty", "pages is required" in _t4)
+_sh.rmtree(_tmp_deck, ignore_errors=True)
+_sh.rmtree(REPO / "build" / "decks_standalone" / "_selftest_missing", ignore_errors=True)
+_sh.rmtree(REPO / "build" / "decks_standalone" / "x", ignore_errors=True)
+# the summary's layout distribution and the consecutive-layout note, without PowerPoint
+sys.path.insert(0, str(REPO))
+from collections import Counter as _C
+from engine.assemble_standalone import summary_text as _st
+_fake = {"deck": REPO / "build/decks_standalone/x/deck.pptx", "numbers": [1, 2, 3],
+         "pages": [{"name": "a", "layout": "headed_columns", "note": None}, {"name": "b", "layout": "headed_columns", "note": None},
+                   {"name": "c", "layout": "data_table", "note": "a later build was blocked"}],
+         "rows": [{"n": 1, "same": True}, {"n": 2, "same": True}, {"n": 3, "same": False}], "qa": ["page numbers: PASS"], "qa_failed": False,
+         "pngs": [], "png_dir": None, "distribution": _C(["headed_columns", "headed_columns", "data_table"]),
+         "repeats": [(1, "headed_columns")]}
+_txt = _st(_fake)
+check("summary lists layouts, flags consecutive same layout (reported, not blocked), names a differing slide and a stale note",
+      "layouts: headed_columns 2, data_table 1" in _txt and "pages 1 and 2 (headed_columns)" in _txt
+      and "reported, not blocked" in _txt and "DIFFERS on slide(s) 3" in _txt and "note: a later build was blocked" in _txt)
+_rules = _by.get(2, {}).get("result", {}).get("content", [{}])[0].get("text", "")
+check("get_writing_rules returns docs/SLIDE_WRITING_RULES.md verbatim",
+      _rules == (REPO / "docs" / "SLIDE_WRITING_RULES.md").read_text(encoding="utf-8"))
+check("hidden deck tool is not callable by default", "error" in _by.get(3, {}))
+_desc = next((t["description"] for t in _by.get(1, {}).get("result", {}).get("tools", []) if t["name"] == "render_page"), "")
+check("render_page description opens with the get_writing_rules instruction and carries the format",
+      _desc.startswith("Call get_writing_rules first") and "page_intent format" in _desc)
+check("no ignore-gates switch anywhere in schemas",
+      "ignore-gates" not in json.dumps(by_id.get(2, {}))
+      and "ignore_gates" not in json.dumps(by_id.get(2, {})))
+# (the bare word "ignored" is legitimate: FORMAT_SUMMARY says unknown
+#  page_intent fields are ignored and reported back)
+t3 = by_id.get(3, {}).get("result", {}).get("content", [{}])[0].get("text", "")
+check("next_steps splits ruling from content",
+      "Awaiting your ruling" in t3 and "Awaiting your content" in t3 and "machine can do now" in t3)
+t4 = by_id.get(4, {}).get("result", {}).get("content", [{}])[0].get("text", "")
+check("confirm_draft refuses non-pending page", t4.startswith("refused"))
+t5 = by_id.get(5, {}).get("result", {}).get("content", [{}])[0].get("text", "")
+check("bad page id refused with known-page list", "not valid" in t5 or "not in this deck" in t5)
+t6 = by_id.get(6, {}).get("result", {}).get("content", [{}])[0].get("text", "")
+check("render_page refuses a malformed page_intent before building",
+      "format problems" in t6 and "conclusion" in t6 and "nothing was built" in t6)
+t7 = by_id.get(7, {}).get("result", {}).get("content", [{}])[0].get("text", "")
+check("render_page takes LONG yaml text (>255 bytes) as text, names the series shape error",
+      "format problems" in t7 and "columns must be a list" in t7 and "rows must be a map" in t7
+      and "File name too long" not in t7 and "format" in t7)
+
+# --- block-reason recovery classes (owner probe 2026-09-09: p19/p20 had
+# no build.log/qa.txt because slot-reconcile is an in-process gate that
+# never writes one; the status must say so and name the runnable step,
+# and must not pass off a stale log as the current intercept).
+import os, tempfile, time, importlib.util
+tmp = Path(tempfile.mkdtemp(prefix="mcp_selftest_"))
+pages = tmp / "pages"
+for pid in ("p01_never_built", "p02_stale_log", "p03_fresh_log"):
+    (pages / pid).mkdir(parents=True)
+now = time.time()
+import datetime
+iso = lambda t: datetime.datetime.fromtimestamp(t).isoformat(timespec="seconds")
+# subprocess logs carry a first-line run header (plan A, 2026-09-09);
+# staleness is decided by run identity, never by mtime
+(pages / "p02_stale_log" / "qa.txt").write_text(
+    "# dwdg-run run=OLD stage=qa at=2026-09-08T10:00:00\nFAIL old run: overflow\n")
+(pages / "p03_fresh_log" / "qa.txt").write_text(
+    "# dwdg-run run=NEW stage=qa at=%s\nqa FAIL fresh: zwsp mismatch\n" % iso(now))
+(pages / "p06_legacy_log").mkdir()
+(pages / "p06_legacy_log" / "qa.txt").write_text("FAIL legacy: no header\n")
+(tmp / "state.yaml").write_text(
+    "pages:\n"
+    "  p01_never_built: {status: failed, code: slot-reconcile, attempts: 8, at: '%s'}\n"
+    "  p02_stale_log: {status: failed, code: qa, attempts: 1, at: '%s', run: NEW}\n"
+    "  p03_fresh_log: {status: failed, code: qa, attempts: 1, at: '%s', run: NEW}\n"
+    "  p06_legacy_log: {status: failed, code: qa, attempts: 1, at: '%s', run: NEW}\n"
+    % (iso(now), iso(now), iso(now), iso(now)))
+os.environ["DWDG_DECK"] = str(tmp)
+spec = importlib.util.spec_from_file_location("srv", REPO / "mcp" / "server.py")
+srv = importlib.util.module_from_spec(spec); spec.loader.exec_module(srv)
+r1 = srv.last_block_reason("p01_never_built")
+check("never-built in-process gate: says dir is empty + names build_page",
+      "page directory is empty" in r1 and "in-process gate" in r1 and "build_page p01_never_built" in r1)
+r2 = srv.last_block_reason("p02_stale_log")
+check("log from another run (header run!=row.run) named stale, text withheld",
+      "belongs to run=OLD" in r2 and "not this run" in r2 and "overflow" not in r2
+      and "build_page p02_stale_log" in r2)
+r6 = srv.last_block_reason("p06_legacy_log")
+check("legacy log without header: says undecidable, names build_page",
+      "legacy log" in r6 and "no header" not in r6 and "build_page p06_legacy_log" in r6)
+r3 = srv.last_block_reason("p03_fresh_log")
+check("log of THIS run (header run==row.run): verbatim intercept returned",
+      "zwsp mismatch" in r3 and "run=NEW" in r3 and "Next step" not in r3)
+# block.txt records (engine block() since 2026-09-09): matched by run id
+for pid in ("p04_block_mine", "p05_block_stale"):
+    (pages / pid).mkdir(parents=True)
+(pages / "p04_block_mine" / "block.txt").write_text(
+    "# dwdg-block run=R1 code=drift at=2026-09-09T10:00:00 page=p04_block_mine\n"
+    "  p04 DRIFT c1: 'a' -> 'b'\n"
+    "# dwdg-block run=R2 code=drift at=2026-09-09T11:00:00 page=p04_block_mine\n"
+    "  p04 DRIFT c1: 'a' -> 'c'\n")
+(pages / "p05_block_stale" / "block.txt").write_text(
+    "# dwdg-block run=R1 code=b-gates at=2026-09-09T10:00:00 page=p05_block_stale\n"
+    "  p05 BLOCKED: number-without-brief\n")
+(tmp / "state.yaml").write_text((tmp / "state.yaml").read_text() +
+    "  p04_block_mine: {status: failed, code: drift, attempts: 2, at: '%s', run: R2}\n"
+    "  p05_block_stale: {status: failed, code: slot-reconcile, attempts: 1, at: '%s', run: R9}\n"
+    % (iso(now), iso(now)))
+r4 = srv.last_block_reason("p04_block_mine")
+check("block.txt: the record of THIS run is returned, older record ignored",
+      "'a' -> 'c'" in r4 and "'a' -> 'b'" not in r4 and "run=R2" in r4)
+r5 = srv.last_block_reason("p05_block_stale")
+check("block.txt from another run is named stale, text not passed off",
+      "not this run" in r5 and "number-without-brief" not in r5 and "build_page p05_block_stale" in r5)
+check("every CODE_NAMES entry is classified (log file or in-process)",
+      set(srv.CODE_NAMES) <= set(srv.CODE_LOG) | srv.IN_PROCESS_CODES)
+import shutil; shutil.rmtree(tmp, ignore_errors=True)
+
+# owner ruling 2026-09-13: page directories are never overwritten, audit warnings grouped by gate, previews as image blocks
+import tempfile as _tf
+from mcp.server import audit_summary as _as, image_block as _ib, page_dir_for as _pdf
+_root = Path(_tf.mkdtemp())
+_d1, _p1 = _pdf({"page": "My Page"}, root=_root)
+check("page field -> directory name, unsafe characters replaced", _d1.name == "My-Page" and _p1 == "My-Page")
+_d2, _p2 = _pdf({"conclusion": "The build, partner and component routes each hand Google a layer"}, root=_root)
+check("no page field -> slug of the conclusion's first six words", _d2.name == "the-build-partner-and-component-routes")
+_d2.mkdir(); (_root / "the-build-partner-and-component-routes-2").mkdir()
+_d3, _p3 = _pdf({"conclusion": "The build, partner and component routes each hand Google a layer"}, root=_root)
+check("an existing directory is never reused: -2 taken, so -3", _d3.name == "the-build-partner-and-component-routes-3" and _p3 == _d3.name)
+_lines = ["WARN    [tier-unknown] [audit-class, standalone: reported, not blocked] c901 has no tier"] * 8 \
+    + ["WARN    [source-unverified] [audit-class, standalone: reported, not blocked] x"] * 3 + ["WARN    [footnote-unlinked] no url"]
+check("audit warnings grouped by gate name, one line, no text",
+      _as(_lines) == "audit-class warnings: 11 (tier-unknown 8, source-unverified 3)")
+check("zero audit warnings", _as(["ok"]) == "audit-class warnings: 0")
+_png = next(iter(sorted((REPO / "build" / "standalone").glob("*/*.png"))), None)
+if _png is not None:
+    from PIL import Image as _Im
+    _blk, _note = _ib(_png)
+    _w, _h = _Im.open(_png.with_name(_png.stem + ".preview1600.png")).size
+    check("preview image block: type image, PNG, long side within 1600, note carries the metadata",
+          _blk and _blk["type"] == "image" and _blk["mimeType"] == "image/png" and max(_w, _h) <= 1600
+          and "preview image attached" in _note and len(_blk["data"]) > 1000)
+
+# ---- deck settings (owner order 2026-09-17): the two enforced fields ----
+import tempfile as _tf
+from pathlib import Path as _P2
+sys.path.insert(0, str(REPO))
+from engine.deck_settings import (banned_match, load_settings, render as _render_settings,
+                                  save_settings, settings_path_for_deck, summary_line)
+_sd = _P2(_tf.mkdtemp())
+# the deck's own files live under build/pp_io/<deck name>/ wherever the pptx
+# itself sits (a Desktop deck included), and the settings and the source store
+# derive that directory from ONE function - deriving it twice is what let a
+# banned-source check read a settings file that was not there (2026-09-17)
+from engine.source_store import store_path_for_deck as _spd_store
+_sp = settings_path_for_deck(_sd / "r64_deck.pptx")
+_st_path = _spd_store(_sd / "r64_deck.pptx")
+check("settings and source store sit in the same deck directory under build/pp_io",
+      _sp.parent == _st_path.parent.parent and _sp.parent.name == "r64_deck"
+      and _sp.parent.parent.name == "pp_io" and _sp.name == "deck_settings.yaml"
+      and _st_path.name == "sources.yaml")
+check("the deck directory does not depend on where the pptx sits",
+      settings_path_for_deck(_P2("/somewhere/else/r64_deck.pptx")) == _sp)
+_sp = _P2(_tf.mkdtemp()) / "deck_settings.yaml"  # an empty one, for the read below
+check("a deck with no settings file reads as empty, never an error",
+      load_settings(_sp) == {"rules": [], "locked_pages": [], "banned_sources": [], "file_rules": []})
+save_settings(_sp, {"rules": ["Mark it n/a. Never estimate."], "locked_pages": [3, 1, 2, 13, 2],
+                    "banned_sources": ["BNEF", "Fastmarkets"], "file_rules": ["Verkor workbook: percentages only."]})
+_s2 = load_settings(_sp)
+check("locked pages are stored sorted and unique", _s2["locked_pages"] == [1, 2, 3, 13])
+check("the summary line counts each field and prints the locked pages as ranges",
+      summary_line(_s2) == "deck settings: 1 rule(s), 4 locked page(s) (1 to 3, 13), 2 banned source(s), 1 file rule(s)")
+check("a banned source matches on the label", banned_match(_s2["banned_sources"], label="BNEF 2026") == "BNEF")
+check("a banned source matches on the url", banned_match(_s2["banned_sources"], label="Price note", url="https://about.bnef.com/x") == "BNEF")
+check("a banned source matches on what (the publication named there)",
+      banned_match(["Benchmark Mineral Intelligence"], label="Benchmark 2026", url="https://x.example/y",
+                   what="Benchmark Mineral Intelligence price assessment") == "Benchmark Mineral Intelligence")
+check("an allowed source matches nothing", banned_match(_s2["banned_sources"], label="ACEA 2026", url="https://www.acea.auto/x") is None)
+check("the rendered settings name both enforced fields and every rule",
+      any("locked pages" in l for l in _render_settings(_s2)) and any("banned sources" in l for l in _render_settings(_s2))
+      and any("Never estimate" in l for l in _render_settings(_s2)))
+
+
+# ---- layout catalogue (owner order 2026-09-22): generated, never written ----
+import yaml as _y64
+from engine.layout_catalogue import catalogue_lines as _cat_lines, catalogue_text as _cat_text, limits_lines as _lim_lines
+from engine.page_intent import supported_layouts as _sup
+_m64 = _y64.safe_load((REPO / "brand/dwdg/mapping.yaml").read_text(encoding="utf-8"))
+_cat = _cat_text(_m64)
+check("every layout the generator can build has a catalogue entry",
+      all(("- %s [" % n) in _cat for n in _sup(_m64)))
+check("a retired, legacy or tc-managed layout is not offered",
+      not any(x in _cat for x in ("- chart_full [", "- table_block [", "- gantt_timeline [", "- tc_agenda_object [")))
+check("column and row counts come from the params block, not from prose",
+      "2 to 3 headed text units, one per column" in _cat        # headed_columns max_n 3
+      and "2 to 4 headed text units, one per card" in _cat      # chart_over_cards max_n 4
+      and "2 to 5 headed text units, one per row" in _cat)      # profile_row_stack row_stack
+_m64b = _y64.safe_load((REPO / "brand/dwdg/mapping.yaml").read_text(encoding="utf-8"))
+_m64b["params"]["headed_columns"]["max_n"] = 4
+check("the counts are DERIVED: raising max_n in the mapping moves the catalogue line",
+      "2 to 4 headed text units, one per column" in _cat_text(_m64b))
+check("each entry carries the mapping's own not_for line as the common misuse",
+      ("    not for: " + _m64["layouts"]["stacked_column_with_insights"]["not_for"][0]) in _cat)
+check("the chart layouts name the chart their master object draws",
+      "one series unit drawn as stacked columns" in _cat and "one waterfall unit (a start column" in _cat
+      and "one series unit drawn as columns plus one line" in _cat)
+check("a layout without a footnote slot says so",
+      any(l.startswith("    takes:") and "NO footnote slot" in l for l in _cat_lines(_m64)))
+_lim = "\n".join(_lim_lines())
+check("the limits section names the things that cannot be drawn at all",
+      all(w in _lim for w in ("Scatter chart", "Horizontal bar chart", "threshold", "Maps, including a small locator inset",
+                              "More than one think-cell chart on a page")))
+check("the limits section offers the nearest thing instead",
+      "WHAT TO DO INSTEAD:" in _lim and "data_table" in _lim)
+
+
+# ---- the catalogue never names a layout it cannot build (owner order 2026-09-22) ----
+from engine.layout_catalogue import usable_misuse as _um
+_unbuildable = set(_m64["layouts"]) - set(_sup(_m64))
+check("no catalogue line names a layout the generator cannot build",
+      not [n for n in _unbuildable if n in _cat])
+check("the three leaking misuse lines lost the bracket and kept the description",
+      "not for: rating grids against a fixed scale" in _cat
+      and "not for: aspects with an order or causal chain" in _cat
+      and "not for: members of an ordered sequence" in _cat)
+check("a misuse line pointing at a layout that IS buildable keeps the name",
+      "not for: a cross-sectional comparison at one moment (column_simple_with_insights)" in _cat)
+check("the mapping's own not_for text is untouched: the strip happens in the copy the agent reads",
+      _m64["layouts"]["headed_columns"]["not_for"][0].endswith("(process_chain)"))
+_sup64, _all64 = set(_sup(_m64)), set(_m64["layouts"])
+check("a bracket naming several layouts keeps only the buildable ones",
+      _um("x (process_chain, data_table)", _sup64, _all64) == "x (data_table)")
+check("a bracket that names no layout at all is left alone",
+      _um("cells that are prose (two sentences)", _sup64, _all64) == "cells that are prose (two sentences)")
+
+
+# ---- what a table page and a footnote-less page must say (owner order 2026-09-22) ----
+check("both table layouts tell the agent a cell may cite a number token",
+      sum(1 for l in _cat_lines(_m64) if "a cell may cite a {number} token carried by a number unit with head: null" in l) == 2)
+check("the two layouts with no footnote slot say what that means for sourced figures",
+      sum(1 for l in _cat_lines(_m64) if "NO footnote slot: use only for pages with no sourced figures" in l) == 3)
+check("and those are exactly the layouts whose mapping declares no footnote role",
+      {l.split(" [")[0][2:] for l in _cat_lines(_m64) if l.startswith("- ")
+       and "NO footnote slot" in _cat_lines(_m64)[_cat_lines(_m64).index(l) + 1]}
+      == {n for n in _sup(_m64) if not any((e or {}).get("role") in ("sources_and_notes", "footnote")
+                                           for e in (_m64["layouts"][n].get("elements") or {}).values())})
+
+_desk_after = sorted(p.name for p in _DESKTOP.iterdir()) if _DESKTOP.exists() else []
+_desk_new = [n for n in _desk_after if n not in _DESK_BEFORE]
+check("the suite left nothing new on the Desktop" + (": %s" % ", ".join(_desk_new[:6]) if _desk_new else ""),
+      not _desk_new)
+
+
+# ---- the three tools the review pass added (owner order 2026-10-05) ----
+import json as _j78
+_tools78 = {t["name"]: t for t in _S.visible_tools()} if False else None
+from mcp import server as _srv78
+_vis78 = {t["name"]: t for t in _srv78.visible_tools()}
+check("move_page, delete_page and copy_sources are public tools",
+      {"move_page", "delete_page", "copy_sources"} <= set(_vis78))
+check("every public tool has a handler", all(n in _srv78.HANDLERS for n in _vis78))
+check("delete_page says the parts only that page used go with it, and that PowerPoint must be closed",
+      "only that page used" in _vis78["delete_page"]["description"] and "closed file" in _vis78["delete_page"]["description"])
+check("move_page promises the package is untouched",
+      "no part of the" in _vis78["move_page"]["description"] and "locked_pages" in _vis78["move_page"]["description"])
+check("copy_sources says it is a copy and that a different value refuses",
+      "A COPY, not a reference" in _vis78["copy_sources"]["description"]
+      and "refuses the whole" in _vis78["copy_sources"]["description"])
+check("both deck openers take inherit_sources_from",
+      all("inherit_sources_from" in _vis78[n]["inputSchema"]["properties"] for n in ("start_deck", "open_deck")))
+_ep78 = _vis78["edit_page"]["description"]
+check("edit_page documents the six review ops",
+      all(op in _ep78 for op in ("set_text", "set_cell", "op: move", "op: swap", "set_notes", "delete_shape")))
+check("edit_page says text ops go through house style and geometry ops do not",
+      "house-style rules" in _ep78 and "geometry ops do not" in _ep78)
+check("edit_page says a think-cell object is refused whatever the op",
+      "think-cell object" in _ep78 and "think-cell interface" in _ep78)
+
+
+# ---- the catalogue is a tool now, the limits stay in the description (2026-10-06) ----
+_vis79 = {t["name"]: t for t in _srv78.visible_tools()}
+_rp79 = _vis79["render_page"]["description"]
+check("get_layout_catalogue is a public tool with a handler",
+      "get_layout_catalogue" in _vis79 and "get_layout_catalogue" in _srv78.HANDLERS)
+check("it returns the catalogue, generated from the mapping, with every buildable layout",
+      all(("- %s [" % n) in _srv78.HANDLERS["get_layout_catalogue"]({}) for n in _sup(_m64)))
+check("the catalogue is NO LONGER in render_page's description",
+      "- data_table [matrix]" not in _rp79 and "LAYOUT CATALOGUE (generated" not in _rp79)
+check("what cannot be drawn STAYS in the description: it has to be read before the work starts",
+      "CANNOT BE DRAWN AT ALL" in _rp79 and "Scatter chart" in _rp79 and "Maps, including a small locator inset" in _rp79)
+check("the rule sends the agent to the tool before it picks a layout",
+      "call get_layout_catalogue" in _rp79)
+check("the tool does not repeat the limits the description already carries",
+      "CANNOT BE DRAWN AT ALL" not in _srv78.HANDLERS["get_layout_catalogue"]({}))
+
+
+# ---- static labels, the relabel op, and the package route (2026-10-06) ----
+_rp82 = _vis79["render_page"]["description"] if "_vis79" in dir() else {t["name"]: t for t in _srv78.visible_tools()}["render_page"]["description"]
+_ep82 = {t["name"]: t for t in _srv78.visible_tools()}["edit_page"]["description"]
+check("edit_page documents the relabel op and says why it exists",
+      "{op: relabel}" in _ep82 and "static text" in _ep82 and "current data" in _ep82)
+check("the writing rules tell the consultant what to run after editing chart data",
+      "op: relabel" in _srv78.HANDLERS["get_writing_rules"]({})
+      and "static text, and what to do about it" in _srv78.HANDLERS["get_writing_rules"]({}))
+check("appending a table page is documented as clipboard-free",
+      "does not use the clipboard" in _rp82)
+
+print("selftest_mcp: %s" % ("PASS" if not fails else "FAIL (%d)" % len(fails)))
+sys.exit(1 if fails else 0)

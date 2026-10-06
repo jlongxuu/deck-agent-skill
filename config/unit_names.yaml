@@ -1,0 +1,48 @@
+# The chart header's unit line (owner ruling 2026-09-15): one entry per member
+# of schemas.models.Unit. Abbreviations since 2026-09-16 (owner order after
+# Esther's review): the header prints the abbreviation under the chart title,
+# the same form the text uses. page_intent refuses a unit missing here, so a
+# new Unit member needs its line.
+share: "%"
+Mt: Mt
+kt: kt
+units: Units
+EUR: "\u20ac"
+kg: kg
+count: Count
+V: V
+W: W
+kW: kW
+kWh: kWh
+MWh: MWh
+GWh: GWh
+TWh: TWh
+Wh/kg: Wh/kg
+s: s
+h: h
+C: C rate
+A: A
+bps: bps
+USD: "$"
+GBP: "\u00a3"
+kW/L: kW/L
+days: Days
+sets: Sets
+MAD: MAD
+MAD_M: MAD M
+MAD_bn: MAD bn
+EUR_M: "\u20acM"
+EUR_bn: "\u20acbn"
+USD_M: "$M"
+USD_bn: "$bn"
+# carbon intensity and vehicle counts (owner order 2026-09-17). page_intent
+# refuses a series unit with no entry here, so a new Unit member needs its
+# line; the abbreviation rule is unchanged - each line is the unit as it
+# prints on the chart header.
+gCO2e/kWh: gCO2e/kWh
+gCO2/kWh: gCO2/kWh
+kgCO2e/t: kgCO2e/t
+tCO2e: tCO2e
+vehicles: Vehicles
+thousand vehicles: Thousand vehicles
+million vehicles: Million vehicles

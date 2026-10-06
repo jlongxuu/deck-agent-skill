@@ -1,0 +1,42 @@
+# Argument shapes: what a page ARGUES, named independently of any layout.
+# Owner ruling 2026-09-09. A general vocabulary - not derived from the
+# shapes any one deck happened to use. The skeleton (config/deck_types.yaml)
+# gives each B-page role its allowed_shapes; the brand pack
+# (brand/dwdg/mapping.yaml) gives each layout the shapes it can express;
+# the candidate set for a page = layouts expressing one of the page's
+# shapes, intersected with the deck type's allowed_layouts. The architect
+# chooses inside that set once the page has content (write_spec stage).
+#
+# Per shape: one-line definition, and the input it needs -
+#   text_only    plain prose is enough
+#   needs_series a series claim (rows x columns) must exist to draw it
+#   needs_table  a confirmed table claim / table spec must exist
+shapes:
+  parallel:
+    definition: Two to four co-equal, mutually independent aspects, each readable on its own; comparing across them is optional.
+    inputs: {text_only: true, needs_series: false, needs_table: false}
+  contrast:
+    definition: Two or more readings or options set against each other so the difference is the point.
+    inputs: {text_only: true, needs_series: false, needs_table: false, note: a series makes the levels visible but prose can carry it}
+  causal_chain:
+    definition: Inputs lead to an outcome - derivation or progression where each step follows from the one before.
+    inputs: {text_only: true, needs_series: false, needs_table: false}
+  ranking:
+    definition: Members ordered by a stated criterion - biggest to smallest, first to last; the order is the argument.
+    inputs: {text_only: false, needs_series: true, needs_table: false, note: an ordered series or a table with the ranking column}
+  matrix:
+    definition: Items rated or described against a shared set of criteria - rows x columns where every cell answers one question.
+    inputs: {text_only: false, needs_series: false, needs_table: true}
+  trend:
+    definition: How a quantity or a composition moves across periods; the change over time is the point.
+    inputs: {text_only: false, needs_series: true, needs_table: false, note: three or more periods; two points only gesture}
+  single_message_with_evidence:
+    definition: One assertion or one subject, with the facts that back it laid out beneath or beside it.
+    inputs: {text_only: true, needs_series: false, needs_table: false}
+  sequence:
+    definition: Steps in a fixed order - reading order IS the process or calendar order.
+    inputs: {text_only: true, needs_series: false, needs_table: false}
+  bridge:
+    # owner order 2026-09-15 (waterfall_with_insights): the page walks from one level to another
+    definition: From one number to another through the additions and subtractions in between - a start column, signed steps, an end column.
+    inputs: {text_only: false, needs_series: true, needs_table: false, note: a waterfall unit (steps with a label and a signed value; the end may be the computed total)}

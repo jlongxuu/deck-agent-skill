@@ -1,0 +1,201 @@
+# Deck types: the skeleton a deck of each type carries (CH4 design s4.1).
+#
+# Same philosophy as style_rules.md: the typology is data, not code. Adding
+# a deck type means adding an entry here; the engine reads it, never embeds
+# it. The skeleton is instantiated by deterministic code (storyline step 1)
+# from this file plus brief.yaml; the model allocates claims into A-class
+# slots afterwards (step 2) and never invents sections.
+#
+# Keys per section:
+#   required     the run stops at frame lock if the section cannot be filled
+#   class: A     claim-bearing pages allocated by the architect within
+#                min_pages/max_pages, layouts from the section's allowed_layouts
+#   pages        page list for B-class sections. Each row names a `role`
+#                and the argument shapes that role may take
+#                (`allowed_shapes`, vocabulary in config/argument_shapes.yaml)
+#                - NOT a layout (owner ruling 2026-09-09: structure was
+#                being fixed before content existed). The layout is chosen
+#                at the write_spec stage by the architect from the
+#                candidate set = layouts whose mapping `shapes` express one
+#                of the page's shapes, intersected with the deck type's
+#                top-level `allowed_layouts`; the choice (argument_shape,
+#                layout, layout_reason) is written into the page's
+#                spec.yaml. A per-item `layout` in brief.yaml (a human
+#                ruling) still overrides. The storyline lock therefore
+#                covers role + allowed_shapes, not layouts, for B pages.
+#                Section dividers are no longer inserted (same ruling):
+#                the TOC page is the only agenda object.
+#                `content` names the
+#                source: fixed (template copy as shipped), brief (verbatim
+#                from brief.yaml), draft (b_drafter writes, a human confirms
+#                - the confirmation is NOT skippable, it is B's whole
+#                defence), derived (from deck structure), tc_manual (a human
+#                edits in the think-cell UI; the pipeline fills nothing)
+#   repeat       expands one page per item of a brief.yaml list (R1: the
+#                list is human input, so step 1 stays a pure lookup):
+#                  per_workstream -> brief.workstreams
+#                  per_member     -> brief.team
+#
+# brief.yaml fields a type needs are declared under `brief_fields`; the
+# entry CLI asks for whatever the file does not already carry.
+
+rfp_response:
+  genre: proposal
+  # Candidate pool for B-page layout selection (owner ruling 2026-09-09).
+  # chart_full is absent: retired, fill-broken (mapping header, s31).
+  allowed_layouts: [cover_title, tc_agenda_object, headed_columns,
+                    single_text_block, main_with_sidebar, process_chain,
+                    gantt_timeline, person_grid, bio_profile,
+                    left_rail_menu, logo_wall, labeled_row_stack,
+                    profile_row_stack, table_block, data_table,
+                    stacked_column_with_insights,
+                    column_simple_with_insights,
+                    # master pages 19-21 (owner hand session 2026-09-15)
+                    waterfall_with_insights, combo_column_line_with_insights,
+                    chart_with_table,
+                    # master page 22 (owner hand session 2026-09-17)
+                    chart_over_cards]
+  brief_fields:
+    client: "client name, as it should print"
+    status: "document status: draft | preliminary | final (P2-5: drives the
+      status label; final clears it once the master session remaps it)"
+    goal: "one sentence: what the deck is for"
+    date: "cover date, e.g. September 2026"
+    workstreams: "list: the workstreams the RFP names"
+    team: "list: name, role per core member (3 max in the demo skeleton)"
+  sections:
+    - key: cover
+      required: true
+      pages:
+        - {role: cover, class: B, content: brief, allowed_shapes: []}
+    - key: toc
+      required: true
+      pages:
+        - {role: toc, class: B, content: derived, allowed_shapes: []}
+    - key: understanding
+      required: true
+      # Anchor (owner ruling 2026-09-07, storyline revision (a)): RFP
+      # "Slide 1 Context" = understanding of the issues and REFORMULATION
+      # of the decision questions (EN summary line 106). The one page
+      # where the bidder says what it heard; the old skeleton jumped
+      # straight into analysis - a missing page, not a saved one.
+      # History: B draft on headed_columns - the reformulated decision
+      # questions read as co-equal columns; single_text_block was
+      # considered and set aside (ONE-assertion rule, blocking since
+      # 2026-09-07). 2026-09-09: the layout literal is gone; the role
+      # carries the shapes and the architect chooses at write_spec time.
+      pages:
+        - {role: understanding, class: B, content: draft,
+           allowed_shapes: [parallel, single_message_with_evidence]}
+    - key: context            # understanding of the situation and market
+      required: true
+      class: A
+      # Budget re-derived 2026-09-07 (owner order): anchored to the RFP's
+      # own oral-pitch structure - "Slide 6-10 First analysis" gives FIVE
+      # analysis pages TOTAL for this section plus competition combined
+      # Provenance of the per-slide structure: Sebastien's brief email.
+      # The owner checked the quotation against the original on 2026-09-07:
+      # VERIFIED VERBATIM (Slide 1 Context / Slide 2 Approach / Slide 3-4-5
+      # Detailed approach / Slide 6-10 First analysis / Slide 11 Calendar /
+      # Slide 12 Team). The RFP PDF's text layer remains glyph-encoded and
+      # machine-unreadable; verification was human, against the original.
+      # Split 3/2: the RFP's Stream 1 bullets weight market mapping over
+      # the competitor screen ("Position BCM against its main European
+      # competitors" is one bullet among several). The former 3-7 was the
+      # CH4 demo skeleton's number carried in unanchored
+      # (design_CH4_workflow_demo.md:177-178) - withdrawn.
+      # NOTE the RFP also has "Slide 1 Context" = understanding of the
+      # issues and REFORMULATION of the decision questions (proposal-
+      # content bullet 1). The current skeleton has no reformulation
+      # page; flagged to the owner 2026-09-07, not silently added.
+      min_pages: 2
+      max_pages: 3
+      # single_text_block has no footnote slot, so it cannot carry an
+      # A page (ruled 2026-08-31); it stays available as a B statement
+      # page if a deck type ever declares one.
+      # chart_full removed 2026-08-31: fill-broken (swallows the first
+      # payload row on both charts, mapping comment has the evidence);
+      # returns after a human tc-UI investigation.
+      # labeled_row_stack: A5 shim (owner 2026-08-31) - the library
+      # has no ranked-list layout (N29), so an ordered_member page
+      # falls back to labeled_row_stack with explicit rank labels.
+      # Remove alongside the mapping shim when a ranked layout lands.
+      allowed_layouts: [stacked_column_with_insights,
+                        column_simple_with_insights,
+                        headed_columns, table_block,
+                        labeled_row_stack]
+    - key: competition         # owner ruling 2026-09-06: the RFP's own
+      required: true           # Stream 1 reads "Position BCM against its
+                               # main European competitors in PIR/PCR
+      class: A                 # scrap" - the skeleton lacking this
+      min_pages: 2             # section was the skeleton being
+      max_pages: 2             # incomplete, not content in the wrong
+                               # Budget re-derived 2026-09-07: shares the
+                               # RFP's five "First analysis" slides with
+                               # context (3/2 split, see context note) -
+                               # the section was ADDED without shrinking
+                               # the rest (owner: my omission); now it is
+                               # inside the total pot, not on top of it.
+                               # The former 2-7 ceiling (6 -> 7 on
+                               # 2026-09-06 for the board page) was
+                               # unanchored - withdrawn.
+                               # place. Sits AFTER context (the reader
+                               # first learns the market and the asset,
+                               # then who else stands in it and where
+                               # BCM sits) and BEFORE approach (the
+                               # pitch of what we will do follows from
+                               # what is known, never precedes it).
+      # labeled_row_stack deliberately absent: it is the ranked-list
+      # shim (A5) and carries sequence decoration the P1(b) rule makes
+      # mandatory; competitor profiles are not an ordered sequence, and
+      # the architect kept allocating it without sequence: i/N (three
+      # retries, 2026-09-06). Profile pages take headed_columns or the
+      # insights families; the board takes data_table.
+      # profile_row_stack (owner ruling 2026-09-07, shim path A):
+      # competitor PROFILE pages take the profile variant - one entity
+      # against the question rail. Re-registered after the hand-made
+      # master page 18 passed the owner's open-verify (stamp b0dfe36e).
+      allowed_layouts: [data_table, headed_columns,
+                        stacked_column_with_insights,
+                        column_simple_with_insights,
+                        table_block, profile_row_stack]
+    - key: approach
+      required: true
+      # Anchor (2026-09-07): RFP "Slide 2 Approach" = the overview page
+      # (main_with_sidebar) and "Slide 3-4-5 Detailed approach" = one page
+      # per workstream x3 (per_workstream). Counts already match the RFP;
+      # unchanged.
+      pages:
+        - {role: workstream, class: B, content: draft, repeat: per_workstream,
+           allowed_shapes: [parallel, sequence, causal_chain]}
+        - {role: approach_overview, class: B, content: draft,
+           allowed_shapes: [single_message_with_evidence, parallel]}
+    - key: workplan
+      required: true
+      # Anchor (2026-09-07): RFP "Slide 11 Calendar". One page; unchanged.
+      pages:
+        - {role: workplan, class: B, content: tc_manual, allowed_shapes: [sequence]}
+    - key: team
+      required: true
+      # Anchor (2026-09-07): RFP "Slide 12 Team" = the grid page; the bio
+      # pages anchor to the proposal-content bullet "Proposed team:
+      # responsible partner, seniority commitment, PROFILES, location,
+      # and availability" (RFP EN summary line 109). Unchanged.
+      pages:
+        - {role: team_grid, class: B, content: brief, allowed_shapes: [parallel]}
+        - {role: team_bio, class: B, content: brief, repeat: per_member, max: 3,
+           allowed_shapes: [single_message_with_evidence]}
+    - key: credentials
+      required: true
+      # Anchor (2026-09-07): RFP proposal-content bullets "Relevant
+      # experience: steel/scrap, automotive, circularity ..." and
+      # "Comparable client references" (EN summary lines 110, 114). Not in
+      # the RFP's 12-slide pitch structure; carried as proposal content.
+      # Cover and toc are house deck overhead, likewise outside the 12.
+      pages:
+        - {role: credentials_case, class: B, content: fixed,
+           allowed_shapes: [single_message_with_evidence]}
+        - {role: credentials_logos, class: B, content: fixed, allowed_shapes: [parallel]}
+    - key: fees                # placeholder: out of demo scope
+      required: false
+      pages: []

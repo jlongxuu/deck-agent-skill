@@ -1,0 +1,48 @@
+# Human PowerPoint open-verify stamps (owner ruling 2026-09-07).
+# A row IS a stamp only with verified_by AND a non-empty note recording
+# what the verifier saw. Scripts never write this file's stamps; the
+# AppleScript open is a pre-screen, not a verification (incident on
+# record: it reported 21/21 clean on a master a human open flagged for
+# repair). The sha256 binds the stamp to exact bytes - any change
+# invalidates it and split/build refuse.
+stamps:
+  - file: master_all_layouts.pptx
+    sha256: 95ebb106d160851434e57109e9de50e7d11914039fd8919f7b81b62da6d70627
+    verified_by: Jialong Xu (owner)
+    date: 2026-09-07
+    note: "17 slides, no repair box, no dialog of any kind, closed without saving (re-verified after the rollback)"
+  - file: master_all_layouts.pptx
+    sha256: b0dfe36e51fd9f73694155bb96285577c82d88a3d3a5013497c20858c76dcb7f
+    verified_by: Jialong Xu (owner)
+    date: 2026-09-07
+    note: "opens with no repair box and no dialog of any kind, 18 slides,
+      slide 18 carries no header-bar number, no USE CASE marker, no logo and no
+      photograph, the four green tags and the body text are intact, closed
+      without saving (self-check after the page was added in a master session,
+      backup .bak_20260907c sha 95ebb106)"
+  - file: master_all_layouts.pptx
+    sha256: b039d48e87b573fc781bd691906373a45c8c3edbe87ef6c41c685804b6c92135
+    verified_by: Jialong Xu (owner)
+    date: 2026-09-08
+    note: "self-check after the neutralising master session: no repair box, no
+      dialog of any kind, 18 slides, slide 4 is a neutral empty gantt frame
+      (three empty swimlanes Workstream 1/2/3, every marker on the Meetings row
+      cleared, the timeline shows week-start days 13. 20. 27. 04. 11. only, month
+      dates off), slide 13 reads Step 1-5, closed without saving (backup
+      .bak_20260908d)"
+  - file: master_all_layouts.pptx
+    sha256: fced1a28ed5ddbe9beda77a21e2e72fb2490ec1ab29c72b4d6233223bc8d374c
+    verified_by: Jialong Xu (owner)
+    date: 2026-09-15
+    note: "Opened in PowerPoint, no repair dialog, 18 slides, slide 18 subhead and body 3 and 4 now use theme text colour. Chart frames unchanged, B item withdrawn."
+  - file: master_all_layouts.pptx
+    sha256: e9fe35b399e57734bdbb561b092542c99269fb170e86fc8e30c552d35e8e6a00
+    verified_by: Jialong Xu (owner)
+    date: 2026-09-15
+    note: "Opened in PowerPoint, no repair dialog, 21 slides. Slide 19 build-up waterfall with a total segment, slide 20 single-axis column and line with both axes hidden and labels on the marks, slide 21 chart on the left with a transparent table region on the right. All three charts named chart_main."
+  - file: master_all_layouts.pptx
+    sha256: 03ece0d0a3542b908c663d03c4827508642ea42aa004cf42fe3f3d02baf9f498
+    verified_by: Jialong Xu
+    date: 2026-09-17
+    note: "slide 22 chart_over_cards, drawn in a master session, opened and verified in PowerPoint: no repair prompt, both lines of the chart header intact, the chart does not cross the header, the four cards align, the card heads are centred white. 04ab657b was the sha taken BEFORE that verification; closing PowerPoint saved the file and changed the bytes, so that value is void. What stands is the read-back list recorded here."
+

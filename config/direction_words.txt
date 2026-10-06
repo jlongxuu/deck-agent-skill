@@ -1,0 +1,48 @@
+# Direction-word whitelist for the signed-value relaxation of the
+# value-in-source check (owner ruling 2026-08-31, CJ4 sign conflict).
+#
+# The convention stays: percentage changes are stored as SIGNED fractions
+# (c217 precedent). The checker accepts |value| against the text ONLY
+# when the claim's own text carries a word from the `down:` list below -
+# explicit whitelist, never heuristics: this relaxes the hardest defence
+# in the claim layer, so its exact boundary must be auditable by reading
+# this file.
+#
+# AMBIGUITY BLOCKS (never |v|-matched through): the text carries BOTH a
+# down-word and an up-word, or a down-word AND an explicit minus sign on
+# the digits. A human rules those.
+#
+# The up: list exists for ambiguity detection, not for relaxation
+# (positive values match verbatim anyway).
+
+down: fell
+down: falling
+down: fallen
+down: down
+down: declined
+down: declining
+down: dropped
+down: dropping
+down: narrowed
+down: decreased
+down: decreasing
+down: shrank
+down: contracted
+down: lost
+down: halved
+
+# Inflected forms are LISTED, not stemmed - the whitelist principle
+# admits no morphology heuristics.
+up: rose
+up: rising
+up: risen
+up: up
+up: grew
+up: growing
+up: increased
+up: increasing
+up: gained
+up: expanded
+up: climbed
+up: doubled
+up: tripled

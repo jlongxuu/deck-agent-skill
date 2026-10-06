@@ -1,0 +1,35 @@
+# Chapter manifest for the Alpha registry (CI3 s1, created at migration).
+#
+# Maps research chapters to registry files and claim-id blocks. extract.py
+# reads THIS, never a hardcoded table: extending extraction means adding a
+# row here, per project, reviewable as a diff (the layouts.yaml philosophy).
+#
+# `addressing: numbered` means chapters are addressed by their N. heading
+# prefixes (this research file numbers every heading). The h2-ordinal mode
+# arrives with CI3 step (b) for documents that do not number headings.
+#
+# skip values here are RECORDED HUMAN DECISIONS, not defaults: chapters 3-8
+# were each commissioned by the owner (3/4 extracted and reviewed, 5-8
+# ordered in CH1). Chapters 1/2/9-13 are not listed because no extraction
+# of them was ever decided.
+
+research: research/research_master.md
+addressing: numbered
+chapters:
+  3: {stem: 01_asset,       prefix: c1, skip: false}   # extracted (37 claims), reviewed
+  4: {stem: 02_stream1,     prefix: c2, skip: false}   # extracted (44 claims), reviewed
+  5: {stem: 03_market,      prefix: c3, skip: false}   # draft pending review
+  6: {stem: 04_competition, prefix: c4, skip: false}   # extracted (102 claims incl c70x review additions), CONFIRMED 2026-09-01
+  7: {stem: 05_positioning, prefix: c5, skip: false}   # draft pending review
+  8: {stem: 06_slide_lines, prefix: c6, skip: false}   # draft pending review
+  9: {stem: 07_contradictions, prefix: c8, skip: false}
+  #   QUEUED 2026-09-01 (owner order), NOT yet extracted: chapter 9 carries
+  #   sharper assertions than the reference deck's own headline ("Alpha and
+  #   Bravo are the only in-plant operators in the set", 9.2), plus
+  #   the Bravo shredder-vs-dismantler adjudication (9.3). Extraction
+  #   runs when commanded with --chapters 9.
+  12: {stem: 12_sources, prefix: none, skip: false, role: source_index}
+  #   role: source_index (owner approved 2026-09-01): chapter 12 yields no
+  #   claims - engine/source_index.py parses it into sources candidates
+  #   (tier_hint from the P1/P2/P3 paragraph heads, negatives from DEAD
+  #   LINK / Discarded / P3 lines). Human confirms every attachment.

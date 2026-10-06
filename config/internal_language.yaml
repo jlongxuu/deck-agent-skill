@@ -1,0 +1,36 @@
+# Internal-process language that must NEVER appear in reader-facing page
+# text (owner hard rule, mechanized 2026-09-04 after "footprint sources
+# registered per company in the claim registry" shipped on the competitor
+# board - the third verbal-rule survival after when_to_use and the title
+# meta phrases). Vocabulary drawn from the project's own archives: the
+# words this pipeline uses to talk about ITSELF.
+#
+# phrases: literal, case-insensitive substring match.
+# patterns: regular expressions (case-insensitive).
+#
+# Deliberately NOT matched: "Tier 1/2/3" as automotive supplier language
+# (legitimate client content in this domain) - the evidence-tier notation
+# is caught as "tier P1" etc. via patterns instead.
+phrases:
+  - claim registry
+  - in the registry
+  - claim id
+  - rendered claim
+  - registered per company
+  - provenance
+  - extraction pipeline
+  - extracted under
+  - to_be_verified
+  - parents_snapshot
+  - comparability_basis
+  - display_note
+  - scope_note
+  - handfill
+  - hand-fill
+  - slot_
+  - build_page
+  - as-built manifest
+patterns:
+  - "\\btier\\s+[PT][123]\\b"
+  - "\\b[PT][123]\\s+(?:evidence|tier|source)\\b"
+  - "\\bc\\d{3}\\b"          # bare claim ids like c465

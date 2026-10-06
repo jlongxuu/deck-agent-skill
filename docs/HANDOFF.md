@@ -1,0 +1,698 @@
+# dwdg-deck handover (2026-10-07)
+
+Replaces the handover of 2026-09-16. That file is not in the repository (the
+whole tree was searched; nothing is named handoff or handover), so the sections
+here were rebuilt from the list the owner gave, and every fact was read fresh
+out of the ROADMAP, docs/, brand/dwdg/mapping.yaml and the code. Nothing was
+copied from the old file.
+
+Who this is for: the next conversation or person taking the development on.
+Each section ends with where to read the original.
+
+The repository sits under Jacob's personal account, with Seb as Admin. It
+transfers to Seb in December 2026.
+
+Master baseline sha256:
+`03ece0d0a3542b908c663d03c4827508642ea42aa004cf42fe3f3d02baf9f498`
+(brand/dwdg/master_all_layouts.pptx, 22 slides and 22 layouts, **never to be
+changed**)
+
+The ROADMAP (docs/ROADMAP_v2_revision_01.md) is the full development record,
+round by round. It stays on the owner's machine and is not in the repository;
+this handover is the development document the repository carries instead.
+
+---
+
+## s0 Roles
+
+**The owner (Jialong)**: settles every rule, clicks PowerPoint's authorisation
+dialogs, runs the master sessions. Every "should we" question goes back to
+him; the code decides none of them.
+
+**Consultants**: produce pages in Claude Desktop, in their own words. They do
+not read YAML and do not open a terminal.
+
+**The Desktop agent**: the conversation in Claude Desktop with the dwdg-deck
+MCP server attached. **It can already take a consultant's request on its own;
+a development conversation is no longer a step on the path.** The 17 tools
+cover the whole main line - start a deck, make a page, edit a page, delete and
+reorder, manage sources, read the catalogue - and the rules are all written
+into the tool descriptions (42,076 bytes of tools/list), which the agent reads
+for itself every session. The development conversation now does three things:
+change the engine, prepare master sessions, and handle the "cannot do that"
+cases the agent reports.
+
+**The development conversation (this one)**: changes code, runs the
+regression, writes the ROADMAP. The discipline is at the end of s5.
+
+Read the original: PUBLIC_TOOLS in mcp/server.py; the ROADMAP in full.
+
+---
+
+## s1 What the system is
+
+One pipeline, turning a `page_intent` (YAML saying what the page has to say)
+into a DWDG-branded PowerPoint page:
+
+```
+page_intent.yaml
+  -> engine/page_intent.generate   pick the layout, settle the size, write spec.yaml and claims/
+  -> engine/build_page.py          write the .ppttc, drive PowerPoint + think-cell to fill the chart
+  -> engine/postprocess.py         write the text, sizes, paragraph spacing, geometry
+  -> engine/chart_labels.py        rewrite the chart's value labels (see s6)
+  -> the brand / typography / language gates + gate 0   a miss never writes the .final name
+  -> .final.pptx                   then appended to or swapped into a live deck
+```
+
+Two paths to a page:
+
+- **standalone**: one directory per page under `build/standalone/<page name>/`.
+  The regression is those directories regenerated spec-only and compared byte
+  for byte.
+- **live deck**: a real deck open on the Desktop; `render_page append: true` or
+  `replace: N` carries the new page into it. The carry goes **through the
+  package** (the parts inside the pptx are edited directly); the clipboard is
+  the fallback and only runs under `DWDG_FORCE_CLIPBOARD=1`.
+
+The modules in one line each:
+
+| Module | What it does |
+|---|---|
+| engine/page_intent.py | The entry: validate the intent, choose the layout, walk the content size 14 to 11, write the spec |
+| engine/render.py | spec to .ppttc payload; capacity checks; the 4 percent stacked-segment gate |
+| engine/build_page.py | Runs the whole chain, every gate, and writes the .final |
+| engine/build_table.py | Content-table geometry: column widths, row heights, rating colours, legend |
+| engine/chart_labels.py | The chart's value labels: rewrite, relabel, column-pitch warning |
+| engine/chart_colors.py | Data-point colours, the forecast tint, waterfall colours by meaning |
+| engine/fill_chart.py | Drives PowerPoint and think-cell; **the fill lock** |
+| engine/live_deck.py | Live-deck state, append / replace / delete / move / edit_page |
+| engine/package_merge.py | Package-level page carry: append/delete/move, part renaming and cleanup |
+| engine/postprocess.py | Writes text, sizes, spacing, geometry and fills into shapes |
+| engine/text_metrics.py | Every ruler for text: character model, real-font measurement, theme fonts |
+| engine/layout_catalogue.py | The layout catalogue, generated from the mapping |
+| engine/deck_paths.py | Where a deck's own files live (the one place that derives it) |
+| mcp/server.py | The MCP layer: 17 public tools, where the description IS the rule |
+
+---
+
+## s2 How a consultant uses it
+
+**The 17 public tools** (PUBLIC_TOOLS in mcp/server.py, read directly):
+
+| Tool | One line |
+|---|---|
+| `start_deck` | Start a new live deck at ~/Desktop/<name>.pptx |
+| `open_deck` | Make an existing deck the active one |
+| `render_page` | Make a page: give it a page_intent, get a preview back; `append: true` puts it at the end of the live deck, `replace: N` swaps page N |
+| `deck_map` | One line per slide of the live deck: number, whether the tools built it, whether it is locked, layout, title |
+| `edit_page` | Change how one finished page looks without re-rendering: text, position, swap, delete a shape, speaker notes, relabel, recolor, content size, highlight, shade |
+| `move_page` | Move one page to another position |
+| `delete_page` | Remove one page |
+| `assemble_pages` | Merge finished standalone pages into one deck |
+| `refresh_toc` | Insert or refresh the table of contents |
+| `get_writing_rules` | The writing rules in full (19,649 characters), read before the first page of a session |
+| `get_layout_catalogue` | What pages exist, plus what cannot be drawn (see s4) |
+| `get_deck_settings` | This deck's own rules: rules, locked pages, banned sources, how supplied files may be used |
+| `update_deck_settings` | Change those |
+| `save_source` | Put one record into the deck's source store |
+| `list_sources` | List the source store |
+| `update_source` | Change one record in it |
+| `copy_sources` | Copy source records from another deck's store (a copy, not a reference; a key the target already has with different content is a conflict - nothing is written and every conflicting key is named) |
+
+Ten more tools stay internal (assemble, build_page, deck_qa and the rest) and
+run from the terminal.
+
+**Append and replace go through the package; the clipboard is the fallback.**
+Package level means the new page's parts are carried straight into the deck's
+pptx package, with no PowerPoint clipboard involved. Measured: carrying one
+chart page moves 94 parts (88 tags, 1 slide, 1 chart, 1 chart rels, 2
+embeddings, 1 media) and rewrites 92 relationships inside the page. The owner
+verified it in seven steps (no repair prompt, the chart draws, the think-cell
+toolbar lights up, the datasheet opens with the right numbers, editing the
+numbers redraws, and it survives a save and reopen). To fall back to the
+clipboard path, set `DWDG_FORCE_CLIPBOARD=1`.
+
+**The order in which a deck is closed.** When a tool has to change the deck
+file (edit_page, move_page, delete_page, a package-level replace) it first
+saves whatever PowerPoint is holding and then closes it (`_flush_and_close`),
+makes the change, and opens it again. The discipline on the consultant's side
+is: **while the tools are working on the deck, do not touch PowerPoint and do
+not copy anything** (the clipboard path still uses the system clipboard).
+move_page and delete_page refuse outright while PowerPoint is open, and say to
+close it first.
+
+**Two things to run after editing a chart's data.** Once a consultant has
+edited the datasheet in think-cell:
+
+1. `edit_page {op: relabel}` - the numbers on the chart are **static text** and
+   do not follow the data (why, in s6). relabel prints them again from the
+   chart's own cached values.
+2. `edit_page {op: recolor}` - when think-cell rebuilds a chart it drops the
+   data-point colours we wrote (the lighter tint on forecast years). Measured:
+   12 coloured points before the edit, 0 read back after it.
+
+Read the original: TOOLS / PUBLIC_TOOLS in mcp/server.py; the section "The
+chart's numbers are static text" in docs/SLIDE_WRITING_RULES.md.
+
+---
+
+## s3 The master
+
+`brand/dwdg/master_all_layouts.pptx`, **22 slides and 22 layouts**, sha256 at
+the top. 23 slideLayouts (the extra one is PowerPoint's own). Each layout also
+exists as a single-slide template at `brand/dwdg/layouts/<layout>.pptx`, cut
+out of the master by engine/split_layouts.py.
+
+The mapping registers 22 layouts; **the generator can build 12** (listed in
+s4). The other ten (bio_profile, chart_full, gantt_timeline,
+labeled_row_stack, left_rail_menu, logo_wall, person_grid, process_chain,
+table_block, tc_agenda_object) are drawn on the master but `render_page`
+cannot build them. The catalogue tool strips them out of its recommendations
+(`usable_misuse`) so that an agent does not reach for a name it cannot use.
+
+**tc_agenda_object is the exception**: it CAN be built, but not through
+render_page. The contents page is inserted or refreshed by the `refresh_toc`
+tool (engine/live_deck.refresh_toc, built from each page's section field); the
+layout itself is managed by think-cell and has no text payload to fill, so
+page_intent keeps it, with gantt_timeline, in `NOT_CHOOSABLE` where an agent
+cannot pick it. For a contents page, call refresh_toc; do not write a
+page_intent.
+
+**What is special about slide 22, chart_over_cards**: its chart header
+`slot_left_header` is drawn on the master at top=1404000 while the finished
+coordinate is 1436085. On every build the pipeline shifts all the `slot_` text
+slots by +32085 EMU to compensate, and the master is not touched. **The next
+master session changes that top to 1436085 and takes the delta to zero** (the
+footer and the chart frame do not move). The engine also forces the chart
+header's height to 396239 on every build, whatever height the master draws:
+making the header taller on the master only changes the frame in the editing
+view.
+
+**The master-session backlog, six items** (the owner's list, settled in late
+September 2026; it was only ever settled in conversation, and
+docs/MASTER_SESSION_TODO.md has been brought into line with these six):
+
+1. **Draw headed_columns in full**, in the shape of Verkor partnerships page 2
+   (geometry read page by page in the r50 pass): solid head card
+   **2835585 x 452914**, tx2 fill with white text; a row-label column
+   **858668** wide; a thin accent6 line between rows; a gradient band at the
+   bottom **10959917 x 815888**. **Take the green tick away** - it means
+   "done", which is the opposite of what this layout is for.
+2. **A matrix**: three parties against a set of issues (the 5.4 kind of page).
+   **New drawing.**
+3. **A two-column comparison**: two columns set against each other (the 5.5
+   kind, conditions against risks). **New drawing.**
+4. **Take think-cell out of the process chain**: replace process_chain's five
+   step titles with ordinary text boxes, or redraw the step band following
+   exec sum p29 / VF p32 (the r50 pass holds the geometry of both).
+5. **Chart left, table top right, text bottom right**: cut chart_with_table's
+   right-hand region once more, table above and text below.
+6. **chart_over_cards' slot_left_header**: top 1404000 to **1436085**, so the
+   engine's +32085 EMU compensating delta goes to zero (the footer and the
+   chart frame do not move).
+
+**Three things that are NOT on that list, and where they went**:
+
+- think-cell's **label number format** and **label position** on the template
+  charts: withdrawn 2026-09-15 and solved in post-processing instead (the
+  numbers on a chart are rewritten as static text, see s6.8). Both are
+  **done** and are off the master-session backlog.
+- **chart_full**: the owner has **shelved** it; it is not scheduled into a
+  master session.
+- **The footnote on bcm_rfp_technical p06**: that is a page in **another
+  deck**, not a master matter.
+
+Read the original: docs/MASTER_SESSION_STEPS.md (the procedure and its
+lessons); docs/MASTER_SESSION_TODO.md (aligned with the six above); the r50
+page-by-page pass in the ROADMAP (the Verkor partnerships page 2 geometry is
+there); the ROADMAP entries on the chart_over_cards delta and on
+headed_columns having only three columns. refresh_toc's behaviour:
+engine/live_deck.refresh_toc and page_intent.NOT_CHOOSABLE.
+
+---
+
+## s4 What can be produced
+
+The catalogue below is generated from the mapping by `python3 engine/layout_catalogue.py`, pasted as it comes:
+
+```
+LAYOUT CATALOGUE (generated from brand/dwdg/mapping.yaml: these are the pages that exist)
+- chart_over_cards [trend]: chart across the top, a row of cards under it
+    takes: one series unit drawn as stacked columns; 2 to 4 headed text units, one per card; footnote with the sources
+    not for: a chart whose reading is a text rail on the right (stacked_column_with_insights)
+- chart_with_table [trend, contrast]: chart on the left two thirds, a table on the right third
+    takes: one series unit drawn as stacked columns; one table unit, 1 to 8 rows and up to 3 column labels, cells of text or a rating; a cell may cite a {number} token carried by a number unit with head: null, and prints the value with its footnote marker; rating cells are the brand green for a strong rating; when a strong rating is a BAD thing (a risk register, an exposure) the table unit says polarity: negative and they print grey for strong, green for none, with a High / Moderate / Low legend; one column may differ from the rest with {label: "Difficulty", polarity: negative} in col_labels; footnote with the sources
+    not for: a chart with a text reading on the right (stacked_column_with_insights)
+- column_simple_with_insights [contrast]: chart on the left, a reading rail on the right
+    takes: one series unit drawn as plain columns; 1+ headed text units in the rail; footnote with the sources
+    not for: how a composition moves across periods (stacked_column_with_insights)
+- combo_column_line_with_insights [trend]: chart on the left, a reading rail on the right
+    takes: one series unit drawn as columns plus one line; 1+ headed text units in the rail; footnote with the sources
+    not for: one series across options (column_simple_with_insights)
+- cover_title [no argument shape]: cover page, title and one genre line
+    takes: one cover unit, alone on the page; NO footnote slot: use only for pages with no sourced figures
+    not for: section openers inside the deck
+- data_table [matrix]: one table across the body
+    takes: one table unit, 1 to 8 rows and up to 3 column labels, cells of text or a rating; a cell may cite a {number} token carried by a number unit with head: null, and prints the value with its footnote marker; rating cells are the brand green for a strong rating; when a strong rating is a BAD thing (a risk register, an exposure) the table unit says polarity: negative and they print grey for strong, green for none, with a High / Moderate / Low legend; one column may differ from the rest with {label: "Difficulty", polarity: negative} in col_labels; optional comment card on the right (a text unit with aside: right); footnote with the sources
+    not for: rating grids against a fixed scale
+- headed_columns [parallel]: 2 to 3 columns side by side, a header over each
+    takes: 2 to 3 headed text units, one per column; footnote with the sources
+    not for: aspects with an order or causal chain
+- main_with_sidebar [parallel, sequence]: body on the left, a narrow sidebar on the right
+    takes: headed text units in the body, headless ones in the sidebar; NO footnote slot: use only for pages with no sourced figures
+    not for: a sidebar that would repeat the main content
+- profile_row_stack [single_message_with_evidence]: 2 to 5 stacked rows, a coloured label left of each
+    takes: 2 to 5 headed text units, one per row; footnote with the sources
+    not for: members of an ordered sequence
+- single_text_block [single_message_with_evidence]: section divider: a band on the left, one statement across the top
+    takes: the conclusion as the statement and exactly one text unit under it; NO footnote slot: use only for pages with no sourced figures
+    not for: anything with structure: two sentences arguing with each other
+- stacked_column_with_insights [trend]: chart on the left, a reading rail on the right
+    takes: one series unit drawn as stacked columns; 1+ headed text units in the rail; footnote with the sources
+    not for: a cross-sectional comparison at one moment (column_simple_with_insights)
+- waterfall_with_insights [bridge]: chart on the left, a reading rail on the right
+    takes: one waterfall unit (a start column, signed steps, an end column); 1+ headed text units in the rail; footnote with the sources
+    not for: a composition moving over time (stacked_column_with_insights)
+
+```
+
+**What cannot be drawn** (hand-written in docs/LAYOUT_LIMITS.md, which the
+catalogue tool reads in verbatim):
+
+- Charts: scatter, bubble, horizontal bars, pie or doughnut, area, radar, box
+  plot, histogram, a second value axis or a log axis.
+- Things drawn on top of a chart: a threshold, target or average line; arrows,
+  callouts, annotation boxes, a highlighted band; a label moved, a segment
+  pulled out, a series drawn in a second style.
+- Pictures: photographs; maps, including a small locator inset; logos, flags,
+  icons, screenshots, QR codes; anything pasted in from another file.
+- Page composition: more than one think-cell chart on a page; a chart and a
+  picture on the same page; a free arrangement of boxes and arrows (process
+  chain, org chart, timeline, a value chain with its own connectors); any
+  geometry set by hand.
+
+The rule when one of these comes up: **say which of them the request needs,
+then offer the nearest thing the catalogue does carry, with the trade-off in
+one line.**
+
+Read the original: engine/layout_catalogue.py, docs/LAYOUT_LIMITS.md, and the
+`get_layout_catalogue` tool.
+
+---
+
+## s5 The rules
+
+**The rulers for text (engine/text_metrics.py)**
+
+- **The title is measured on Futura Medium.** The theme's majorFont is read
+  out of the template package (the theme the FIRST slide master points at, not
+  the first theme part in the package: this deck ships three themes and taking
+  them in order reads Calibri). The title is measured on the font across the
+  title box **less its text insets**, and two lines is the cap. Futura Medium
+  sets about 6 percent wider than Arial at the same size. When the font file
+  cannot be read on the machine it falls back to the character model and
+  writes a WARNING line into the render_page return - **never silently**.
+- **Tables are measured on the font throughout**: the headers, the row labels
+  and **the data cells**, with the running line accumulated in EMU rather than
+  in characters. The column-width rules did not change (equal shares, the
+  reference pitch for rating columns, the cap on the label column); what
+  changed is the "does it fit" judgement. A word is never split.
+- **main_with_sidebar's paragraph spacing follows the size**: the mapping
+  declares `spacing_ref_pt: 14` on that slot, and both the line model and the
+  written page scale the spacing by `size/14` (14pt text -> 12pt spacing,
+  13 -> 11.1, 12 -> 10.3, 11 -> 9.4). No other slot carries the declaration.
+- The body line-pitch model is `LINE_PITCH_FACTOR = 1.2` and the character
+  capacity is `CPL_PER_INCH_AT_11PT = 14.2`. Both are measurements; changing
+  either is a recalibration.
+
+**Content rules**
+
+- **Rating polarity is set per column, not only per table**: `polarity:
+  negative` on the table, `{label: "Difficulty", polarity: negative}` on a
+  column. On a negative scale strong is the template grey (**accent6**,
+  #6C6C6C), none is the brand green (tx2) and partial is unchanged (accent5
+  gold); the legend reads High / Moderate / Low. A red was tried for one day;
+  the owner saw it on a real deck and refused it, and there is no red anywhere
+  in the pipeline now.
+- **verbatim**: an attributed quotation is exempt from the house-style gates,
+  and the report carries a `WARN [verbatim-exempt]` line naming who said it.
+- **Five writing rules added 2026-10-05**, all out of real pages: (1) the
+  shape of the content comes before the form of the brief; (2) the conclusion
+  is a judgement, not a number (read it once and ask "so what"); (3) the
+  brief's data-to-collect is a delivery list; (4) for a number behind a
+  paywall, look in a listed company's annual report first; (5) the four items
+  Seb settled on 2026-09-25.
+- **Seb's four (2026-09-25)**: (a) column headers and row labels are nouns,
+  not questions; (b) a status label is one word or one noun phrase; (c) only
+  the data this page's message needs; (d) copy the storyline's title as it
+  stands, and report before changing it.
+- **Tiers were renamed from P to T**: T1/T2/T3/T4/UNKNOWN, with the old
+  P1..P4 mapping to the same rank.
+- The house style is **14 rules** (config/style_rules.md): no-dashes,
+  negation-contrast, meta-text, summary-opener, hedge-stack, noun-chain,
+  invented-acronym, nominalisation, vague-quantifier, mystification,
+  dangling-quantifier, subhead-asserts, subhead-clause, unit-spelled-out. The
+  ones marked `!notes` do not apply inside speaker notes.
+
+**Development discipline (the owner restates these every round)**
+
+- Report the master sha on its own line every round; never change the master.
+- Never produce a list from memory: every conclusion is either read from the
+  artefact or marked as an inference (the s22 rule).
+- Run gate 0 (`engine.verify_stamp.package_structure_violations`) immediately
+  after anything is written to disk.
+- Report a failure in the three evidence forms.
+- Page text and code carry **no Chinese**; since 2026-10-07 neither does
+  anything in the repository.
+- Add no audit mechanisms.
+- Append one entry per round to the ROADMAP and list the changed files one by
+  one.
+- After the engine or the server changes, the Desktop MCP process needs a
+  Cmd+Q restart.
+- PowerPoint: never close a document by index, never quit, never print out;
+  documents the tools opened are closed `saving no`; previews use no
+  clipboard; the owner clicks every authorisation dialog.
+
+Read the original: docs/SLIDE_WRITING_RULES.md, config/style_rules.md,
+engine/text_metrics.py, brand/dwdg/mapping.yaml.
+
+---
+
+## s6 The traps (every one of them measured)
+
+1. **What actually corrupted the file on 2026-09-07 was SHARED TAGS, not
+   "tags plus oleObject".** The early judgement named both. Read directly: the
+   parts a think-cell chart page owns alone are its slide.xml, its chart.xml,
+   the embedded xlsb, the oleObject.bin and **its own run of tag parts**.
+   Deleting one chart page measurably takes 66 parts with it and leaves the
+   531 shared ones, with a clean orphan scan. So the risk in a package-level
+   carry is the numbering and ownership of the tags, not the oleObject.
+2. **A master page may not be started by duplicating a slide.** The copy
+   shares the source slide's oleObject, and the "think-cell data - do not
+   delete" shape is locked: the selection pane cannot hit it, Tab never
+   reaches it, and it cannot be deleted through the interface. A new page
+   carrying think-cell always starts from a blank slide (Title and subtitle).
+3. **A think-cell chart takes no typed coordinates: drag it out against a
+   temporary rectangle.** The chart's geometry is whatever reads back, and the
+   header and the cards are derived from that reading.
+4. **The clipboard path lands in the active window.** Before any paste,
+   `focus_deck` makes the target deck the active window and verifies it, and
+   the open documents are enumerated before and after as a landing guard. That
+   is where the consultant's rule "do not copy anything while the tools are
+   adding a page" comes from.
+5. **`chars_per_line` in the mapping cannot be deleted; live code reads it.**
+   80 element declarations across 14 layouts. The readers: engine/render.py:333
+   (the capacity warning, which every standalone page passes through),
+   engine/render.py:436-439 (**something that is written into the page**: the
+   `space_pts` of a gap paragraph is computed from it),
+   engine/layout_params.py:130, engine/write_spec.py:127, engine/b_gates.py,
+   engine/build_deck.py:556. Of the 698 payloads built so far, **352 shapes
+   carry spacing computed from it**. The old handover said it was read only by
+   a frozen path; that does not match what is there.
+6. **The French-comma premise has one counter-example.** The slide-level OLE
+   really does hold a comma in `m_chDecimalSymbol` (direct evidence), so the
+   worry about a French install printing 41,0 has a basis. But in the
+   measurement of 2026-10-06, after a .ppttc recalculation all 30 numeric
+   fields came back with **a full stop and not one comma**, although every run
+   carries lang fr-FR. The conclusion: the comma risk lives in think-cell's
+   settings but does not fire on every recalculation. Do not treat "it will
+   turn into a comma" as settled fact.
+7. **Fills cannot run in parallel.** PowerPoint is a single desktop
+   application, and `fill` counts the open documents, opens a .ppttc and saves
+   "the active one". Two fills at once therefore save each other's work:
+   measured 2026-10-06, a probe fill came back holding the page a parallel
+   build was making, and that build's own page was refused by the label gate
+   ("value label '7(3%)' matches no value of the intent"). **A file lock was
+   added 2026-10-07** (`build/pp_io/.fill.lock`, an flock, 120-second wait),
+   in the ENGINE and not in the server, because the Desktop agent and a
+   terminal session are two processes. **`export_slide_png` took the same lock
+   the same day** - it opens a document and saves it as a PDF, competing for
+   the same PowerPoint; measured with one fill and one export in parallel, the
+   second to arrive waits for the first (tested in both orders). The lock is
+   safe to take twice inside one process (it counts, so it cannot deadlock
+   itself). **Still unlocked**: `engine/live_deck.export_slide_of_deck` and the
+   `export_pdf` call in `engine/assemble_standalone`, which also drive
+   PowerPoint.
+8. **The numbers on a chart are dead text.** The pipeline deletes think-cell's
+   live `<a:fld>` and writes plain text instead, to control the precision (the
+   live field prints at think-cell's own precision, "41.0", where the house
+   prints "41"). The cost is exact: **when a consultant edits the data in
+   think-cell the bars move and the numbers do not.**
+   - The repair is `edit_page {op: relabel}`, which prints them again from the
+     chart's own cached values. relabel matches the chart part's series back to
+     the page's own data **by value** (think-cell reorders the series when it
+     rebuilds: measured, a four-series stack came back exactly reversed), uses
+     position within a column, and cross-checks against what each label still
+     says; anything that does not line up refuses the whole page.
+   - **relabel cannot repair the drawing**: it changes text only and moves
+     nothing (measured, all 87 shapes identical in position). A chart
+     think-cell has rebuilt can come back with its stacking order and its
+     colours reset, and such a page has to be re-rendered.
+   - A third route was tried - keep the `<a:fld>` and change only the `<a:t>`
+     it caches. The field survived and the label followed the data, **but the
+     precision did not hold**: the recalculation wrote 45.0 back. So that
+     route was not adopted.
+9. **Labels float out of the bars because of the COLUMN PITCH, not the number
+   of segments.** The 18-page experiment of 2026-10-06: 3/4/5 segments by a
+   smallest segment of 3/4/5/7/10, fifteen pages at six columns, and **not one
+   of them floated**; varying the column count instead, 8 columns is clean,
+   **9 columns floats**, and so do 10 and 12. Converted into a layout-free
+   quantity, the **column pitch** (the distance between adjacent category
+   label centres) was 0.87 / 0.65 / 0.61 in where the labels stayed in their
+   segments and 0.55 / 0.53 / 0.49 / 0.40 in where they floated, so **the line
+   is between 0.55 and 0.61**. The premise of the 4 percent gate (a segment
+   too small to hold its label) does hold at 3 percent - the smallest label's
+   centre sits 9486 EMU above its band and think-cell draws it as a filled
+   chip - but it is **not** why the probe page floated, so the gate was **not**
+   split by segment count. A column-pitch warning was added 2026-10-07
+   (threshold `chart_rules.column_pitch_warn_in: 0.6`, declared in the
+   mapping); it warns and never blocks.
+10. **A table crossing the body bottom - the class that reached client pages.**
+    Four numbers had to meet:
+    - **The master draws the table region 354,823 EMU BELOW the body bottom**
+      (data_table's `slot_table_region` bottom 6,353,000, body bottom
+      5,998,177, footer rule 6,453,188). The mapping's comment says this is
+      **deliberate** (the region bottom only has to clear the footer rule); it
+      is not a drawing error.
+    - The engine pins the table's bottom at **5,998,177**, the body bottom,
+      not the region bottom the master draws.
+    - **PowerPoint grows the table when it saves**: up to **15,240 EMU**
+      (1.2pt) per grid row. Measured on three delivered pages: the 4-row table
+      grew **60,960**, the 8-row ones **106,680**, every one an exact multiple
+      of 15,240.
+    - `footer_clearance_emu: 100000` in the mapping **was read by no code at
+      all**, so nothing was checking how far the region sat from the footer.
+    The planner used to share every leftover EMU out so the table's bottom
+    edge landed exactly on the body bottom, leaving nothing for that growth;
+    three pages therefore crossed the line by 60,960 to 106,680 EMU after the
+    save, **and all three went out**: wp_part2 slide 16, battery_wp_part4_5
+    slides 9 and 10. Two fixes, both in place: (a) the plan keeps **rows x
+    15,240** free and takes the same allowance off the height the fit test may
+    use, so a table that needs it drops a size or raises its top instead of
+    crossing; (b) after the save the **real frame bottom is read back** against
+    the body bottom, and a table past it **never gets the .final name**.
+    The general lesson: **the frame the master draws is not the frame of the
+    finished page** - PowerPoint moves it. Any geometry that sits exactly on a
+    line needs a render allowance, and needs reading back after the write.
+
+---
+
+## s7 The live examples
+
+### wp_part2 (~/Desktop/wp_part2.pptx)
+
+- **33 slides**, of which **18 were built by the tools** (8 to 18, 20, 21, 23,
+  25, 26, 30, 33); the rest were made by hand.
+- **Slides 1 to 7 are locked** (`locked_pages: [1..7]`): both `render_page
+  replace` and `edit_page` refuse them.
+- Source store: **80 records** (T1 27, T2 39, T3 14).
+- Five deck rules: one source per chart where possible; sources go in the
+  footnote as clickable links; where no published figure exists, mark it n/a
+  and never estimate; internal figures are labelled DWDG analysis with no link
+  and no file named; the same year across all series in one chart.
+- Four banned sources: BNEF, Benchmark Mineral Intelligence, SMM, Fastmarkets.
+- One file rule: in the costing workbook the consultant supplied, use the
+  "Costing - vDWDG" tab only, take percentages only, and let no absolute cost
+  figure leave the file.
+
+### battery_wp_part4_5 (~/Desktop/battery_wp_part4_5.pptx)
+
+- **11 slides, all built by the tools**, no locked pages.
+- Source store: **20 records** (T1 3, T2 16, T3 1).
+- Nine deck rules: every slide ends with a "What this means" statement of at
+  most two lines; the country in scope appears on every slide; every figure
+  carries a clickable link; figures from our own models are labelled DWDG
+  analysis; assumptions are labelled scenario; where a figure cannot be
+  sourced, write n.d. and never estimate; **never decide which slides to cut**;
+  **never decide which title to use**; the working language is English.
+- Six banned sources: BNEF, Bloomberg New Energy Finance, Benchmark Mineral
+  Intelligence, SMM, Shanghai Metals Market, Fastmarkets.
+- Traces of hand work: slide 10 (the risk table) and slide 5 (the waterfall)
+  were both re-rendered; slides 2, 3 and 6 had sources and values changed
+  after the client review (see s8).
+
+### battery_wp (build/pp_io/battery_wp/battery_wp.pptx)
+
+- **Seven slides, all built by the tools**: cover, p1 exports, p2 European
+  powertrains, p3 demand by segment, p4 the supply waterfall, p5 chemistry,
+  p6 storage.
+- Source store: **10 records** (T1 2, T2 7, T3 1).
+- No deck_settings.yaml (this deck never declared rules of its own).
+- **Those seven pages have already been copied by hand into wp_part2 as slides
+  1 to 7 and locked there.** So: **do not re-render them.** Changing their
+  content is a question for the owner first; wp_part2's `locked_pages: [1..7]`
+  will refuse both replace and edit_page, and that lock exists for exactly
+  this reason. The deck is kept to preserve their page_intents and sources,
+  not as a live deliverable.
+
+Read the original: build/pp_io/live_deck.json,
+build/pp_io/<deck>/deck_settings.yaml, build/pp_io/<deck>/research/sources.yaml.
+
+---
+
+## s8 The client's feedback, and the partner review
+
+### The client's ten = seven small changes (2026-09-16) + three awaiting confirmation (2026-09-17)
+
+| # | Item | State |
+|---|---|---|
+| 1 | Units as abbreviations (MAD bn, EUR, GWh) | **Done**: 7 currency magnitudes added to Unit, 32 entries in unit_names, format_value prints the abbreviation; plus a house-style rule `unit-spelled-out` to catch the spelled form |
+| 2 | A single series prints no series name | **Done**: series_names now defaults to on only when there is more than one row |
+| 3 | The abbreviation rule written into the rule files | **Done**: style_rules, FORMAT_SUMMARY, SLIDE_WRITING_RULES and PAGE_INTENT all aligned |
+| 4 | Second-level bullets by default in the right rail | **Done** |
+| 5 | Waterfall coloured by meaning | **Done**: end columns tx2, increases accent3, decreases accent6; the label colour on an increase changed to dk1 (white on light green measures 1.10 contrast, which fails) |
+| 6 | White separator lines in tables | **Done** |
+| 7 | The rail must not restate the chart | **Done**: a rail-restates-chart soft check reports on every build |
+| 8 | On the demand chart, two of the source file's series carry no names | **Awaiting the client**: drawn on the page as one combined segment |
+| 9 | The chemistry chart's totals do not match the demand chart (2025: 174 against 280; 2030: 680 against 751), and its own printed percentages do not follow from its values | **Awaiting the client** |
+| 10 | The export series for 2020-2023 replaced with the revised values from the 2024 annual report (72.1/84.0/111.3/141.8 to 75.1/87.1/115.4/148.2) | **Changed, awaiting the client**: if the white paper quotes the old values anywhere else they need updating too |
+
+### The partner review of 2026-09-25 (twenty-odd changes)
+
+- **(1) The shape of the content comes before the form of the brief** ->
+  RULES IN BRIEF item 6, plus a new section in the writing rules, "What the
+  page IS, before what it looks like". **Done**
+- **(2) The conclusion is a judgement, not a number** -> folded into the
+  existing title item, with the "read it once and ask so what" check. **Done**
+- **(3) The brief's data-to-collect is a delivery list** -> RULES IN BRIEF
+  item 10, plus a new section. **Done**
+- **(4) For a paywalled number, look in a listed company's annual report
+  first** -> item 11, plus a new section, "When a number sits behind a
+  paywall". **Done**
+- **(5) The four items settled on 2026-09-25** -> a and b combined into item
+  17, c as item 18, d as item 13; the prose went into two new sections of the
+  writing rules. **Done**
+- **On the tool side**: that review is what produced `edit_page`'s six ops
+  (set_text, set_cell, move, swap, delete, set_notes), `move_page`,
+  `delete_page` and `copy_sources`. **Done**
+- The red: `brand_exceptions: {warning: "C00000"}` sat at the top of the
+  mapping for one day. The owner saw the red on a real deck and **refused it**;
+  a negative scale's strong became the template grey and the block was deleted.
+
+---
+
+## s9 Open items
+
+1. **The six master-session items** (listed in s3).
+2. **The probe page's labels** (r68_ctl): column pitch 0.53 in, labels floated
+   out of the bars on leader lines. It is warned about now; **the page itself
+   is not fixed.** Fixing it means fewer columns or two pages.
+3. **The tool descriptions are 42,076 bytes** (render_page alone is 21,281).
+   The two largest blocks inside are FORMAT_SUMMARY (12,189 characters) and
+   LAYOUT_CATALOGUE (6,018). The catalogue has already been split out into the
+   `get_layout_catalogue` tool and render_page's description keeps only
+   LAYOUT_LIMITS. Whether it can be trimmed further is for the owner to say.
+4. **T4 has no definition.** The source store accepts T1 to T4 and UNKNOWN,
+   but what T4 means, and whether it may go on a client page, is written down
+   nowhere. In practice it is used for our own models and analysis.
+5. **Route (c) is recorded as a dead end**: keeping the `<a:fld>` and changing
+   only the cached `<a:t>` stays live but cannot hold the decimals (s6.8). Do
+   not try it again unless think-cell's template setting is changed in a
+   master session first.
+6. **Two more paths that drive PowerPoint are still unlocked**:
+   `live_deck.export_slide_of_deck` and `assemble_standalone`'s `export_pdf`
+   (s6.7).
+7. **The chart_full layout is broken** (the other face of master-session item
+   1): the pipeline registers it but cannot build it.
+
+---
+
+## s10 Where things live
+
+```
+brand/dwdg/
+  master_all_layouts.pptx        the master, 22 slides, never to be changed
+  mapping.yaml                   layout registry + typography + chart_rules + params
+  layouts/<layout>.pptx          single-slide templates cut out of the master
+                                 (generated; not in the repository)
+
+engine/                          the pipeline (the table in s1)
+mcp/server.py                    the MCP layer, 17 public tools
+qa/selftest_*.py                 14 self-tests; all must pass every round
+qa/fixtures/claims_demo/         the de-identified claim registry the tests read
+qa/fixtures/research_demo.md     the de-identified research file the tests read
+config/style_rules.md            the 14 house-style rules (feeds the prompts and the gates)
+schemas/models.py                every data model (Unit, Claim, TextElement, ...)
+
+docs/
+  HANDOFF.md                     this file: the development document in the repository
+  SLIDE_WRITING_RULES.md         the writing rules in full (what get_writing_rules returns)
+  LAYOUT_LIMITS.md               what cannot be drawn (hand-written; the catalogue reads it verbatim)
+  MASTER_SESSION_STEPS.md        the master-session procedure and its lessons
+  MASTER_SESSION_TODO.md         the master-session backlog
+  RESEARCH_FORMAT.md             what research.md has to look like, and the standing constraint above it
+  INSTALL.md                     how to install it on your own machine
+  FIRST_DAY.md                   one page for a consultant using it for the first time
+  PROJECT_INSTRUCTIONS.md        the block to paste into a Claude Project
+  (ROADMAP_v2_revision_01.md     every round's decisions and evidence. Kept on the
+                                 owner's machine, not in the repository)
+
+build/                           generated; not in the repository
+  standalone/<page>/             each page's intent, spec, claims, final, PNG, build.log
+  regress/specs_rNN.json         the regression baseline, one per round
+  pp_io/                         the one directory PowerPoint is granted
+    .fill.lock                   the one-fill-at-a-time lock (since 2026-10-07)
+    live_deck.json               live-deck state: the page table, fingerprints, which page the tools built
+    <deck name>/
+      deck_settings.yaml         that deck's rules (rules / locked pages / banned sources / file rules)
+      research/sources.yaml      that deck's source store
+      backups/                   the copy taken before the deck is changed
+      previews/                  the PNG kept after a page is built (3 per slide)
+```
+
+`engine/deck_paths.py` is the **one** place that derives those per-deck paths.
+Each module used to derive them for itself, and the source store and the
+settings file then pointed at different directories: the banned-source check
+read a settings file that was not there, refused nothing, and two forbidden
+sources went into the store.
+
+Two modules worth a line of their own:
+
+- `engine/layout_catalogue.py`: the layout catalogue is generated from the
+  mapping, never written by hand (it was hand-written twice, and drifted from
+  the master both times).
+- `engine/package_merge.py`: package-level page carry (append/delete/move),
+  with the part renaming, the relationship rewriting, the content-type
+  additions and the orphan scan all in one place.
+
+---
+
+## A note on the fixtures
+
+The repository carries no client material. Two things the self-tests need are
+de-identified copies:
+
+- `qa/fixtures/claims_demo/` from a real project's claim registry
+- `qa/fixtures/research_demo.md` from that project's research file
+
+Organisations became Alpha, Bravo, Charlie and so on (the spelled letter: a
+shared "Company " prefix would have made two engine heuristics stop
+discriminating, the five-letter stem locator and the entity-boundary rule),
+people were removed, and the traceable deal detail was neutralised. Every
+field, level, entry count and line count is identical to the original, so the
+suites check exactly what they checked before: 14 suites, and every one of
+them makes the same number of assertions as it did against the real files.
+
+The originals stay on the owner's machine under `claims/` and `research/`,
+which the repository ignores. A real project points `--claims` at its own
+registry directory.

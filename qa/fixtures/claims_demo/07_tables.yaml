@@ -1,0 +1,686 @@
+sections:
+- name: 6. Competitive landscape (table extraction)
+  claims:
+  - id: c710
+    type: table
+    text: competitors board (attribute extraction against spec competitors)
+    # tier: DERIVED READ-ONLY since 2026-09-06 (owner ruling) - computed at
+    # load as min over reference-cell target tiers; hand-filling refuses
+    perimeter: Entities and attributes per table spec competitors, chapter 6
+    caveats: 'DRAFT from demand-driven attribute extraction (2026-09-02); human
+      review pending. Harvested cells carry origin lines; reference cells carry
+      their targets'' own tier/basis. OWNER REVIEW 2026-09-02: approved, with one
+      evidence-strength marking - the Foxtrot feedstock_origin=PCR-led cell is an
+      ABSENCE-OF-EVIDENCE judgement (both was excluded because the block names NO
+      PIR operation; the text never says Foxtrot HAS no PIR - the forvia-c230 family).
+      A weaker-evidence real value, not an empty; no cell-level carrier exists yet
+      (N34), so this caveat is the carrier. The other four judgements rest on positive
+      statements. Author left this fact ungraded. M5 BACKFILL 2026-09-02: processing_depth
+      and acquisition_mode merged from a targeted re-extraction; ALL v1 cells kept
+      verbatim (the full re-run re-rolled 17 approved cells including four losses
+      - recorded as the merge-only backfill lesson). OWNER RULING 2026-09-02 (Bravo
+      acquisition_mode): the atom ''in-plant'' was WRONG - L507 says ''runs all
+      three modes'', and the extraction compressed a multi-value fact to whichever
+      label came first. Now a SET {in-plant, container collection}: the third mode
+      L507 names is the Eco-VHU end-of-life vehicle network, which maps onto NONE
+      of c403''s four acquisition values verbatim, so only the two confirmable labels
+      are filled (per the ruling: fill what the text confirms, say why the third
+      is absent). Owner confirmed the other three backfill cells (Charlie/Golf container
+      collection, Foxtrot trading plus shredding - all verbatim-grounded, origin
+      lines stamped by hand pending the categorical-evidence mechanism) and all
+      20 typed empties incl. Echo''s two to_be_verified. GROUPING 2026-09-02: source_section
+      filled DETERMINISTICALLY from the research''s own section headings (6.3 Verified
+      players / 6.4 Challengers outside the industry) - no model call, no judgement;
+      the reference deck''s Tier 1/2/3 threat bands are thesis material, not cells
+      (M3/s38). AXIS MIGRATION 2026-09-02 (owner-ruled re-derivation): Bravo
+      gains OEM-appointed channel (Eco-VHU framework agreements L508, Rigel network
+      L517) - the earlier ''third mode maps onto none of the four values'' caveat
+      is RESOLVED; Charlie becomes a set adding OEM-appointed (Audi take-back L532);
+      VOCABULARY ABBREVIATION 2026-09-04 (owner-approved review act, deletion
+      only): scale value "OEM-appointed channel" -> "OEM channel" ("appointed"
+      deleted) so Bravo''s 3-member set renders in 2 lines at 11pt; a
+      shared axis value is renamed at the AXIS, never per cell (one category
+      one name) - Bravo/Charlie/Foxtrot cells all shorten;
+      Foxtrot = OEM-appointed (Umbra JV L556); Hotel = merchant purchase
+      (trading house L585). Golf stays container collection ONLY: the merchant
+      candidate rests on Golf Metal International, the GROUP''S trading arm, while
+      this row is Golf - ENTITY BOUNDARY, reviewer''s call per the standing
+      rule (owner 2026-09-02): when an attribute''s entity boundary differs from
+      the row''s, extraction never merges; the candidate states the relationship
+      (sister/parent/subsidiary). ROW RE-KEY 2026-09-02 (owner ruling): Kilo ->
+      Kilo - the row is in this table because a mill-captive recycler competes
+      for scrap, and that role belongs to Kilo (L576), not the group. The
+      volume cell EMPTIES with the re-key: c475 is the GROUP''S roughly-5-Mt capacity
+      (wrong entity for this row now), and c476 (Zawiercie 1.7 Mt) is EAF MELT capacity,
+      not recycling volume - wrong COLUMN SEMANTICS, not wrong entity, so it does
+      not move in. The cell previously held a number belonging to someone else;
+      empty is the correct state. PROSE ATTRIBUTION 2026-09-02 (owner ruling, hard/soft
+      boundary): prose cells MAY mention a parent, sister or subsidiary - the related
+      entity can be part of the row subject''s model - but every such sentence must
+      NAME the relationship, so a reader cannot take the fact for the row subject''s
+      own; the Kilo and Golf business_model cells were rewritten to attribute
+      (parent Kilo group / sister Golf Metal International). Value and scale cells
+      stay HARD: a subject mismatch there is a wrong value, never mergeable. OVERLAP
+      COLUMN 2026-09-02 (owner order, relaxed bar: country-count intersection
+      only): overlap_n added with the four derivable references (c717 Delta,
+      c718 Foxtrot, c719 Kilo, c720 Orion); the other eight rows are
+      typed unknown pending the source-backfill pass. Heatmap declared on the
+      column (domain 0-15); hue anchors await the owner''s palette pick. EVIDENCE BACKFILL 2026-09-06 (owner order,
+      the skipped v1 step): five feedstock_origin atoms gained origin_line -
+      Charlie both = L532 (PIR half; PCR half L533 Riverport 450kt ELV->Charlie40);
+      Bravo both = L507 (runs all three modes; halves L509/L517);
+      Golf both = L540 (one line carries both halves); Juliet mainly
+      non-metal = L564 (municipal and plastics core, metals a minority
+      line); Foxtrot PCR-led = L555 (the POSITIVE half, Umbra ELV JV) -
+      the PIR-absence half stays the absence-of-evidence judgement this
+      caveat already carries (forvia-c230 family). business_model prose
+      cells (12) deliberately NOT stamped: prose never had the N34a
+      evidence-quote mechanism - a MECHANISM BLANK, not a missed step
+      (owner ruling 2026-09-06; to be built when prose first reaches a
+      client page, together with the ruling on prose''s credibility
+      carrier). SERIES-POINT
+      RULE 2026-09-02 (owner ruling, the c465 case): revenue_eur declares series_point
+      latest - the column asks how big the company is NOW; a reference whose target
+      is a series takes the latest point and the rendered cell names the period
+      (c465 -> EUR 2.37bn (FY2025)). Cell values unchanged; digest refreshed for
+      the column declaration.'
+    source: null
+    row_vocabulary: competitors
+    row_arity: 1
+    scope_note: Bands = the research's own sections, not a threat ranking;
+      evidence bounded by research section 6
+    columns:
+    - key: source_section
+      label: Research section (grouping band)
+      display_note: ''
+      domain: scale
+      scale:
+      - Verified players
+      - Challengers outside the industry
+      value_structures_allowed:
+      - atom_categorical
+    - key: feedstock_origin
+      label: Feedstock origin (c403 primary axis)
+      display_note: ''
+      domain: scale
+      scale:
+      - PIR-led
+      - PCR-led
+      - both
+      - mainly non-metal
+      value_structures_allowed:
+      - atom_categorical
+      - empty
+    - key: volume
+      label: Volume (as reported; basis rides with the referenced claim)
+      display_note: ''
+      domain: unit
+      unit: Mt
+      value_structures_allowed:
+      - reference
+      - empty
+    - key: revenue_eur
+      label: Revenue (EUR only; non-EUR reporting goes empty with reason)
+      domain: unit
+      unit: EUR
+      series_point: latest
+      display_note: EUR only, latest period - differs by company
+      value_structures_allowed:
+      - reference
+      - empty
+    - key: origin_country
+      label: Country of origin
+      domain: entity_set
+      value_structures_allowed:
+      - set
+      - empty
+    - key: footprint_overlap
+      label: Overlap with Alpha footprint
+      domain: entity_set
+      value_structures_allowed:
+      - set
+      - empty
+    - key: processing_depth
+      label: Processing depth (c403 column one)
+      display_note: ''
+      domain: scale
+      scale:
+      - pure trading
+      - trading plus shredding
+      - shredding plus downstream integration
+      value_structures_allowed:
+      - atom_categorical
+      - set
+      - empty
+    - key: acquisition_mode
+      label: Acquisition mode (c403 column two)
+      display_note: ''
+      domain: scale
+      scale:
+      - in-plant
+      - container collection
+      - OEM channel
+      - merchant purchase
+      value_structures_allowed:
+      - atom_categorical
+      - set
+      - empty
+    - key: overlap_n
+      label: Alpha-shared countries (ISO 3166-1 alpha-2 codes)
+      domain: unit
+      unit: count
+      heatmap: {min: 0, max: 8}
+      # process half removed 2026-09-04 (owner hard rule); the reader
+      # half - the code-format explanation - is the note's whole text
+      display_note: ISO 3166-1 alpha-2 country codes
+      value_structures_allowed:
+      - reference
+      - empty
+    - key: business_model
+      label: Business model
+      domain: prose
+      value_structures_allowed:
+      - prose
+      - reference
+      - empty
+    rows:
+    - key:
+      - Charlie
+      cells:
+        overlap_n:
+          kind: empty
+          reason: unknown
+        feedstock_origin:
+          kind: atom_categorical
+          label: both
+
+          origin_line: 532
+        volume:
+          kind: reference
+          ref: c438
+        revenue_eur:
+          kind: reference
+          ref: c439
+        origin_country:
+          kind: set
+          members:
+          - Germany
+          origin_line: 521
+        footprint_overlap:
+          kind: empty
+          reason: unknown
+        business_model:
+          kind: prose
+          text: The customer sorts by type on its own premises, Charlie supplies containers
+            and vehicles for scheduled or on-call collection, and processing happens
+            at Charlie's own yards. It positions itself as a supplier to steelworks
+            and as an intermediary between suppliers and customers. On the production-scrap
+            side it runs the Audi take-back scheme, closed-loop scrap marketing
+            and long-term supply agreements with thyssenkrupp and voestalpine, while
+            the Riverport plant turns end-of-life vehicles, mixed scrap and large
+            appliances into the Charlie40 certified low-residual grade.
+        processing_depth:
+          kind: empty
+          reason: unknown
+        acquisition_mode:
+          kind: set
+          members:
+          - container collection
+          - OEM channel
+          origin_line: 525
+        source_section:
+          kind: atom_categorical
+          label: Verified players
+          origin_line: 523
+    - key:
+      - Bravo
+      cells:
+        overlap_n:
+          kind: empty
+          reason: unknown
+        feedstock_origin:
+          kind: atom_categorical
+          label: both
+
+          origin_line: 507
+        volume:
+          kind: reference
+          ref: c412
+        revenue_eur:
+          kind: reference
+          ref: c416
+        origin_country:
+          kind: set
+          members:
+          - France
+          origin_line: 503
+        footprint_overlap:
+          kind: empty
+          reason: unknown
+        business_model:
+          kind: prose
+          text: 'Bravo runs all three modes: in-plant industrial services
+            described as global management on industrial sites, container collection,
+            and the Eco-VHU end-of-life vehicle network. Eco-VHU is a dismantler
+            network operating approved dismantling plants under framework agreements
+            with PSA, Rigel, BMW, Fiat and Mercedes, collecting vehicles, depolluting
+            and removing parts, then sending hulks to shredding. It is downstream
+            integrated in aluminium and lead, casting ingots sold straight back
+            to industry.'
+        processing_depth:
+          kind: empty
+          reason: unknown
+        acquisition_mode:
+          kind: set
+          members:
+          - in-plant
+          - container collection
+          - OEM channel
+          origin_line: 507
+        source_section:
+          kind: atom_categorical
+          label: Verified players
+          origin_line: 505
+    - key:
+      - Delta
+      cells:
+        overlap_n:
+          kind: reference
+          ref: c717
+        feedstock_origin:
+          kind: empty
+          reason: unknown
+        volume:
+          kind: reference
+          ref: c423
+        revenue_eur:
+          kind: reference
+          ref: c422
+        origin_country:
+          kind: set
+          members:
+          - Germany
+          origin_line: 513
+        footprint_overlap:
+          kind: empty
+          reason: unknown
+        business_model:
+          kind: prose
+          text: Delta sells across metals, paper and plastics from a site network
+            that includes joint ventures. The footprint covers Germany, the Czech
+            Republic, Poland and Slovenia, plus joint ventures in Germany, Austria
+            and Romania. The company was sold by receivers after enforcement of
+            security interests against Solstice.
+        processing_depth:
+          kind: empty
+          reason: unknown
+        acquisition_mode:
+          kind: empty
+          reason: unknown
+        source_section:
+          kind: atom_categorical
+          label: Verified players
+          origin_line: 515
+    - key:
+      - Golf
+      cells:
+        overlap_n:
+          kind: reference
+          ref: c726
+        feedstock_origin:
+          kind: atom_categorical
+          label: both
+
+          origin_line: 540
+        volume:
+          kind: reference
+          ref: c448
+        revenue_eur:
+          kind: empty
+          reason: unknown
+        origin_country:
+          kind: set
+          members:
+          - Sweden
+          origin_line: 535
+        footprint_overlap:
+          kind: empty
+          reason: unknown
+        business_model:
+          kind: prose
+          text: 'Golf collects on schedule and transports material to its own
+            network of certified recycling plants, serving industrial waste and
+            end-of-life products for a large customer base. End-of-life vehicle
+            work runs through that same plant network, including Carmaker One cars at
+            Westport; it recycles Carmaker One production waste and holds a five-year
+            contract with Supplier One as its industrial template. Sales and trading of
+            the recovered metal sit with a sister company, Golf Metal International,
+            the group''s trading arm.'
+        processing_depth:
+          kind: empty
+          reason: unknown
+        acquisition_mode:
+          kind: atom_categorical
+          label: container collection
+          origin_line: 539
+        source_section:
+          kind: atom_categorical
+          label: Verified players
+          origin_line: 537
+    - key:
+      - Echo
+      cells:
+        overlap_n:
+          kind: reference
+          ref: c722
+        feedstock_origin:
+          kind: empty
+          reason: unknown
+        volume:
+          kind: empty
+          reason: to_be_verified
+        revenue_eur:
+          kind: empty
+          reason: to_be_verified
+        origin_country:
+          kind: set
+          members:
+          - UK
+          origin_line: 544
+        footprint_overlap:
+          kind: empty
+          reason: unknown
+        business_model:
+          kind: prose
+          text: The table currently carries a family owned, port-based export model.
+            On-site work is described as vehicle destruction services, which describes
+            the service mode rather than the feedstock mix. None of these entries
+            has been checked against the company's own site, so verify before use.
+        processing_depth:
+          kind: empty
+          reason: to_be_verified
+        acquisition_mode:
+          kind: empty
+          reason: to_be_verified
+        source_section:
+          kind: atom_categorical
+          label: Verified players
+          origin_line: 546
+    - key:
+      - Nordic
+      cells:
+        overlap_n:
+          kind: empty
+          reason: unknown
+        feedstock_origin:
+          kind: empty
+          reason: unknown
+        volume:
+          kind: empty
+          reason: unknown
+        revenue_eur:
+          kind: reference
+          ref: c465
+        origin_country:
+          kind: empty
+          reason: unknown
+        footprint_overlap:
+          kind: empty
+          reason: unknown
+        business_model:
+          kind: prose
+          text: Nordic is a stainless and ferroalloys specialist, working a different
+            material from Alpha's carbon steel. It is family held out of a southern German city
+            and was formerly a shareholder in Charlie.
+        processing_depth:
+          kind: empty
+          reason: unknown
+        acquisition_mode:
+          kind: empty
+          reason: unknown
+        source_section:
+          kind: atom_categorical
+          label: Verified players
+          origin_line: 563
+    - key:
+      - Juliet
+      cells:
+        overlap_n:
+          kind: reference
+          ref: c727
+        feedstock_origin:
+          kind: atom_categorical
+          label: mainly non-metal
+
+          origin_line: 564
+        volume:
+          kind: reference
+          ref: c467
+        revenue_eur:
+          kind: reference
+          ref: c466
+        origin_country:
+          kind: set
+          members:
+          - France
+          origin_line: 562
+        footprint_overlap:
+          kind: empty
+          reason: unknown
+        business_model:
+          kind: prose
+          text: Juliet is France's number one recycler, built on a municipal and
+            plastics core across a broad site network. Metals are a minority line.
+        processing_depth:
+          kind: empty
+          reason: unknown
+        acquisition_mode:
+          kind: empty
+          reason: unknown
+        source_section:
+          kind: atom_categorical
+          label: Verified players
+          origin_line: 564
+    - key:
+      - Foxtrot
+      cells:
+        overlap_n:
+          kind: reference
+          ref: c718
+        feedstock_origin:
+          kind: atom_categorical
+          label: PCR-led
+
+          origin_line: 555
+        volume:
+          # reference c457 removed 2026-09-06 (owner ruling): the claimed
+          # scope (ferrous >1Mt) is unconfirmable - published figures are
+          # metal-total; a mixed-basis column is worse than an empty cell
+          kind: empty
+          reason: unknown
+        revenue_eur:
+          kind: empty
+          reason: unknown
+        origin_country:
+          kind: set
+          members:
+          - Belgium
+          origin_line: 550
+        footprint_overlap:
+          kind: empty
+          reason: unknown
+        business_model:
+          kind: prose
+          text: Foxtrot recovers ferrous, non-ferrous and plastics from its own yards
+            using shredders and dense media separators, and is family owned across
+            Belgium, France and the Netherlands. It runs an end-of-life vehicle
+            joint venture with Umbra covering Umbra and other European
+            carmakers, starting in France, Belgium and Luxembourg and then Europe-wide.
+            It has historically dismantled ex-PSA vehicles and counts as one of
+            France's three main shredders.
+        processing_depth:
+          kind: atom_categorical
+          label: trading plus shredding
+          origin_line: 554
+        acquisition_mode:
+          kind: atom_categorical
+          label: OEM channel
+          origin_line: 556
+        source_section:
+          kind: atom_categorical
+          label: Verified players
+          origin_line: 552
+    - key:
+      - Orion
+      cells:
+        overlap_n:
+          kind: reference
+          ref: c720
+        feedstock_origin:
+          kind: empty
+          reason: unknown
+        volume:
+          kind: reference
+          ref: c470
+        revenue_eur:
+          kind: empty
+          reason: unknown
+        origin_country:
+          kind: empty
+          reason: unknown
+        footprint_overlap:
+          kind: empty
+          reason: not_applicable
+        business_model:
+          kind: prose
+          text: Orion collects and recycles across Northern Europe. Its materials
+            range is disclosed only at group level, without a segment split.
+        processing_depth:
+          kind: empty
+          reason: unknown
+        acquisition_mode:
+          kind: empty
+          reason: unknown
+        source_section:
+          kind: atom_categorical
+          label: Verified players
+          origin_line: 566
+    - key:
+      - Pegasus
+      cells:
+        overlap_n:
+          kind: empty
+          reason: unknown
+        feedstock_origin:
+          kind: empty
+          reason: unknown
+        volume:
+          kind: empty
+          reason: unknown
+        revenue_eur:
+          kind: reference
+          ref: c468
+        origin_country:
+          kind: empty
+          reason: unknown
+        footprint_overlap:
+          kind: empty
+          reason: unknown
+        business_model:
+          kind: prose
+          text: Pegasus is a utility that already operates on customer sites, so
+            the gap to Alpha's model may be smaller than the label implies. Metals
+            volumes are not disclosed.
+        processing_depth:
+          kind: empty
+          reason: unknown
+        acquisition_mode:
+          kind: empty
+          reason: unknown
+        source_section:
+          kind: atom_categorical
+          label: Verified players
+          origin_line: 565
+    - key:
+      - Kilo
+      cells:
+        overlap_n:
+          kind: reference
+          ref: c719
+        feedstock_origin:
+          kind: empty
+          reason: unknown
+        volume:
+          kind: empty
+          reason: unknown
+        revenue_eur:
+          kind: empty
+          reason: unknown
+        origin_country:
+          kind: set
+          members:
+          - Poland
+          origin_line: 573
+        footprint_overlap:
+          kind: empty
+          reason: unknown
+        business_model:
+          kind: prose
+          text: 'Kilo is mill captive: it is the country''s largest scrap
+            recycler and feeds its own Zawiercie electric arc furnace, so collection
+            and melting sit in one company. Its parent, the Kilo group, runs 40-plus
+            recycling facilities of its own; only the Polish operation plays the
+            mill-captive recycler role in this market.'
+        processing_depth:
+          kind: empty
+          reason: unknown
+        acquisition_mode:
+          kind: empty
+          reason: unknown
+        source_section:
+          kind: atom_categorical
+          label: Challengers outside the industry
+          origin_line: 576
+    - key:
+      - Hotel
+      cells:
+        overlap_n:
+          kind: reference
+          ref: c723
+        feedstock_origin:
+          kind: empty
+          reason: unknown
+        volume:
+          kind: empty
+          reason: unknown
+        revenue_eur:
+          kind: empty
+          reason: unknown
+        origin_country:
+          kind: empty
+          reason: unknown
+        footprint_overlap:
+          kind: set
+          members:
+          - Turkey
+          origin_line: 585
+        business_model:
+          kind: prose
+          text: Hotel is a trading house that acquired Radius Recycling
+            through Quartz, making it a global scrap operator. It is at the
+            same time Alpha's contract partner in Turkey across three sites, so the
+            partnership itself is the route by which local knowledge transfers.
+        processing_depth:
+          kind: empty
+          reason: unknown
+        acquisition_mode:
+          kind: atom_categorical
+          label: merchant purchase
+          origin_line: 585
+        source_section:
+          kind: atom_categorical
+          label: Challengers outside the industry
+          origin_line: 585
+    spec_name: competitors
+    spec_digest: 39dc29f478df
+    grouping: source_section
