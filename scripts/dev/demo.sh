@@ -2,17 +2,17 @@
 #
 # Two minute demo: build one page from the spec that is already on disk.
 #
-#   ./demo.sh
+#   ./scripts/dev/demo.sh
 #
 # Deliberately does not run write_spec.py. The point being shown is that the
 # figures on a page are references, so changing a value in the claim registry
 # updates every place it appears without anyone editing a sentence. Generating
 # new copy at the same time would hide that.
 #
-# Run ./demo_change.sh 0.35 to see the same page with a different value.
+# Run ./scripts/dev/demo_change.sh 0.35 to see the same page with a different value.
 
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."   # the repository root: every path below is relative to it
 
 PPTTC="build/out.ppttc"
 SLOTS="build/out.slots.json"
@@ -33,7 +33,7 @@ die() { echo; echo "STOPPED: $*" >&2; exit 1; }
 
 [ -f "$SPEC" ] || die "$SPEC not found. Generate one with engine/write_spec.py first."
 [ -f brand/dwdg/master_all_layouts.pptx ] \
-    || die "brand/dwdg/master_all_layouts.pptx not found. See SETUP.md step 1.2."
+    || die "brand/dwdg/master_all_layouts.pptx not found. See docs/INSTALL.md section 2."
 [ -f brand/dwdg/layouts/stacked_column_with_insights.pptx ] \
     || die "layout files missing. Run: python3 engine/split_layouts.py"
 

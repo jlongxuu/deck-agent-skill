@@ -1,7 +1,7 @@
 #!/bin/bash
 # What does PowerPoint for Mac's AppleScript dictionary actually contain?
 #
-#     ./probe_applescript.sh
+#     ./scripts/dev/probe_applescript.sh
 #
 # The first attempt used `presentations`, which came back as an undefined
 # variable. That is a vocabulary error, not a permission one: the term does

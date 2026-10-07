@@ -2,8 +2,8 @@
 #
 # The same demo, with one number changed in the claim registry.
 #
-#   ./demo_change.sh 0.35        Germany's share becomes 35 percent
-#   ./demo_change.sh 35          the same thing, written as a percentage
+#   ./scripts/dev/demo_change.sh 0.35        Germany's share becomes 35 percent
+#   ./scripts/dev/demo_change.sh 35          the same thing, written as a percentage
 #
 # Shows what the claim layer buys: c215 is changed in one place, every
 # reference on the page follows, and not one word of the copy is edited.
@@ -12,14 +12,14 @@
 # demo can be run as many times as you like without leaving a mark.
 
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."   # the repository root: every path below is relative to it
 
 REGISTRY="claims/bcm/02_stream1.yaml"
 SPEC="build/spec.yaml"
 
 die() { echo; echo "STOPPED: $*" >&2; exit 1; }
 
-[ $# -eq 1 ] || die "usage: ./demo_change.sh <new value>   for example 0.35, or 35"
+[ $# -eq 1 ] || die "usage: ./scripts/dev/demo_change.sh <new value>   for example 0.35, or 35"
 [ -f "$REGISTRY" ] || die "$REGISTRY not found"
 [ -f "$SPEC" ] || die "$SPEC not found. Generate one with engine/write_spec.py first."
 
@@ -156,4 +156,4 @@ echo
 echo "Now building the whole page with the changed value."
 echo
 
-./demo.sh
+./scripts/dev/demo.sh

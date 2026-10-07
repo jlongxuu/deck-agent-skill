@@ -1285,7 +1285,7 @@ def _fill_and_finish(args, out, slots_path, chartless=False,
             # is a real instruction rather than a consolation. That is the
             # reason the copy is never deleted: the fallback has to work.
             print("The .ppttc is still at %s and still loads. Open it by hand" % out)
-            print("and carry on from the manual path in SETUP.md section 2.5.")
+            print("and carry on from the manual path in docs/INSTALL.md appendix A2.")
             return 2
 
         print("filled      %s" % filled)

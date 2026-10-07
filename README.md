@@ -1,5 +1,7 @@
 # DWDG Deck Agent
 
+**New here? Open START HERE.txt.**
+
 Compiles structured research claims into think-cell slides.
 
 Status: phases 0 to 3 complete. One layout,
@@ -9,7 +11,8 @@ rather than a person. Design decisions and the open list live in
 
 This file is the maintainer's view: architecture, module responsibilities,
 gates and data formats. To install it and run it, read
-[SETUP.md](SETUP.md).
+[docs/INSTALL.md](docs/INSTALL.md), or START HERE.txt if you would rather
+double-click an installer.
 
 ## Pipeline
 
@@ -73,7 +76,7 @@ That writes `build/out.filled.pptx` and `build/out.final.pptx`. Drop `--fill`
 and the same command stops after the .ppttc, leaving the middle step to a
 double-click and `engine/postprocess.py`. On a chartless layout the same
 command needs no PowerPoint at all and `-o`'s .ppttc suffix becomes .pptx
-automatically. Operating detail is in [SETUP.md](SETUP.md) section 2.
+automatically. Operating detail is in [docs/INSTALL.md](docs/INSTALL.md).
 
 The spec itself comes from `engine/write_spec.py`, which runs thesis-first
 (see the ordering section below): give `--thesis`, or omit it and pick from
@@ -132,7 +135,7 @@ accident stops being possible rather than being avoided. The copy lives in a
 build: the .ppttc outlives the build as the manual-path fallback, and a
 .ppttc whose template was deleted loads no better than one that never had
 it (revision note section 8). Clearing the copies is the output
-directory's business (`demo_reset.sh`).
+directory's business (`scripts/dev/demo_reset.sh`).
 
 `relative` and `absolute` both name the brand pack and reopen the exposure.
 
@@ -322,8 +325,8 @@ govern how a sentence reads rather than whether it is supported:
 | `vague-quantifier` | warn | a quantity word stands where a figure and a claim belong |
 | `mystification` | warn | prose an intelligent outsider cannot read once and follow |
 
-Editing that file is the documented way to change house style; see SETUP.md
-section 3. Two rules are `match: manual` and reach the model through the prompt
+Editing that file is the documented way to change house style: the file's own
+header explains how a rule feeds both the prompt and the gate. Two rules are `match: manual` and reach the model through the prompt
 without a checker behind them, because they cannot be expressed as a pattern.
 
 The block-severity rules are installed in three places: the prompt, so the
@@ -335,7 +338,7 @@ still holds after a person edits `build/spec.yaml` by hand.
 
 Six scripts show the pipeline to someone who does not read code. None of them
 is part of the pipeline, and nothing in `engine/` imports them. How to run
-them is in SETUP.md section 6.
+them is in scripts/dev/README.md.
 
 
 ## Current library state (2026-08-30)
@@ -466,14 +469,11 @@ examples/
   spec_bcm_slide7.yaml   Phase 1 regression case, needs --ignore-gates
   spec_gate_test.yaml    deliberately broken, every gate fires
   spec_style_test.yaml   deliberately bad prose, every style rule fires
-demo_reset.sh            demo scripts, see SETUP.md section 6.
-demo_full.sh             Not part of the pipeline
-demo.sh
-demo_change.sh
-demo_render.py
-demo_values.py
-probe_applescript.sh     AppleScript probes behind F14. Diagnostics, not
-test_applescript_save.sh   pipeline. See SETUP.md section 7
+scripts/dev/              demo and diagnostic scripts, see
+                          scripts/dev/README.md. Not part of the pipeline;
+                          deleting the folder changes nothing
+Install dwdg-deck.command the double-click installer a consultant runs
+START HERE.txt            the five steps that installer expects
 ```
 
 Two entry points, and which one to reach for. `write_spec.py` runs the model

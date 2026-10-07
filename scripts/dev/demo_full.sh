@@ -2,8 +2,8 @@
 #
 # The whole pipeline in five acts, for one page: BCM slide 7.
 #
-#   ./demo_reset.sh      once, before you start
-#   ./demo_full.sh
+#   ./scripts/dev/demo_reset.sh      once, before you start
+#   ./scripts/dev/demo_full.sh
 #
 # Each act stops and waits for Enter, so you can talk over it. Nothing needs
 # you in PowerPoint: acts 4 and 5 drive it themselves, per finding F14.
@@ -14,7 +14,7 @@
 # Runs about two to three minutes of screen time.
 
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."   # the repository root: every path below is relative to it
 
 RESEARCH="research/research_master.md"
 REGISTRY="claims/bcm/02_stream1.yaml"
@@ -99,7 +99,7 @@ manual_fill() {
 
 [ -f "$RESEARCH" ] || die "$RESEARCH not found. Copy your research file in first."
 [ -f brand/dwdg/master_all_layouts.pptx ] \
-    || die "brand/dwdg/master_all_layouts.pptx not found. See SETUP.md step 1.2."
+    || die "brand/dwdg/master_all_layouts.pptx not found. See docs/INSTALL.md section 2."
 [ -f brand/dwdg/layouts/stacked_column_with_insights.pptx ] \
     || die "layout files missing. Run: python3 engine/split_layouts.py"
 mkdir -p build
@@ -112,12 +112,12 @@ restore() {
     [ "$RESTORE_NEEDED" -eq 1 ] || return 0
     echo
     echo "==============================================================================="
-    python3 demo_values.py --set true --quiet
+    python3 scripts/dev/demo_values.py --set true --quiet
 
     # Putting the values back is not enough on its own. Verify, because a
     # half-restored registry is worse than an obviously broken one: the next
     # demo would run on a Germany row that no longer sums to the pool total.
-    if python3 demo_values.py --verify true; then
+    if python3 scripts/dev/demo_values.py --verify true; then
         echo "  All three values put back. The registry is exactly as it was."
     else
         echo
@@ -327,8 +327,8 @@ python3 engine/build_page.py "$SPEC" \
 echo
 echo "  Every reference resolved. This is the exact text that goes into the shapes:"
 echo "  --------------------------------------------------------------------------"
-python3 demo_render.py "$SLOTS"
-python3 demo_render.py "$SLOTS" --plain > "$BEFORE"
+python3 scripts/dev/demo_render.py "$SLOTS"
+python3 scripts/dev/demo_render.py "$SLOTS" --plain > "$BEFORE"
 
 pause
 
@@ -372,7 +372,7 @@ echo "  not run again. The spec from act 3 is reused exactly as it is."
 echo
 
 RESTORE_NEEDED=1
-python3 demo_values.py --set demo
+python3 scripts/dev/demo_values.py --set demo
 
 echo
 python3 engine/build_page.py "$SPEC" \
@@ -383,7 +383,7 @@ python3 engine/build_page.py "$SPEC" \
 echo
 echo "  The chart moves too, which the words alone cannot show:"
 echo "  --------------------------------------------------------------------------"
-python3 demo_values.py --chart-diff
+python3 scripts/dev/demo_values.py --chart-diff
 echo
 echo "  Headline and chart move together. They have to: the headline reads c215"
 echo "  and the chart reads c213. If only one of them had been changed, the page"
@@ -391,7 +391,7 @@ echo "  would contradict itself in front of the client."
 echo
 echo "  Before and after, in the words. Lines that changed are marked:"
 echo "  --------------------------------------------------------------------------"
-python3 demo_render.py "$SLOTS" --compare "$BEFORE"
+python3 scripts/dev/demo_render.py "$SLOTS" --compare "$BEFORE"
 
 pause
 

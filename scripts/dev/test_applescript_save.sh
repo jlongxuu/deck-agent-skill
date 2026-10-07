@@ -1,7 +1,7 @@
 #!/bin/bash
 # Can the save after think-cell be automated?
 #
-#     ./test_applescript_save.sh build/out.ppttc build/auto_filled.pptx
+#     ./scripts/dev/test_applescript_save.sh build/out.ppttc build/auto_filled.pptx
 #
 # The open is already scriptable: `open file.ppttc` is what a double-click
 # does. What has never been tested is the step after it. think-cell hands

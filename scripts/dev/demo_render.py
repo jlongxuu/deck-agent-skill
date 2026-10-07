@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Print the text payload build_page wrote, for the demo scripts.
 
-    python3 demo_render.py build/out.slots.json
-    python3 demo_render.py build/out.slots.json --plain
-    python3 demo_render.py build/out.slots.json --compare before.txt
+    python3 scripts/dev/demo_render.py build/out.slots.json
+    python3 scripts/dev/demo_render.py build/out.slots.json --plain
+    python3 scripts/dev/demo_render.py build/out.slots.json --compare before.txt
 
 Reads what build_page produced rather than resolving the spec again, so what
 appears on screen is the payload postprocess will place into the shapes, not a

@@ -407,7 +407,7 @@ def _fill_locked(ppttc, target, timeout, settle, say):
                 break
         else:
             # BT4: a modal in front of PowerPoint (Grant File Access, most
-            # often - SETUP.md 5.1b) produces exactly this timeout while the
+            # often - docs/INSTALL.md A1) produces exactly this timeout while the
             # real problem is an unanswered dialog. Look before blaming time.
             modal = _front_modal_name()
             if modal:
@@ -417,7 +417,7 @@ def _fill_locked(ppttc, target, timeout, settle, say):
                     "authorisation, not slow" % modal,
                     "Answer the dialog in PowerPoint (for Grant File Access,\n"
                     "click Select and grant the template path), then rerun.\n"
-                    "See SETUP.md section 5.1b for the quarantine cause.",
+                    "See docs/INSTALL.md appendix A2 for the quarantine cause.",
                 )
             raise FillError(
                 FillError.TIMEOUT,
@@ -426,7 +426,7 @@ def _fill_locked(ppttc, target, timeout, settle, say):
                 "It can also mean think-cell wrote into a document that was\n"
                 "already open, which is finding F9. Check the template.\n"
                 "Also check PowerPoint for a Grant File Access dialog that\n"
-                "opened behind another window (SETUP.md 5.1b).",
+                "opened behind another window (docs/INSTALL.md A1).",
             )
 
         # The window exists before the chart is drawn. Give the layout a moment.

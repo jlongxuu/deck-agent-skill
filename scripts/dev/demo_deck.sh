@@ -2,9 +2,9 @@
 #
 # The workflow demo entry (CH3): three questions in, a multi-page deck out.
 #
-#   ./demo_deck.sh
+#   ./scripts/dev/demo_deck.sh
 #
-# Five acts, following demo_full.sh's shape: each act stops for Enter so a
+# Five acts, following scripts/dev/demo_full.sh's shape: each act stops for Enter so a
 # person can talk over it. The three questions are the whole interface a
 # consultant sees (CH4 design s8); page count is DERIVED from the skeleton
 # plus the available claims and printed for confirmation, never asked.
@@ -18,7 +18,7 @@
 # page or a deck is built.
 
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."   # the repository root: every path below is relative to it
 
 die() { echo; echo "STOPPED: $*" >&2; exit 1; }
 

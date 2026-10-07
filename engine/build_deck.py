@@ -929,7 +929,7 @@ def build_all(deck, only_page=None):
                 print("\nCIRCUIT BREAKER (R3): two consecutive pages failed "
                       "with %r. Fill failures are environmental - check for "
                       "an AXModal dialog first, clean PowerPoint up (close "
-                      "by name, never kill), see SETUP 5.1b/5.1c, then "
+                      "by name, never kill), see docs/INSTALL.md A2 and A3, then "
                       "resume:\n  python3 engine/build_deck.py --deck %s "
                       "--resume" % (code, deck.root))
                 return

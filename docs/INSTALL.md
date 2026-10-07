@@ -321,3 +321,180 @@ are written by the tools themselves, not by PowerPoint's sandbox.
 | A build hangs for minutes | PowerPoint has a dialog open (section 8) |
 | "another fill has held the PowerPoint lock" | Another build is running, in this conversation or another one. Wait, or check for a PowerPoint window waiting on a dialog. Only one build may drive PowerPoint at a time |
 | Titles come out three lines | The WARNING about the title face: check section 1.3 |
+
+---
+
+## Appendix: when something goes wrong, the longer list
+
+Section 9 above covers the install. This covers running the pipeline
+afterwards, and is the material that used to live in a separate SETUP.md
+(removed 2026-10-07; this file replaced it).
+
+### A1. Grant File Access, once per directory
+
+PowerPoint is a sandboxed application. **The first time it saves into a given
+directory, macOS raises a Grant File Access dialog**, and it will not write
+until somebody answers it. A dialog appears naming the folder, with a
+**Select** button; click Select to allow it. The grant is remembered, so this
+is a once-per-directory cost and not a once-per-run one.
+
+**The grant is per directory PATH, so PowerPoint is kept to one flat
+directory.** Established 2026-08-31, after assembly experiments raised a fresh
+dialog for every new subdirectory they created. The standing rule: every file
+PowerPoint has to open or save - template copies, fill targets, merge targets
+- lives flat in `build/pp_io/`, one grant for the life of the machine, with
+the deck and page in the FILENAME and never in a subdirectory. Finished
+artefacts are moved into their own folders by Python afterwards, which does
+not touch the sandbox. This applies to experiments too.
+
+Two things make it confusing when it happens. **The dialog can open behind
+another window**, so a build that looks hung is often a build waiting for a
+click nobody has seen. And **a denied save does not report an error**: the
+AppleScript call returns success and no file arrives. That is why the build
+checks for the file afterwards and reports `no-file` rather than trusting the
+return value.
+
+### A2. A fill timeout that is really a quarantine denial
+
+**Symptom: `--fill` reports "cannot fill the chart (timeout): no new
+presentation after 120s"**, looking exactly like think-cell being slow.
+Observed 2026-08-28 on the first fill against a newly split template.
+
+Files written by sandboxed tooling can carry the `com.apple.quarantine`
+extended attribute, and the template copy used to carry it along. PowerPoint's
+sandbox answers the first .ppttc naming a quarantined path with a Grant File
+Access dialog, and after the dialog is dismissed or missed it **denies
+silently on every retry**. The two failures look identical in the log.
+
+Checks, in order:
+
+1. Look at PowerPoint: a **Grant File Access** dialog in front means it is
+   waiting for authorisation, not being slow. (The fill checks this too and
+   says so in the timeout message.)
+2. `xattr build/_template/<layout>.pptx` - `com.apple.quarantine` in the list
+   is the cause. build_page strips it at copy time; a stale copy from before
+   can still carry it.
+3. The manual path always works: `open build/<page>.ppttc` by hand and save
+   the presentation think-cell creates. Use it to rescue a page while
+   diagnosing.
+
+### A3. A fill that "succeeds" with the template's placeholder data
+
+**Symptom: the fill completes, the structure checks pass, and the chart still
+shows the template's placeholder numbers.** Cause: the think-cell chart FRAME
+was moved by tooling (a raw XML edit, or AppleScript position properties).
+think-cell then silently stops applying .ppttc data to that chart and no error
+appears anywhere. Move think-cell chart frames only by hand in PowerPoint, or
+let think-cell move them; headers and plain text boxes are safe for tooling.
+`qa_pptx.py --ppttc <the .ppttc>` exists precisely for this failure.
+
+### A4. Automation permission, once per machine
+
+Separately from the sandbox, the terminal needs permission to control
+PowerPoint. If a call fails mentioning permission rather than a missing
+application, open **System Settings > Privacy and Security > Automation**,
+allow your terminal to control Microsoft PowerPoint, and run it again.
+
+### A5. Everything else
+
+| What you see | What it means |
+|---|---|
+| `ModuleNotFoundError: No module named 'yaml'` | the Python packages are not installed (section 3) |
+| `no API key` | there is no `.env`, or the line in it is misspelled. Copy `.env.example` to `.env` and paste the key |
+| `The .ppttc file is bad. The template failed to load.` | the layout file is missing. Run `python3 engine/split_layouts.py` (section 4) |
+| `no output written. Fix the blocks above` | a gate refused the page. The reasons print above the line |
+| `role 'filler' failed after 3 attempts` | the model could not produce a draft that passes. The last problems print; usually a claim id does not fit the layout |
+| A split layout file changed unexpectedly | something edited it directly. It is generated: re-run `engine/split_layouts.py` and make the change in the master |
+| Red spelling underlines under correct English | the language stamp was skipped or `--lang` was set to something else |
+| `tc_tagged changed` from `qa_pptx.py` | a think-cell shape went missing between the fill and post-processing. Do not work around it; find what removed it |
+| `cannot fill the chart (no-file)` | the sandbox refused the save without saying so. A1 |
+| `--fill` appears to hang | a Grant File Access dialog is waiting behind another window. A1 |
+| `cannot fill the chart (no-permission)` | the terminal may not control PowerPoint yet. A4 |
+| `cannot fill the chart (no-app)` | PowerPoint did not answer on its bundle id. Check it launches by hand; addressing it by NAME is what fails on a machine with a renamed copy |
+| `cannot fill the chart (timeout)` | no new presentation appeared. think-cell may need longer, so raise `--timeout`; it can also mean think-cell wrote into a document that was already open |
+| `cannot fill the chart (save-refused)` | PowerPoint rejected the save call itself. The message carries its error number |
+| `cannot fill the chart (busy)` | another build is driving PowerPoint. Only one at a time; wait, or look for a dialog it is stuck on |
+| `scripts/dev/demo.sh` stops with `build/spec.yaml not found` | run `scripts/dev/demo_full.sh`, or `engine/write_spec.py`, first |
+
+---
+
+## Appendix: how the PowerPoint step works
+
+For when you need to change it, or work out why it did something.
+
+### B1. Address PowerPoint by bundle id, not by name
+
+This is the whole trick, and getting it wrong looks like a locked-down
+application rather than a typo. Telling PowerPoint by name returns
+`Can't get application "Microsoft PowerPoint"`, which reads as though
+scripting is disabled. It is not: a machine can carry the application as
+`/Applications/Microsoft PowerPoint 2.app`, a second copy left by an
+installer, so the name matches nothing. Address it by bundle id and the name
+stops mattering:
+
+```applescript
+tell application id "com.microsoft.Powerpoint"
+    save active presentation in POSIX file "/full/path/to/filled.pptx"
+end tell
+```
+
+Note the lower-case `p` in `Powerpoint`. That is what the bundle declares.
+Everything in `engine/fill_chart.py` goes through the bundle id, and nothing
+in the repository addresses PowerPoint by name.
+
+### B2. What the dictionary answers, on PowerPoint 16.107.4
+
+```
+count of presentations                          -> 1
+name of active presentation                     -> the file name
+full name of active presentation                -> the full path
+save active presentation in POSIX file <path>   -> writes the file
+```
+
+`documents` is not in this build's vocabulary: `count of documents` answers 0
+and `name of document 1` errors. `presentations` is the term that works. Use
+an absolute path; a relative one is resolved against PowerPoint's own working
+directory, not yours.
+
+`./scripts/dev/probe_applescript.sh` re-runs these against your machine and
+prints what answers, which is the fastest way to check that a new PowerPoint
+version has not moved anything.
+
+### B3. What fill_chart.py does, in order
+
+```
+1. take the one-fill-at-a-time lock (build/pp_io/.fill.lock)
+2. count the presentations already open
+3. open the .ppttc, which is what a double-click does
+4. poll until the count rises
+5. wait --settle seconds for think-cell to finish drawing
+6. save the new presentation to the target path
+7. close it without leaving a window behind
+```
+
+Step 5 exists because `open` returns as soon as the document is created, which
+is before think-cell has drawn into it. Step 7 exists because a deck build
+would otherwise leave one window open per page. Step 1 exists because
+PowerPoint is a single application: two fills at once save each other's
+documents.
+
+The target file is deleted before the save. Without that, a silently refused
+save leaves the previous run's file in place and every check downstream passes
+on a stale deck.
+
+### B4. The failure codes
+
+Each one leads somewhere different, which is why they are separate:
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `no-app` | PowerPoint did not answer on its bundle id | check it launches by hand |
+| `no-permission` | the terminal may not control PowerPoint | A4 |
+| `timeout` | no new presentation appeared | raise `--timeout`, or check whether think-cell wrote into an already-open document |
+| `save-refused` | PowerPoint rejected the save call | read the error number in the message |
+| `no-file` | the call succeeded and nothing landed | A1, the sandbox |
+| `busy` | another fill holds the lock | wait for it, or look for a dialog it is stuck on |
+
+`no-file` is separate from `save-refused` on purpose. A sandbox denial neither
+errors nor writes, so a caller that only checked the return value would report
+success over an empty directory.

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The three registry values demo_full.sh act 5 changes, and puts back.
+"""The three registry values scripts/dev/demo_full.sh act 5 changes, and puts back.
 
-    python3 demo_values.py --show
-    python3 demo_values.py --set demo
-    python3 demo_values.py --set true
-    python3 demo_values.py --verify true
-    python3 demo_values.py --chart-diff
+    python3 scripts/dev/demo_values.py --show
+    python3 scripts/dev/demo_values.py --set demo
+    python3 scripts/dev/demo_values.py --set true
+    python3 scripts/dev/demo_values.py --verify true
+    python3 scripts/dev/demo_values.py --chart-diff
 
 Act 5 changes a number and shows every reference following it. Changing only
 c215, the Germany share, made the headline read 28 percent while the chart
@@ -29,7 +29,7 @@ Germany row over the column total. The registry holds them as two independent
 claims and nothing checks the relationship, which is why this had to be found
 by eye. Recorded as N7 in docs/ROADMAP_v2_revision_01.md.
 
-Not part of the pipeline. It exists so act 5, its exit trap and demo_reset.sh
+Not part of the pipeline. It exists so act 5, its exit trap and scripts/dev/demo_reset.sh
 all read one definition of these values instead of three copies that can drift.
 """
 

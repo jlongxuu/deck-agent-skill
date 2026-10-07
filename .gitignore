@@ -8,9 +8,10 @@ backups/
 __pycache__/
 *.pyc
 
-# macOS and Office leftovers
+# macOS, Office and editor leftovers
 .DS_Store
 ~$*
+.claude/
 
 # Hand-taken backups of the master. They are the rollback asset for a master
 # session and they live on the owner's machine, not in the repository: twelve
