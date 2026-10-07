@@ -12,10 +12,10 @@ REPO = Path(__file__).resolve().parents[1]
 # keeps it out), so this suite has nothing to run against. Say so plainly and
 # pass: a consultant following docs/INSTALL.md must be able to tell "not
 # installed" from "nothing built yet" (owner order 2026-10-07).
-_NEEDS = REPO / "build" / "standalone"
+_NEEDS = REPO / "build" / "decks"
 if not _NEEDS.exists():
     print("%s: SKIPPED, needs %s which a fresh clone does not carry "
-          "(build one page first, then rerun)" % ('selftest_mcp', _NEEDS))
+          "(build a deck first, then rerun)" % ('selftest_mcp', _NEEDS))
     raise SystemExit(0)
 fails = []
 # nothing this suite does may leave a file on the consultant's Desktop

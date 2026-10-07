@@ -1,0 +1,14 @@
+dwdg-deck - how to install it
+
+1. Double-click the zip file you received.
+2. Drag the dwdg-deck folder into your Home folder
+   (in Finder: Go menu, then Home).
+3. Open the dwdg-deck folder. Right-click "Install dwdg-deck" and choose Open.
+   If your Mac says it cannot check the app, click Open again.
+   (Right-click is only needed the first time.)
+4. Follow what the window says. It takes about 10 minutes.
+5. When it says installed, open Claude and type the sentence it shows you.
+
+Something went wrong? Send the file install.log in the dwdg-deck folder to Jacob.
+
+For a new version, do the same five steps; your decks are kept.

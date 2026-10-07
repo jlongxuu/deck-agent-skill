@@ -1,5 +1,10 @@
 # Installing dwdg-deck on your own Mac
 
+**Not technical? Read START HERE.txt instead.** It has five steps and one
+double-click, and the installer does everything below for you. This file is
+the long version, for someone who wants to run the steps by hand or to work
+out why the installer stopped.
+
 For a consultant who wants the deck tools in their own Claude Desktop. Every
 step below is a command you can paste. Run them in Terminal, in order.
 
