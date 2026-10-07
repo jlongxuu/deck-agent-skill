@@ -1131,5 +1131,54 @@ for _sh in _P(str(_out)).slides[0].shapes:
 check("the page is WRITTEN with the scaled spacing: 12pt after a body paragraph becomes 11.1 at 13pt",
       1114 in _spc, _spc)
 
+# ---- the deck plan and the three shapes with no buildable layout
+# (owner order 2026-10-07) ----
+from engine.deck_plan import (SHAPES, candidates_for, check_plan, plan_hash,
+                              shape_problem)
+from engine.storyline import load_deck_type as _ldt92
+_m92 = yaml.safe_load((REPO / "brand/dwdg/mapping.yaml").read_text(encoding="utf-8"))
+_dt92 = _ldt92("rfp_response", str(REPO / "config/deck_types.yaml"))
+check("every one of the nine argument shapes is known to the planner", len(SHAPES) == 9)
+for _s92 in ("ranking", "causal_chain", "sequence"):
+    _p92 = shape_problem(_s92, _dt92, _m92)
+    check("%s has no buildable layout and the refusal says so in words" % _s92,
+          bool(_p92) and "NO layout this tool can build" in _p92 and "nearest shapes" in _p92, _p92)
+check("main_with_sidebar no longer answers for sequence",
+      "sequence" not in (_m92["layouts"]["main_with_sidebar"].get("shapes") or []))
+check("trend still has four buildable candidates", len(candidates_for("trend", _dt92, _m92)[0]) == 4)
+# a page_intent asking for one of the three is refused by NAME, not as "none"
+_seq92 = {"page": "s", "conclusion": "Government has to act before the window closes",
+          "argument_shape": "sequence", "scope": "test perimeter",
+          "sources": {"s": {"label": "Src", "kind": "document", "what": "a file"}},
+          "units": [{"id": "a", "kind": "text", "head": "First", "words": ["One."], "source": "s"},
+                    {"id": "b", "kind": "text", "head": "Second", "words": ["Two."], "source": "s"}]}
+try:
+    generate(_seq92, tmp / "seq92")
+    check("a sequence page_intent is refused", False)
+except IntentError as _e92:
+    check("a sequence page_intent is refused by name, with alternatives and a hand-off to the consultant",
+          "NO layout this tool can build" in str(_e92) and "nearest shapes" in str(_e92)
+          and "consultant" in str(_e92), str(_e92)[:160])
+# the plan's own checks
+_rows92 = [{"no": 1, "section": "opportunities", "thesis": "Cells are the entry point",
+            "why_here": "opens the set", "argument_shape": "parallel", "series": "opportunities",
+            "evidence": ["capacity"], "sources": [], "gaps": ["capacity by plant"]},
+           {"no": 2, "section": "opportunities", "thesis": "Cathode follows the cells",
+            "why_here": "second of the set", "argument_shape": "parallel", "series": "opportunities",
+            "evidence": ["volumes"], "sources": [], "gaps": ["tonnage"]}]
+_v92 = check_plan([dict(r) for r in _rows92], _dt92, _m92, source_keys=[])
+check("a series of same-shape pages raises NO layout-repeat warning (the repeat is the point)",
+      not any("would all take" in w for w in _v92["warnings"]), _v92["warnings"])
+_rows93 = [dict(_rows92[0], series=None, no=1), dict(_rows92[1], series=None, no=2)]
+_v93 = check_plan(_rows93, _dt92, _m92, source_keys=[])
+check("the same two pages WITHOUT a series name do raise the repeat warning",
+      any("would all take" in w for w in _v93["warnings"]), _v93["warnings"])
+_v94 = check_plan([dict(_rows92[0], argument_shape="sequence", series=None, no=1),
+                   dict(_rows92[1], series=None, no=2)], _dt92, _m92, source_keys=[])
+check("a planned page whose shape has no layout is a PROBLEM, not a warning",
+      any("NO layout this tool can build" in x for x in _v94["problems"]), _v94["problems"])
+check("the plan hash changes when a thesis changes",
+      plan_hash(_rows92) != plan_hash([dict(_rows92[0], thesis="Something else"), _rows92[1]]))
+
 print("selftest_page_intent: %s" % ("PASS" if not fails else "FAIL (%d)" % len(fails)))
 sys.exit(1 if fails else 0)

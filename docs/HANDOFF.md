@@ -97,10 +97,13 @@ The modules in one line each:
 
 ## s2 How a consultant uses it
 
-**The 17 public tools** (PUBLIC_TOOLS in mcp/server.py, read directly):
+**The 19 public tools** (PUBLIC_TOOLS in mcp/server.py, read directly). It was
+17 until 2026-10-07, when the deck plan added two.
 
 | Tool | One line |
 |---|---|
+| `propose_deck_plan` | **Two pages or more start here**: one row per page with its thesis, why it sits there, its argument shape, the layouts the engine can build it on, its series and its evidence. Returns the engine's checks and the judgements the agent must make. Saves the plan unconfirmed |
+| `confirm_deck_plan` | Locks the plan after the consultant agreed, carrying their own words. Nothing confirms itself |
 | `start_deck` | Start a new live deck at ~/Desktop/<name>.pptx |
 | `open_deck` | Make an existing deck the active one |
 | `render_page` | Make a page: give it a page_intent, get a preview back; `append: true` puts it at the end of the live deck, `replace: N` swaps page N |
@@ -141,6 +144,47 @@ not copy anything** (the clipboard path still uses the system clipboard).
 move_page and delete_page refuse outright while PowerPoint is open, and say to
 close it first.
 
+**Two pages or more are planned before any is built (owner order 2026-10-07).**
+One page goes straight to `render_page`, exactly as before. For a set - "the
+five pages of part 4", "one page per opportunity" - the agent writes a plan,
+calls `propose_deck_plan`, shows what comes back to the consultant and STOPS.
+
+What the plan carries per page: the page number and section, the thesis (one
+sentence, a judgement, obeying the title rules; a title the consultant or a
+storyline already settled is copied word for word), why_here, the
+argument_shape, the **layouts the engine can build it on** (computed by
+reusing the selection functions, never guessed by the agent), the series name
+when the consultant said these pages are a set, the evidence it needs, the
+source keys the deck store already holds, and the gaps.
+
+What the engine checks: a page whose argument shape has no buildable layout
+(a problem, with the nearest shapes that do have one); a run of adjacent
+pages that would take the same layout **unless they share a series name** -
+pages the consultant called a set are supposed to look alike, and warning
+about that was the old storyline's mistake; a series whose pages share no
+buildable layout; source keys the deck store does not hold; a page naming
+neither a source nor a gap; one source cited on three pages or more.
+
+What the engine refuses to judge, and hands to the agent instead:
+contradiction between theses, order, whether the evidence carries the thesis,
+and the "so what" test on each thesis. The tool prints those four as
+instructions; the agent writes them under the table. No API key and no
+network request were added: the old storyline path called an external model
+for the theses, the critic, the gaps and the unused list, and none of that
+came across.
+
+The plan is saved at `build/pp_io/<deck>/deck_plan.yaml`, beside
+deck_settings.yaml, so another machine opening the same deck reads it. It
+carries a hash over the pages: `confirm_deck_plan` stamps it with the
+consultant's words, and editing any page afterwards changes the hash so the
+confirmation no longer matches.
+
+While a plan exists and is NOT confirmed, `render_page` refuses every page in
+it and says to show the plan to the consultant first. Once confirmed, a page
+must match its planned series, and a layout it names must be one of that
+page's candidates. Changing a thesis, a shape, or adding or dropping a page
+means proposing the plan again and a fresh confirmation.
+
 **Two things to run after editing a chart's data.** Once a consultant has
 edited the datasheet in think-cell:
 
@@ -151,8 +195,20 @@ edited the datasheet in think-cell:
    data-point colours we wrote (the lighter tint on forecast years). Measured:
    12 coloured points before the edit, 0 read back after it.
 
-Read the original: TOOLS / PUBLIC_TOOLS in mcp/server.py; the section "The
-chart's numbers are static text" in docs/SLIDE_WRITING_RULES.md.
+**Three argument shapes have no buildable layout: ranking, causal_chain,
+sequence.** `ranking` is declared by no layout at all; `causal_chain` only by
+process_chain, which the generator cannot build; `sequence` was answered by
+main_with_sidebar until 2026-10-07, when that was taken off - a deliverable
+outline with a sidebar does not draw a sequence, and being the only candidate
+meant such a page landed there silently. A page_intent asking for one of the
+three is now refused BY NAME: the refusal says the shape has no buildable
+layout, names the nearest shapes that do with one of their layouts each, and
+tells the agent to put the choice to the consultant rather than substitute
+one. `propose_deck_plan` reports the same thing as a problem on that row.
+
+Read the original: TOOLS / PUBLIC_TOOLS in mcp/server.py; engine/deck_plan.py;
+the plan gate `_plan_gate` in mcp/server.py; the section "The chart's numbers
+are static text" in docs/SLIDE_WRITING_RULES.md.
 
 ---
 
@@ -629,6 +685,7 @@ brand/dwdg/
 engine/                          the pipeline (the table in s1)
 mcp/server.py                    the MCP layer, 17 public tools
 qa/selftest_*.py                 14 self-tests; all must pass every round
+engine/deck_plan.py              the deck plan: storage, checks, shape verdicts
 qa/fixtures/claims_demo/         the de-identified claim registry the tests read
 qa/fixtures/research_demo.md     the de-identified research file the tests read
 config/style_rules.md            the 14 house-style rules (feeds the prompts and the gates)
@@ -655,6 +712,7 @@ build/                           generated; not in the repository
     live_deck.json               live-deck state: the page table, fingerprints, which page the tools built
     <deck name>/
       deck_settings.yaml         that deck's rules (rules / locked pages / banned sources / file rules)
+      deck_plan.yaml             the deck plan: the pages, the hash, whether the consultant confirmed it
       research/sources.yaml      that deck's source store
       backups/                   the copy taken before the deck is changed
       previews/                  the PNG kept after a page is built (3 per slide)

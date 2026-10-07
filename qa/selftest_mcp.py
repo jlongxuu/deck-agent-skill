@@ -67,14 +67,15 @@ for line in p.stdout.splitlines():
 check("initialize answers with serverInfo",
       by_id.get(1, {}).get("result", {}).get("serverInfo", {}).get("name") == "dwdg-deck")
 tools = [t["name"] for t in by_id.get(2, {}).get("result", {}).get("tools", [])]
-check("DWDG_MCP_LEGACY=1: the 10 deck tools + the 16 public tools", sorted(tools) == sorted([
+check("DWDG_MCP_LEGACY=1: the 10 deck tools + the 19 public tools", sorted(tools) == sorted([
     "deck_status", "next_steps", "get_draft", "get_storyline_proposal",
     "deck_qa", "finish_list", "build_page", "build_resume",
     "confirm_draft", "assemble", "render_page", "get_writing_rules", "assemble_pages", "start_deck", "open_deck", "edit_page", "refresh_toc",
     "save_source", "list_sources", "update_source",  # the deck source store tools, 2026-09-17
     "deck_map", "get_deck_settings", "update_deck_settings",  # the deck map and settings, 2026-09-17
     "move_page", "delete_page", "copy_sources",  # the review pass: reorder, remove, share sources, 2026-10-05
-    "get_layout_catalogue"]))  # the catalogue off the description, 2026-10-06
+    "get_layout_catalogue",  # the catalogue off the description, 2026-10-06
+    "propose_deck_plan", "confirm_deck_plan"]))  # the deck plan, 2026-10-07
 # default surface (owner ruling 2026-09-10): exactly two tools, the rules
 # doc served verbatim, a hidden deck tool not callable
 _pub = [
@@ -90,10 +91,11 @@ q = subprocess.run([sys.executable, str(REPO / "mcp" / "server.py")],
                    capture_output=True, text=True, timeout=120, env=_env)
 _by = {json.loads(l)["id"]: json.loads(l) for l in q.stdout.splitlines() if l.strip()}
 _names = sorted(t["name"] for t in _by.get(1, {}).get("result", {}).get("tools", []))
-check("default tools/list is exactly the seventeen public tools (the layout catalogue is one of them now)",
-      _names == ["assemble_pages", "copy_sources", "deck_map", "delete_page", "edit_page", "get_deck_settings",
-                 "get_layout_catalogue", "get_writing_rules", "list_sources", "move_page", "open_deck", "refresh_toc",
-                 "render_page", "save_source", "start_deck", "update_deck_settings", "update_source"])
+check("default tools/list is exactly the nineteen public tools (the deck plan pair joined 2026-10-07)",
+      _names == ["assemble_pages", "confirm_deck_plan", "copy_sources", "deck_map", "delete_page", "edit_page",
+                 "get_deck_settings", "get_layout_catalogue", "get_writing_rules", "list_sources", "move_page",
+                 "open_deck", "propose_deck_plan", "refresh_toc", "render_page", "save_source", "start_deck",
+                 "update_deck_settings", "update_source"])
 # live deck (owner ruling 2026-09-13): refusals before PowerPoint is touched; state redirected to a temp file
 _lstate = REPO / "build" / "pp_io" / "_selftest_live_state.json"
 _lstate.unlink(missing_ok=True)

@@ -921,6 +921,16 @@ def choose_layout(intent, deck_type, mapping_doc):
         verdicts.append((c, ok, facts))
     fitting = [v for v in verdicts if v[1]]
     if not fitting:
+        if not usable:
+            # Nothing the generator builds expresses this shape at all, which
+            # is a different problem from "the candidates did not fit" and
+            # used to read as "Candidates [] - none" (owner order 2026-10-07).
+            # Say so, name the nearest shapes that DO have a layout, and send
+            # the question to the consultant.
+            from engine.deck_plan import shape_problem as _shape_problem
+            trouble = _shape_problem(shape, deck_type, mapping_doc)
+            raise IntentError("%s\n\nNothing was built. Put the choice of argument shape to the "
+                              "consultant and build what they settle on." % trouble)
         raise IntentError("no layout for argument_shape %r fits this page_intent. Candidates %s "
                           "(generator builds %s):\n- %s" % (shape, cands, usable,
                           "\n- ".join("%s: %s" % (c, f) for c, _, f in verdicts) or "none"))

@@ -1145,7 +1145,15 @@ layouts:
   main_with_sidebar:
     # argument shapes this layout expresses (config/argument_shapes.yaml) and
     # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
-    shapes: [parallel, sequence]
+    #
+    # `sequence` was taken off 2026-10-07 (owner order). This page is a
+    # proposal's deliverable outline with a sidebar of priorities; it does not
+    # draw a sequence, and being the only buildable candidate for that shape
+    # meant a page_intent asking for a sequence landed here silently. A
+    # sequence now has no buildable layout and says so, which is the honest
+    # answer until process_chain can be built (master-session item M4 plus a
+    # step unit in the engine).
+    shapes: [parallel]
     not_for:
       - "a sidebar that would repeat the main content"
       - "a main body that is evidence rather than plan"

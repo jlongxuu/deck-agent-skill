@@ -57,7 +57,8 @@ LAYOUT_LIMITS = "\n".join(limits_lines())
 PUBLIC_TOOLS = {"render_page", "get_writing_rules", "assemble_pages", "start_deck", "open_deck", "edit_page", "refresh_toc",
                 "save_source", "list_sources", "update_source",
                 "deck_map", "get_deck_settings", "update_deck_settings",
-                "move_page", "delete_page", "copy_sources", "get_layout_catalogue"}
+                "move_page", "delete_page", "copy_sources", "get_layout_catalogue",
+                "propose_deck_plan", "confirm_deck_plan"}
 RULES_DOC = REPO / "docs" / "SLIDE_WRITING_RULES.md"
 
 
@@ -476,6 +477,126 @@ def t_get_storyline_proposal(args):
         if isinstance(x, dict):
             out.append("  %-6s %s" % (x.get("id"), (x.get("why") or "")[:100]))
     return "\n".join(out)
+
+
+def _plan_context():
+    """(deck path, deck type, mapping, source keys) for the active deck."""
+    import yaml as _y
+    from engine.live_deck import require_active_deck
+    from engine.storyline import load_deck_type
+    _st, act = require_active_deck()
+    deck = Path(act["path"])
+    mapping = _y.safe_load((REPO / "brand/dwdg/mapping.yaml").read_text(encoding="utf-8"))
+    dt = load_deck_type("rfp_response", str(REPO / "config/deck_types.yaml"))
+    keys = []
+    try:
+        from engine.source_store import load_store, store_path_for_deck
+        keys = [r.get("key") for r in load_store(store_path_for_deck(deck)) if r.get("key")]
+    except Exception:  # noqa: BLE001 - a deck with no store yet plans fine
+        keys = []
+    return deck, dt, mapping, keys
+
+
+def _plan_table(pages):
+    out = ["%-3s %-14s %-12s %-28s %s" % ("#", "section", "shape", "layouts the engine can build", "series")]
+    for p in pages:
+        out.append("%-3s %-14s %-12s %-28s %s"
+                   % (p.get("no"), (p.get("section") or "")[:14], (p.get("argument_shape") or "")[:12],
+                      ", ".join(p.get("candidates") or [])[:28] or "NONE - see the problems below",
+                      p.get("series") or ""))
+        out.append("     thesis:    %s" % (p.get("thesis") or "(missing)"))
+        out.append("     why_here:  %s" % (p.get("why_here") or "(missing)"))
+        ev = ", ".join(p.get("evidence") or []) or "(none named)"
+        out.append("     evidence:  %s" % ev)
+        out.append("     sources:   %s" % (", ".join(p.get("sources") or []) or "(none)"))
+        if p.get("gaps"):
+            out.append("     gaps:      %s" % "; ".join(p["gaps"]))
+    return out
+
+
+def t_propose_deck_plan(args):
+    """Owner order 2026-10-07: two pages or more are planned before any is
+    built, and the consultant settles the plan."""
+    sys.path.insert(0, str(REPO))
+    from engine.deck_plan import (agent_check_text, check_plan, load_plan, plan_hash,
+                                  save_plan)
+    from engine.live_deck import LiveDeckRefused
+    pages = args.get("pages")
+    if not isinstance(pages, list) or len(pages) < 2:
+        return ("REFUSED: a plan covers two pages or more; give `pages` as a list. "
+                "One page needs no plan - call render_page.")
+    try:
+        deck, dt, mapping, keys = _plan_context()
+    except LiveDeckRefused as exc:
+        return "REFUSED: %s" % exc
+    rows = []
+    for i, p in enumerate(pages, 1):
+        if not isinstance(p, dict):
+            return "REFUSED: every entry of `pages` is an object; entry %d is %r" % (i, type(p).__name__)
+        rows.append({"no": p.get("no") or i, "section": p.get("section"),
+                     "thesis": p.get("thesis"), "why_here": p.get("why_here"),
+                     "argument_shape": p.get("argument_shape"), "series": p.get("series"),
+                     "evidence": list(p.get("evidence") or []),
+                     "sources": list(p.get("sources") or []),
+                     "gaps": list(p.get("gaps") or [])})
+    verdict = check_plan(rows, dt, mapping, keys)
+    doc = {"deck": str(deck), "confirmed": False, "hash": plan_hash(rows), "pages": rows}
+    old = load_plan(deck)
+    if old and old.get("confirmed"):
+        doc["replaces_confirmed_hash"] = old.get("hash")
+    save_plan(deck, doc)
+    out = ["deck plan for %s: %d page(s). NOT CONFIRMED." % (deck.name, len(rows)), ""]
+    out += _plan_table(rows)
+    out.append("")
+    if verdict["problems"]:
+        out.append("PROBLEMS (the plan cannot be confirmed until these are answered):")
+        out += ["  - " + x for x in verdict["problems"]]
+    else:
+        out.append("problems: none")
+    out.append("")
+    if verdict["warnings"]:
+        out.append("warnings (show them to the consultant, they decide):")
+        out += ["  - " + x for x in verdict["warnings"]]
+    else:
+        out.append("warnings: none")
+    out += ["", agent_check_text(), "",
+            "plan hash %s. Show this table, the problems, the warnings and your own four lines to "
+            "the consultant AND STOP. When they say yes, call confirm_deck_plan with their words. "
+            "Until then render_page refuses the pages in this plan." % doc["hash"]]
+    return "\n".join(out)
+
+
+def t_confirm_deck_plan(args):
+    """The consultant's own words, recorded. Nothing confirms itself."""
+    sys.path.insert(0, str(REPO))
+    from engine.deck_plan import load_plan, plan_hash, save_plan
+    from engine.live_deck import LiveDeckRefused
+    said = str(args.get("consultant_said") or "").strip()
+    if len(said) < 4:
+        return ("REFUSED: confirm_deck_plan needs `consultant_said`: what the consultant actually "
+                "wrote when they agreed, copied word for word. Do not call this tool until they "
+                "have said yes in their own words.")
+    try:
+        deck, _dt, _m, _k = _plan_context()
+    except LiveDeckRefused as exc:
+        return "REFUSED: %s" % exc
+    doc = load_plan(deck)
+    if not doc:
+        return "REFUSED: %s has no plan yet; propose_deck_plan first." % deck.name
+    want = args.get("plan_hash")
+    now = plan_hash(doc.get("pages") or [])
+    if want and str(want) != now:
+        return ("REFUSED: the plan changed since you showed it (hash %s, you passed %s). "
+                "Show the current plan to the consultant again." % (now, want))
+    doc["confirmed"] = True
+    doc["confirmed_by_words"] = said
+    doc["hash"] = now
+    save_plan(deck, doc)
+    return ("deck plan for %s CONFIRMED at hash %s.\nconsultant said: %s\n\n"
+            "render_page may now build the pages in this plan. Each page takes its series and its "
+            "thesis from the plan, and its layout must be one of that page's candidates. To change "
+            "anything - a thesis, a shape, a page added or dropped - call propose_deck_plan again "
+            "and have the consultant confirm the new plan." % (deck.name, now, said))
 
 
 def t_deck_qa(args):
@@ -1153,6 +1274,59 @@ def tiers_section(tiers):
     return out
 
 
+def _plan_gate(parsed):
+    """Refusal text when this page_intent belongs to a deck plan that is not
+    confirmed, or departs from a confirmed one. None when it may be built.
+
+    Matching is by the page's own thesis: the conclusion of a page_intent is
+    the thesis the plan carries for it, so the plan row is found without the
+    agent having to pass a row number (owner order 2026-10-07).
+    """
+    try:
+        from engine.deck_plan import load_plan
+        from engine.live_deck import LiveDeckRefused, require_active_deck
+    except Exception:  # noqa: BLE001 - the gate never breaks a build by itself
+        return None
+    try:
+        _st, act = require_active_deck()
+    except LiveDeckRefused:
+        return None          # no active deck, no plan to obey
+    doc = load_plan(Path(act["path"]))
+    if not doc or not (doc.get("pages") or []):
+        return None
+    def _norm(s):
+        return " ".join(str(s or "").lower().split())
+    want = _norm(parsed.get("conclusion"))
+    row = next((p for p in doc["pages"] if _norm(p.get("thesis")) == want), None)
+    if row is None:
+        if not doc.get("confirmed"):
+            return ("REFUSED: %s has a deck plan that the consultant has not confirmed, and this "
+                    "page is not in it.\nShow the plan to the consultant, call confirm_deck_plan "
+                    "with their words, then build.\nTo build a page the plan does not carry, put "
+                    "it in the plan first (propose_deck_plan) - a page outside the plan is a change "
+                    "to the plan.\nnothing was built." % Path(act["path"]).name)
+        return ("REFUSED: this page is not in the confirmed deck plan for %s. Its thesis matches no "
+                "planned page.\nAdding or changing a page means proposing the plan again and having "
+                "the consultant confirm it.\nnothing was built." % Path(act["path"]).name)
+    if not doc.get("confirmed"):
+        return ("REFUSED: the deck plan for %s is not confirmed yet (page %s of the plan).\n"
+                "Show the plan to the consultant, wait for them to agree, then call "
+                "confirm_deck_plan with their own words.\nnothing was built."
+                % (Path(act["path"]).name, row.get("no")))
+    want_series, has_series = row.get("series"), parsed.get("series")
+    if (want_series or None) != (has_series or None):
+        return ("REFUSED: page %s of the confirmed plan carries series %r; this page_intent carries "
+                "%r. Build the page the plan settled, or change the plan.\nnothing was built."
+                % (row.get("no"), want_series, has_series))
+    named = parsed.get("layout")
+    cands = row.get("candidates") or []
+    if named and cands and named not in cands:
+        return ("REFUSED: page %s of the confirmed plan may take %s; this page_intent names %r.\n"
+                "Build one of the planned layouts, or change the plan.\nnothing was built."
+                % (row.get("no"), ", ".join(cands), named))
+    return None
+
+
 def t_render_page(args):
     """Owner ruling 2026-09-10: one page from a page_intent, outside any deck.
     page_intent -> engine.page_intent.generate -> build_page --standalone
@@ -1178,6 +1352,11 @@ def t_render_page(args):
         parsed = load_intent(intent)
     except IntentError as exc:
         return "page_intent refused; nothing was built:\n%s" % exc
+    # the deck plan gate (owner order 2026-10-07): a page that belongs to a
+    # plan is built from the plan, and only after the consultant confirmed it
+    _plan_note = _plan_gate(parsed)
+    if _plan_note:
+        return _plan_note
     if append or replace_no is not None:
         from engine.live_deck import LiveDeckRefused, require_active_deck
         try:
@@ -1520,7 +1699,8 @@ TOOLS = [
     {"name": "render_page",
      "description": (
          "Call get_writing_rules first, and get_deck_settings once per session before the first page; obey every "
-         "rule it returns. Then write the page_intent. "
+         "rule it returns. For TWO PAGES OR MORE call propose_deck_plan first and build nothing "
+         "until the consultant has confirmed the plan. Then write the page_intent. "
          "Produces ONE slide from a page_intent (no storyline, no lock, no claim registry): "
          "generates the spec and a private claim set, runs the standalone build, fills the "
          "think-cell chart and exports a preview PNG. Returns preview path / final.pptx path / "
@@ -1537,6 +1717,9 @@ TOOLS = [
          "integer; percentages only on parts of one total; names beside the first column). Takes several minutes. Pass page_intent as YAML TEXT: the tool runs on the "
          "consultant's machine and cannot see your files.\n"
          "RULES IN BRIEF (each one blocks the page):\n"
+         "- Two pages or more are PLANNED before any is built: propose_deck_plan, show what it returns "
+         "to the consultant, stop. Build only after confirm_deck_plan carries their words. One page "
+         "needs no plan and goes straight here.\n"
          "- House style bans: X-not-Y and rather-than / instead-of, dashes, vague quantifiers, invented "
          "acronyms, jargon. Full rules in get_writing_rules.\n"
          "- Read what the CONTENT is before the shape the brief drew: N objects compared on the same M "
@@ -1733,6 +1916,48 @@ TOOLS = [
      "inputSchema": {"type": "object", "required": ["page", "ops"], "properties": {
          "page": {"type": "integer", "description": "page number in the active deck (1-based)"},
          "ops": {"type": "array", "items": {"type": "object"}, "description": "operations, applied in order"}}}},
+    {"name": "propose_deck_plan",
+     "description": (
+         "TWO PAGES OR MORE START HERE. When the consultant asks for a set of pages ('the five "
+         "pages of part 4', 'one page per opportunity', 'a section on the trade routes'), do NOT "
+         "build anything: write the plan, call this tool, show what it returns to the consultant "
+         "and STOP. One page needs no plan and goes straight to render_page.\n"
+         "Each entry of `pages` is one page: no (1, 2, 3...), section (the deck section it belongs "
+         "to), thesis (ONE sentence, the judgement that page carries - not a figure, not a "
+         "description; it obeys the title rules in get_writing_rules, and where the consultant or a "
+         "storyline has already given a title you copy it word for word), why_here (why the page "
+         "sits at this point in the argument), argument_shape (one of parallel, contrast, "
+         "causal_chain, ranking, matrix, trend, single_message_with_evidence, sequence, bridge), "
+         "series (the name of the SET this page belongs to - ONLY when the consultant said these "
+         "pages are a set; never decide that yourself), evidence (what the page has to show, in "
+         "words), sources (the keys already in the deck store - list_sources shows them), gaps "
+         "(evidence the deck does not have yet).\n"
+         "What comes back: the plan as a table, the LAYOUTS THE ENGINE CAN BUILD for each page "
+         "(computed from the argument shape and the deck type, not guessed), problems that stop the "
+         "plan being confirmed, warnings the consultant should see, and the four judgements you "
+         "have to make yourself and write under the table. A page whose argument shape has no "
+         "buildable layout is named as a problem together with the nearest shapes that do have "
+         "one - that is a question for the consultant, never a substitution you make.\n"
+         "The plan is saved with the deck and is NOT confirmed. render_page refuses every page in "
+         "an unconfirmed plan. Calling this again replaces the plan, confirmed or not."),
+     "inputSchema": {"type": "object", "required": ["pages"], "properties": {
+         "pages": {"type": "array", "description": "one object per page: no, section, thesis, "
+                                                   "why_here, argument_shape, series, evidence, "
+                                                   "sources, gaps",
+                   "items": {"type": "object"}}}}},
+    {"name": "confirm_deck_plan",
+     "description": (
+         "Locks the deck plan after the CONSULTANT has agreed to it. `consultant_said` carries "
+         "their own words, copied from what they wrote. Do NOT call this tool because the plan "
+         "looks fine to you: without the consultant's explicit agreement there is nothing to "
+         "confirm, and a confirmation you invented is worse than no plan. Pass plan_hash (the hash "
+         "printed under the plan) so a plan edited since you showed it cannot be confirmed by "
+         "accident. Once confirmed, render_page builds the pages: each one takes its series and its "
+         "thesis from the plan and its layout from that page's candidates. Changing anything means "
+         "propose_deck_plan again and a fresh confirmation."),
+     "inputSchema": {"type": "object", "required": ["consultant_said"], "properties": {
+         "consultant_said": {"type": "string", "description": "the consultant's own words agreeing to the plan"},
+         "plan_hash": {"type": "string", "description": "the hash printed under the plan you showed them"}}}},
     {"name": "get_layout_catalogue",
      "description": ("The pages that exist: one entry per layout the generator can build, with what the page looks like, "
                      "what the page_intent must carry for it (chart type, how many columns or rows, whether there is a "
@@ -1898,6 +2123,7 @@ HANDLERS = {
     "deck_status": t_deck_status, "next_steps": t_next_steps,
     "get_draft": t_get_draft, "get_storyline_proposal": t_get_storyline_proposal,
     "deck_qa": t_deck_qa, "finish_list": t_finish_list,
+    "propose_deck_plan": t_propose_deck_plan, "confirm_deck_plan": t_confirm_deck_plan,
     "build_page": t_build_page, "build_resume": t_build_resume,
     "confirm_draft": t_confirm_draft, "assemble": t_assemble,
     "render_page": t_render_page, "get_writing_rules": t_get_writing_rules,
