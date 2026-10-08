@@ -467,7 +467,23 @@ def gate_tier_for_audience(
             )
 
 
+# A footnote NOTE still prints "1. 2. 3."; a source never does (Seb,
+# 2026-10-08), so this pattern no longer stands for a citation marker.
 MARKER_RUN = re.compile(r"^\s*\d+\.\s*$")
+
+
+def _cited_sources(registry: ClaimRegistry, claims_used: Sequence[str]):
+    """The distinct Source objects this page cites, in reading order."""
+    out, seen = [], set()
+    for claim_id in claims_used:
+        claim = registry.get(claim_id)
+        if claim is None or not claim.source:
+            continue
+        source = registry.sources.get(claim.source)
+        if source is not None and source.key not in seen:
+            seen.add(source.key)
+            out.append(source)
+    return out
 
 
 def _linkable_sources(registry: ClaimRegistry, claims_used: Sequence[str]) -> int:
@@ -571,12 +587,23 @@ def gate_footnote_present(
         )
         return
 
-    if not any(MARKER_RUN.match(run.get("text", "")) for run in runs):
+    # Sources stopped being numbered on 2026-10-08 (Seb), so the old check
+    # here - "does the assembled line carry a 1. 2. 3." - would now block
+    # every page. What it was really guarding against is a model writing its
+    # own flat sources string in place of the built one, and what gives that
+    # away is that the built line carries one run per source label, with the
+    # hyperlink on the label. So the check is: every cited source's label is
+    # a run of its own.
+    _labels = {s.label for s in _cited_sources(registry, claims_used)}
+    _run_texts = {run.get("text", "") for run in runs}
+    _absent = sorted(l for l in _labels if l not in _run_texts)
+    if _absent:
         report.add(
             "footnote-missing",
             Severity.BLOCK,
-            "the assembled footnote carries no numbered marker. Citations "
-            "would print without the raised numbers that tie them to sources",
+            "the assembled footnote does not carry %d cited source(s) as runs of their own "
+            "(%s). A sources line written as flat text loses the hyperlinks and the per source "
+            "structure" % (len(_absent), ", ".join(_absent)[:160]),
             "footnote",
         )
 
@@ -722,6 +749,15 @@ def collect_claims_used(spec: PageSpec, registry: ClaimRegistry) -> List[str]:
     _ct = getattr(spec, "content_table", None) or {}
     if _ct.get("claim") and _ct["claim"] not in used:
         used.append(_ct["claim"])
+    # a table resting on several sources carries one claim per source
+    # (2026-10-09). They reach the footnote through spec.claims, which this
+    # function only walks for TABLE claims, so until now the second and later
+    # sources of such a table skipped the tier, do-not-cite and verification
+    # gates. Measured on plantest page 6: four research-text sources, one
+    # warning.
+    for cid in _ct.get("source_claims") or []:
+        if cid not in used:
+            used.append(cid)
     for cid in getattr(spec, "claims", None) or []:
         claim = registry.get(cid)
         if claim is not None and getattr(claim, "type", "") == "table"                 and cid not in used:

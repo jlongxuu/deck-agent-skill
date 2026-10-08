@@ -140,6 +140,44 @@ wants boxes or rows. The rule is about the order, not about overruling
 anyone: propose, then follow. Never go straight to boxes without saying what
 the content is.
 
+## A raised number means a note, never a source (Seb, 2026-10-08)
+
+The footnote lists the page's sources, separated by semicolons, in the order
+a reader meets them on the page. **They are not numbered**, and nothing on
+the page carries a raised number pointing at one. That holds everywhere: a
+text unit, a table row label, a table cell, and a figure brought in by a
+`{number}` token. The figure prints and stops.
+
+A raised number on a DWDG page means one thing: **a note**. Notes are
+numbered 1. 2. 3. in the footnote, under the sources line, and the page
+raises the matching number at the spot the note is about.
+
+Write a note only where a reader who skips it would **misread the page**:
+
+- the algorithm or method behind a figure,
+- the perimeter a figure covers, and what it leaves out,
+- a definition the reader cannot be assumed to share,
+- an assumption the page rests on,
+- a gap in the data and what stands in its place.
+
+A note is never a place to put a source. "Figures from the 2026 annual
+report" is a source and belongs in the sources line. If the page reads
+correctly without the note, cut the note.
+
+In the page_intent a note is a top-level entry with the spot it is about:
+
+```yaml
+notes:
+  - text: Capacity is nameplate, and no plant has run a full year.
+    at: {unit: cells}
+  - text: The ban covers black mass only; refined salts stay tradeable.
+    at: {row: Scrap access}
+```
+
+`at` names a unit, a table row label, or a table cell `[row, column]`. The
+page title takes no note. The numbering follows the page, not the order the
+notes were typed in.
+
 ## Nothing goes on the page that its source does not carry
 
 Every sentence on a page is carried by the source it cites. If you already

@@ -931,6 +931,11 @@ class PageSpec(BaseModel):
     # highlight_col {col, label}, shade_row, claim. Geometry is computed
     # from the content at build time. None on every deck-path page.
     content_table: Optional[Dict[str, Any]] = None
+    # The page's notes, in the order a reader meets them (Seb, 2026-10-08).
+    # The footnote prints them "1. 2. 3." after the sources line and the page
+    # raises the matching figure where each one applies. A raised figure on a
+    # DWDG page means a note and never a source.
+    numbered_notes: List[str] = Field(default_factory=list)
     # think-cell chart labels rewritten after the fill (standalone, 2026-09-15):
     # decimals, percentages, series_names, series, columns, values, totals,
     # notes - the plan engine/page_intent decided from the series unit; applied

@@ -457,6 +457,7 @@ def build_footnote(
     registry: ClaimRegistry,
     notes: Optional[str] = None,
     suppress: Sequence[str] = (),
+    numbered_notes: Sequence[str] = (),
 ) -> List[dict]:
     """Assemble the sources line, and the notes line under it.
 
@@ -464,6 +465,12 @@ def build_footnote(
     separated by semicolons, with only the label carrying the hyperlink. A
     source with no URL still appears, just not as a link, which is correct for
     audited accounts and filings that have no web address.
+
+    SOURCES ARE NOT NUMBERED (Seb, 2026-10-08). They used to print "1. 2. 3."
+    and the page raised the matching number beside the figure. A raised number
+    now means ONE thing, a note; it never points at a source. The sources
+    stand in the order a reader meets them on the page, and the reader who
+    wants to know where a figure came from reads the line.
 
     The notes line carries every `note` the page's claims declare. BCM slide 7
     already has that line by hand; before this it was the one part of the
@@ -490,7 +497,6 @@ def build_footnote(
     for index, (_, source) in enumerate(seen):
         if index:
             runs.append({"text": ";  "})
-        runs.append({"text": "%d. " % (index + 1)})
         run = {"text": source.label}
         if source.url:
             run["href"] = source.url
@@ -498,9 +504,10 @@ def build_footnote(
 
     blocks = [{"style": "body", "runs": runs}]
 
-    lines = notes_in_use(claims_used, registry, suppress=suppress)
+    lines = list(numbered_notes) + notes_in_use(claims_used, registry, suppress=suppress)
     if notes:
         lines.append(notes)
+    n_numbered = len(numbered_notes)
     if lines:
         # SENTENCE-level verbatim dedup (owner order 2026-09-07, the p05
         # triple-print: three claims' notes shared a boilerplate sentence
@@ -524,8 +531,13 @@ def build_footnote(
                 seen_sents.add(key)
                 ordered.append(sent if sent.endswith((".", "!", "?"))
                                else sent + ".")
+        # the positioned notes keep their number, which is what the raised
+        # figure on the page points at; a note that names no position (the
+        # unit-level `note` field, a qualification that belongs to the whole
+        # page) follows them unnumbered
+        head = ["%d. %s" % (i + 1, t) for i, t in enumerate(ordered[:n_numbered])]
         blocks.append({"style": "body",
-                       "text": "Notes: " + "  ".join(ordered)})
+                       "text": "Notes: " + "  ".join(head + ordered[n_numbered:])})
     return blocks
 
 
@@ -630,7 +642,8 @@ def shrink_footnote_notes(blocks, box_w_emu, max_lines, typeface=None):
 _LABEL_NOISE = re.compile(r"\b(press release|press|release|updated|article|newsroom|page)\b[ ,]*", re.I)
 
 
-def shorten_source_labels(registry, claims_used, box_w_emu, max_lines, suppress=(), notes=None, typeface=None):
+def shorten_source_labels(registry, claims_used, box_w_emu, max_lines, suppress=(), notes=None,
+                          typeface=None, numbered_notes=()):
     """Standalone rule (owner ruling 2026-09-10): a sources-only footnote
     that still runs past the slide edge is fitted by shortening the SOURCE
     LABELS - never by dropping a source or a link. Level 1: the short form
@@ -657,7 +670,8 @@ def shorten_source_labels(registry, claims_used, box_w_emu, max_lines, suppress=
         for k in keys:
             src = registry.sources[k]
             registry.sources[k] = src.model_copy(update={"label": fn(originals[k])})
-        blocks = build_footnote(claims_used, registry, notes=notes, suppress=suppress)
+        blocks = build_footnote(claims_used, registry, notes=notes, suppress=suppress,
+                                numbered_notes=numbered_notes)
         _, lines, verdict = fit_footnote(blocks, box_w_emu, max_lines * FOOTNOTE_LINE_EMU, typeface=typeface)
         if verdict == "fits":
             changes = [(k, originals[k], registry.sources[k].label) for k in keys
@@ -704,58 +718,30 @@ def blocked_claims(claims_used: Sequence[str], registry: ClaimRegistry) -> Dict[
 
 # ---------------------------------------------------------------------------
 # footnote markers
+#
+# A raised figure on a page points at a NOTE and never at a source (Seb,
+# 2026-10-08). assign_source_numbers and source_number_for lived here and
+# mapped a source key to the number printed beside every figure it carried;
+# both are gone with the numbering itself. What is left is the rule that a
+# marker directly after a digit reads as an exponent, which a NOTE marker
+# still has to obey.
 # ---------------------------------------------------------------------------
-
-
-def assign_source_numbers(
-    claims_used: Sequence[str], registry: ClaimRegistry
-) -> Dict[str, int]:
-    """Map a source key to its footnote number.
-
-    Numbering is per source, not per claim: three figures from ACEA all carry
-    marker 1, because the footnote lists sources. Order follows first use in
-    reading order, so a reader meeting marker 2 has already met marker 1.
-    """
-    numbers: Dict[str, int] = {}
-    for claim_id in claims_used:
-        claim = registry.get(claim_id)
-        if claim is None or not claim.source:
-            continue
-        if claim.source not in registry.sources:
-            continue
-        if claim.source not in numbers:
-            numbers[claim.source] = len(numbers) + 1
-    return numbers
-
-
-def source_number_for(claim_id: str, registry: ClaimRegistry, numbers: Dict[str, int]):
-    claim = registry.get(claim_id)
-    if claim is None or not claim.source:
-        return None
-    return numbers.get(claim.source)
 
 
 def resolve_to_runs(
     text: str,
     registry: ClaimRegistry,
-    numbers: Optional[Dict[str, int]] = None,
 ) -> List[dict]:
-    """Resolve references into a run list, with a superscript marker per citation.
+    """Resolve references into a run list.
 
-    A plain string cannot carry a marker, because baseline is a run-level
-    property. So a slot that cites anything becomes runs: literal text, the
-    resolved value, then a raised marker run.
-
-    Citations of the same source collapse to ONE marker per text block,
-    printed at the first reference (owner ruling 2026-09-07: a repeated
-    marker carries no new information, only visual noise - "170 yards(2)
-    ... 13 countries(2) ... 4 300 staff(2)" marks once, on yards). The
-    earlier rule collapsed only ADJACENT repeats; intervening text
-    re-issued the marker.
+    A reference prints its value and nothing else (Seb, 2026-10-08). Until
+    then every citation also raised the source's footnote number beside the
+    figure; a raised figure now means a NOTE, so nothing here raises one. The
+    reference machinery is untouched: the claim is still resolved, still
+    counted in claims_used, and its source still reaches the footnote.
     """
     runs: List[dict] = []
     cursor = 0
-    seen_markers = set()
 
     def push_text(chunk: str):
         if not chunk:
@@ -778,15 +764,9 @@ def resolve_to_runs(
         except ValueError:
             push_text(match.group(0))
             continue
-        if numbers:
-            marker = source_number_for(claim_id, registry, numbers)
-            if marker is not None and marker not in seen_markers:
-                runs.append({"text": str(marker), "superscript": True})
-                seen_markers.add(marker)
 
     push_text(text[cursor:])
-    runs = [r for r in runs if r["text"]]
-    return defer_digit_adjacent_markers(runs)
+    return [r for r in runs if r["text"]]
 
 
 def defer_digit_adjacent_markers(runs):

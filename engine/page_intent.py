@@ -111,7 +111,11 @@ NOT_CHOOSABLE = {"tc_agenda_object", "gantt_timeline"}  # think-cell managed, no
 FORMAT_SUMMARY = """page_intent format (docs/PAGE_INTENT.md):
 required: conclusion (one sentence; every figure as {number_id}), argument_shape
   (parallel|contrast|causal_chain|ranking|matrix|trend|single_message_with_evidence|sequence|bridge), units (list)
-optional: section (the deck section this page belongs to; the table of contents groups pages by it, a page
+optional: notes (what a reader has to know to read the page right: [{text: the note, at: {unit: <unit id>} |
+  {row: <row label>} | {cell: [row, column]}}]. The footnote numbers them 1. 2. 3. and the page raises the
+  matching number at that spot. A raised number on a page means a note and never a source. Write one only
+  where a reader who skips it would misread the page: method, perimeter, definition, assumption, data gap.
+  Never a source), section (the deck section this page belongs to; the table of contents groups pages by it, a page
   without one stays out of it), scope (REQUIRED on every page but a cover: one line on what the figures cover and over
   what period; it becomes every claim's perimeter), headers {chart, rail, subhead, label}, sources {key: {label, url} | {label, kind: model|document}},
   page, verbatim (sentences kept in an outside author's wording: [{text: the sentence as they wrote it, source:
@@ -153,14 +157,15 @@ unit kinds:
           A cover unit stands alone: no conclusion, no argument_shape, no other unit; the page is cover_title.
   table:  id, words (table caption), row_labels [up to 8], col_labels [up to 8; an entry may be a group
           {group: "Local mastery", cols: ["China", "Europe"]} for a two-layer header], cells [[one fragment, a
-          list of 1-4 fragments (a fragment may cite a {number_id} token: value, unit abbreviation, source marker),
+          list of 1-4 fragments (a fragment may cite a {number_id} token: value and unit abbreviation, with no
+          source marker after it),
           or a RATING strong / partial / none (2 / 1 / 0) per column] per row, empty
           allowed], source (ONE key, or a LIST of keys when the whole table rests on several); optional
-          row_sources [one entry per row: a key, a list of keys, or empty for the table's own - the row label
-          then prints that source's footnote number as a superscript, and the footnote lists every source in
-          the order a reader meets it going down the table], cell_sources [the same shape as cells, for a cell
-          that cites something its row does not; its marker rides at the end of the cell]; optional polarity:
-          negative when a strong rating is a BAD thing (a risk, a gap, an
+          row_sources [one entry per row: a key, a list of keys, or empty for the table's own], cell_sources
+          [the same shape as cells, for a cell that cites something its row does not]. Every key named this
+          way reaches the footnote, in the order a reader meets it going down the table; NOTHING is printed
+          beside the row or the cell, because a raised number on a page means a note (Seb 2026-10-08);
+          optional polarity: negative when a strong rating is a BAD thing (a risk, a gap, an
           exposure): strong prints in the template grey (accent6) and none in the brand green, and the legend reads
           High / Moderate / Low, instead of green on strong and Strong / Partial / None. ONE COLUMN may take its
           own direction with a col_labels entry {label: "Difficulty", polarity: negative} - a table where a high
@@ -233,7 +238,7 @@ house style the renderer blocks on: say what a thing IS - never "X, not Y", "rat
   "instead of"; no vague quantifiers; every figure a {token}; no closing punctuation on the conclusion."""
 
 KNOWN_TOP = {"page", "section", "deck_type", "conclusion", "argument_shape", "scope",
-             "headers", "sources", "units", "layout", "series", "verbatim"}
+             "headers", "sources", "units", "layout", "series", "verbatim", "notes"}
 THEME_ROLES = ("tx1", "tx2", "bg1", "bg2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "dk1", "dk2", "lt1", "lt2")
 KNOWN_UNIT = {"series": {"id", "kind", "words", "unit", "columns", "rows", "source", "colors", "order",
                          "parts_of_one_total", "note", "decimals", "percentages", "series_names", "line_rows", "forecast_from"},
@@ -269,7 +274,8 @@ STR, LIST, DICT, BOOL, INT, STR_OR_LIST, DICT_OR_LIST = (
 
 TOP_TYPES = {"page": STR, "section": STR, "deck_type": STR, "conclusion": STR,
              "argument_shape": STR, "scope": STR, "layout": STR, "series": STR,
-             "headers": DICT, "sources": DICT, "units": LIST, "verbatim": LIST}
+             "headers": DICT, "sources": DICT, "units": LIST, "verbatim": LIST,
+             "notes": LIST}
 
 UNIT_TYPES = {"id": STR, "kind": STR, "head": STR, "unit": STR, "form": STR,
               "aside": STR, "label_color": STR, "order": STR, "axis": STR,
@@ -300,6 +306,42 @@ def source_keys(value):
     if isinstance(value, list):
         return [str(x).strip() for x in value if str(x or "").strip()]
     return [str(value).strip()]
+
+
+def ordered_notes(intent):
+    """The page's notes, in the order a READER meets them, numbered from 1.
+
+    A note is numbered and the page raises that number where the note
+    applies (Seb, 2026-10-08). The order is the page's own, not the order
+    they happen to be typed in: units in the order they stand in the
+    intent, and inside a table unit, row by row and column by column. Two
+    notes on the same spot keep the order they were written in.
+
+    Returns [{text, at, no, key}] where key is the sort key used.
+    """
+    units = intent.get("units") or []
+    pos_of_unit = {u.get("id"): i for i, u in enumerate(units) if isinstance(u, dict)}
+    table = next((u for u in units if isinstance(u, dict) and u.get("kind") == "table"), None)
+    rows_of_table = [str(x) for x in ((table or {}).get("row_labels") or [])]
+    t_pos = pos_of_unit.get((table or {}).get("id"), len(units))
+    out = []
+    for i, n in enumerate(intent.get("notes") or []):
+        at = (n or {}).get("at") or {}
+        if "unit" in at:
+            key = (pos_of_unit.get(at["unit"], len(units)), 0, 0, i)
+        elif "row" in at:
+            ri = rows_of_table.index(str(at["row"])) if str(at["row"]) in rows_of_table else len(rows_of_table)
+            key = (t_pos, ri + 1, 0, i)
+        elif "cell" in at:
+            c = list(at["cell"]) + [0, 0]
+            key = (t_pos, int(c[0]), int(c[1]), i)
+        else:
+            key = (len(units) + 1, 0, 0, i)
+        out.append({"text": str((n or {}).get("text") or ""), "at": at, "key": key})
+    out.sort(key=lambda x: x["key"])
+    for j, n in enumerate(out, 1):
+        n["no"] = j
+    return out
 
 
 def table_row_source_keys(u):
@@ -587,6 +629,56 @@ def load_intent(source):
                 for _k in _q:
                     if _k not in ("text", "source"):
                         problems.append("verbatim[%d]: unknown field %r (a quote takes text and source)" % (_i, _k))
+    # notes (Seb, 2026-10-08): a raised figure on a page points at a note and
+    # never at a source, so a note has to say WHERE it applies
+    _nts = intent.get("notes")
+    if _nts is not None:
+        _uids = {u.get("id") for u in (intent.get("units") or []) if isinstance(u, dict)}
+        _tbl0 = next((u for u in (intent.get("units") or [])
+                      if isinstance(u, dict) and u.get("kind") == "table"), None)
+        _rlabs = {str(x) for x in ((_tbl0 or {}).get("row_labels") or [])}
+        for _i, _n in enumerate(_nts if isinstance(_nts, list) else []):
+            if not isinstance(_n, dict):
+                problems.append("notes[%d] is {text: the note, at: where it applies}" % _i); continue
+            if not str(_n.get("text") or "").strip():
+                problems.append("notes[%d]: text is the note itself" % _i)
+            for _k in _n:
+                if _k not in ("text", "at"):
+                    problems.append("notes[%d]: unknown field %r (a note takes text and at)" % (_i, _k))
+            _at = _n.get("at")
+            if not isinstance(_at, dict) or not _at:
+                problems.append("notes[%d] %r: at says where the note applies: {unit: <unit id>}, "
+                                "{row: <row label>} or {cell: [row, column]}. A note with nowhere to "
+                                "point belongs in the unit's own `note` field."
+                                % (_i, str(_n.get("text") or "")[:50]))
+                continue
+            if len(_at) != 1 or next(iter(_at)) not in ("unit", "row", "cell"):
+                problems.append("notes[%d]: at names exactly one of unit, row, cell (got %s)"
+                                % (_i, ", ".join(sorted(_at)) or "nothing"))
+                continue
+            _kind, _val = next(iter(_at.items()))
+            if _kind == "unit" and _val not in _uids:
+                problems.append("notes[%d]: at.unit %r names no unit on this page (units are %s)"
+                                % (_i, _val, ", ".join(sorted(str(x) for x in _uids)) or "none"))
+            if _kind == "row":
+                if _tbl0 is None:
+                    problems.append("notes[%d]: at.row needs a table unit on the page; this page has none" % _i)
+                elif str(_val) not in _rlabs:
+                    problems.append("notes[%d]: at.row %r is no row label of table %r (rows are %s)"
+                                    % (_i, _val, _tbl0.get("id"), ", ".join(sorted(_rlabs))))
+            if _kind == "cell":
+                if _tbl0 is None:
+                    problems.append("notes[%d]: at.cell needs a table unit on the page; this page has none" % _i)
+                elif not (isinstance(_val, (list, tuple)) and len(_val) == 2
+                          and all(str(x).lstrip("-").isdigit() for x in _val)):
+                    problems.append("notes[%d]: at.cell is [row, column], both 1-based whole numbers" % _i)
+                else:
+                    _r, _c = int(_val[0]), int(_val[1])
+                    _cells = _tbl0.get("cells") or []
+                    if not (1 <= _r <= len(_cells)) or not (1 <= _c <= len(_cells[_r - 1] if _r <= len(_cells) else [])):
+                        problems.append("notes[%d]: at.cell [%d, %d] is outside table %r (%d row(s))"
+                                        % (_i, _r, _c, _tbl0.get("id"), len(_cells)))
+
     units = intent.get("units") or []
     if not isinstance(units, list):
         problems.append("units must be a list"); units = []
@@ -1458,6 +1550,21 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
             return "{{%s}}" % ids[m.group(1)]
         return TOKEN.sub(sub, text or "")
 
+    # notes (Seb, 2026-10-08): numbered in the order a reader meets them, and
+    # the page raises that number where each one applies
+    _notes = ordered_notes(intent)
+    note_of_unit = {n["at"]["unit"]: n["no"] for n in _notes if "unit" in n["at"]}
+    note_of_row = {str(n["at"]["row"]): n["no"] for n in _notes if "row" in n["at"]}
+    note_of_cell = {(int(n["at"]["cell"][0]), int(n["at"]["cell"][1])): n["no"]
+                    for n in _notes if "cell" in n["at"]}
+
+    def mark_last(blocks, uid):
+        """The unit's note number, raised at the end of its last sentence."""
+        no = note_of_unit.get(uid)
+        if no and blocks:
+            blocks[-1]["note_mark"] = no
+        return blocks
+
     def cited_for(u):
         return (ids.get(u["id"]) if u["kind"] == "text" and u.get("source") else None) \
             or ids.get(u.get("reads")) or (ids[next(iter(u["numbers"]))] if u.get("numbers") else None)
@@ -1471,7 +1578,7 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
         cited = cited_for(u)
         if cited and blocks and not any("{{" in b["text"] for b in blocks):
             blocks[0]["claim"] = cited
-        return blocks
+        return mark_last(blocks, u.get("id"))
 
     def row_body_blocks(u):
         """profile row body (owner ruling 2026-09-14): words may be plain
@@ -1497,7 +1604,7 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
         cited = cited_for(u)
         if cited and blocks and not any("{{" in b["text"] for b in blocks):
             blocks[0]["claim"] = cited
-        return blocks
+        return mark_last(blocks, u.get("id"))
 
     mapping_doc = yaml.safe_load((REPO / "brand/dwdg/mapping.yaml").read_text(encoding="utf-8"))
     from engine.storyline import load_deck_type
@@ -1676,7 +1783,11 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
             col_i += 1
         elif role == "row_label":
             if row_i < len(headed):
-                slots[key] = headed[row_i]["head"]
+                # a note on a row unit is raised on the LABEL, where the table
+                # pages raise theirs, so one deck reads one way (2026-10-08)
+                _rno = note_of_unit.get(headed[row_i].get("id"))
+                slots[key] = ([{"style": "body", "text": headed[row_i]["head"], "note_mark": _rno}]
+                              if _rno else headed[row_i]["head"])
                 # owner ruling 2026-09-15: every label box is tx2 unless the unit names a label_color
                 fill_role = str(headed[row_i].get("label_color") or "tx2")
                 shape_fills[e["shape_name"]] = fill_role
@@ -1746,6 +1857,14 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
             rlab = dict(zip(("strong", "partial", "none"), rlab))
         content_table = {
             "id": table["id"], "claim": ids[table["id"]],
+            # the claims the table's OTHER sources hang on (2026-10-09). The
+            # gates walk claims_used, and claims_used is collected from the
+            # slots and this table; a source reaching the footnote through a
+            # claim nothing collects skips every gate that reads a source.
+            **({"source_claims": [c["id"] for c in claims
+                                  if c.get("source") in table_source_keys(table)
+                                  and c["id"] != ids[table["id"]]]}
+               if len(table_source_keys(table)) > 1 else {}),
             "row_header": table.get("row_header") or "",
             "col_labels": leaves,
             **({"col_groups": groups} if any(g["label"] for g in groups) else {}),
@@ -1757,8 +1876,16 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
             # per-row and per-cell sources (owner order 2026-10-09): the KEYS
             # travel, and build_table turns them into footnote numbers, because
             # the numbers are only known once claims_used is assembled
-            **({"row_source_keys": table_row_source_keys(table)} if table_row_source_keys(table) else {}),
-            **({"cell_source_keys": table_cell_source_keys(table)} if table_cell_source_keys(table) else {}),
+            # a note's number, raised on the row label or at the end of the
+            # cell (Seb, 2026-10-08). The row and cell SOURCES are still
+            # declared and still reach the footnote; they no longer print
+            # anything on the page, because a raised figure means a note.
+            **({"row_note_marks": [note_of_row.get(str(x)) for x in table["row_labels"]]}
+               if any(note_of_row.get(str(x)) for x in table["row_labels"]) else {}),
+            **({"cell_note_marks": [[note_of_cell.get((ri + 1, ci + 1))
+                                     for ci in range(len(row))]
+                                    for ri, row in enumerate(table["cells"])]}
+               if note_of_cell else {}),
             "numbered": bool(table.get("numbered")),
             "highlight_col": ({"col": int(table["highlight_col"]["col"]), "label": str(table["highlight_col"]["label"])}
                               if table.get("highlight_col") else None),
@@ -2389,6 +2516,7 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
         **({"clone_shapes": clone_shapes} if clone_shapes else {}),
         **({"shift_shapes": shift_shapes} if shift_shapes else {}),
         **({"verbatim": verbatim} if verbatim else {}),
+        **({"numbered_notes": [n["text"] for n in _notes]} if _notes else {}),
         "genre": "proposal", "audience": "client",
         "claims": [c["id"] for c in claims],
         # a cover has no thesis: the footnote gate then reports instead of

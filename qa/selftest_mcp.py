@@ -636,5 +636,23 @@ check("render_page takes plan_page",
                       if "_vis79" in dir() else
                       {t["name"]: t for t in _srv78.visible_tools()}["render_page"]["inputSchema"]["properties"]))
 
+
+# ---- a raised number means a note, never a source (Seb, 2026-10-08) ----
+check("render_page's rules say the footnote lists sources unnumbered",
+      "A raised number on a page means a NOTE, never a source" in _rp82
+      and "unnumbered, separated by semicolons" in _rp82)
+check("and that a note is for what would make a reader misread the page",
+      "method, perimeter, definition, assumption, data gap" in _rp82
+      and "never to hold a source" in _rp82)
+_fs95 = _srv78.HANDLERS["get_writing_rules"]({})
+check("the writing rules carry the rule in full, with Seb's date on it",
+      "A raised number means a note, never a source (Seb, 2026-10-08)" in _fs95
+      and "cut the note." in _fs95 and "never a place to put a source" in _fs95)
+from engine.page_intent import FORMAT_SUMMARY as _FS95
+check("the page_intent format summary documents the notes field and where it may point",
+      "notes (what a reader has to know" in _FS95 and "{row: <row label>}" in _FS95)
+check("and tells the agent a table's row sources print nothing",
+      "a raised number on a page means a note" in _FS95)
+
 print("selftest_mcp: %s" % ("PASS" if not fails else "FAIL (%d)" % len(fails)))
 sys.exit(1 if fails else 0)

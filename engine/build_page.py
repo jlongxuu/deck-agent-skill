@@ -91,7 +91,7 @@ def promote_staged(staged, final):
     os.replace(str(staged), str(final))
 from engine.render import render_page, to_ppttc  # noqa: E402
 from engine.resolve import (  # noqa: E402
-    assign_source_numbers,
+    defer_digit_adjacent_markers,
     build_footnote,
     notes_in_use,
     qualifications_in_use,
@@ -215,7 +215,7 @@ def _claims_in_reading_order(spec, mapping, registry):
     return ordered
 
 
-def _resolve_spec_text(spec, registry, numbers, title_slot="title"):
+def _resolve_spec_text(spec, registry, title_slot="title"):
     """Substitute references and attach footnote markers, slot by slot.
 
     Every text slot becomes a run list, because a marker needs its own run.
@@ -226,7 +226,7 @@ def _resolve_spec_text(spec, registry, numbers, title_slot="title"):
     statement instead (owner order 2026-09-17). spec.title is resolved
     either way - the gates read it.
     """
-    title_runs = resolve_to_runs(spec.title, registry, numbers)
+    title_runs = resolve_to_runs(spec.title, registry)
     spec.title = "".join(r["text"] for r in title_runs if not r.get("superscript"))
     if title_slot:
         spec.slots[title_slot] = [{"style": "body", "runs": title_runs}]
@@ -235,13 +235,20 @@ def _resolve_spec_text(spec, registry, numbers, title_slot="title"):
         if title_slot and slot == title_slot:
             continue
         if isinstance(value, str):
-            spec.slots[slot] = [{"style": "body", "runs": resolve_to_runs(value, registry, numbers)}]
+            spec.slots[slot] = [{"style": "body", "runs": resolve_to_runs(value, registry)}]
         elif isinstance(value, list):
             blocks = []
             for block in value:
                 block = block if isinstance(block, dict) else block.model_dump(exclude_none=True)
                 if block.get("text"):
-                    block["runs"] = resolve_to_runs(block.pop("text"), registry, numbers)
+                    block["runs"] = resolve_to_runs(block.pop("text"), registry)
+                _nm = block.pop("note_mark", None)
+                if _nm:
+                    # the note's number, raised where the note applies (Seb,
+                    # 2026-10-08). defer_digit_adjacent_markers keeps it off
+                    # the back of a digit, where it would read as an exponent.
+                    block["runs"] = defer_digit_adjacent_markers(
+                        list(block.get("runs") or []) + [{"text": str(_nm), "superscript": True}])
                 blocks.append(block)
             spec.slots[slot] = blocks
     return spec
@@ -503,19 +510,15 @@ def main():
                       for f in (cell if isinstance(cell, list) else [cell]) if isinstance(f, str)
                       for c in _REF_C.findall(f)]
         claims_used = claims_used + [c for c in _cell_refs if c not in claims_used]
-    numbers = assign_source_numbers(claims_used, registry)
-    if table_job:
-        table_job["numbers"] = numbers
     if content_job:
         content_job["registry"] = registry
-        content_job["numbers"] = numbers
 
     # the conclusion goes into the slot that PRINTS it. A layout whose
     # "title" element is a section label (single_text_block) keeps the label
     # there and carries the conclusion in its statement slot instead.
     _t_el = (getattr(mapping, "elements", None) or {}).get("title")
     _t_slot = None if getattr(_t_el, "role", None) == "section_label" else "title"
-    spec = _resolve_spec_text(spec, registry, numbers, title_slot=_t_slot)
+    spec = _resolve_spec_text(spec, registry, title_slot=_t_slot)
 
     # `footnote: auto` wins. It used to stand aside for a footnote already in
     # the slots, which meant a hand written sources line quietly replaced the
@@ -534,7 +537,8 @@ def main():
               "%s - %s (by %s, %s)" % (sup.claim, sup.reason, sup.by, sup.at))
     if spec.footnote == "auto":
         auto = build_footnote(claims_used, registry,
-                              suppress=suppressed_ids)
+                              suppress=suppressed_ids,
+                              numbered_notes=list(getattr(spec, "numbered_notes", None) or []))
         if auto:
             # Footnote-zone capacity (owner three-tier ruling 2026-09-03):
             # Sources and MANDATORY notes are the same kind of thing (the
@@ -617,8 +621,10 @@ def main():
                             from engine.resolve import shorten_source_labels
                             _room = 6858000 - _sh.top
                             _max_lines = max(1, int(_room // FOOTNOTE_LINE_EMU))
-                            _sl = shorten_source_labels(registry, claims_used, _fn_w, _max_lines,
-                                                        suppress=suppressed_ids, typeface=_fn_face)
+                            _sl = shorten_source_labels(
+                                registry, claims_used, _fn_w, _max_lines,
+                                suppress=suppressed_ids, typeface=_fn_face,
+                                numbered_notes=list(getattr(spec, "numbered_notes", None) or []))
                             if _sl is not None:
                                 auto, _lines, _changes = _sl
                                 _need_h = min(_lines * FOOTNOTE_LINE_EMU + 24000, _room)
@@ -1684,7 +1690,7 @@ def _fill_and_finish(args, out, slots_path, chartless=False,
                 prs.slides[0], content_job["region"], content_job.get("style"),
                 content_job["table"], content_job["size"], _scheme,
                 align_left_to=content_job.get("align_left_to"),
-                registry=content_job.get("registry"), numbers=content_job.get("numbers"))
+                registry=content_job.get("registry"))
         except ValueError as exc:
             print()
             print("table refused: %s" % exc)
@@ -1735,8 +1741,7 @@ def _fill_and_finish(args, out, slots_path, chartless=False,
         try:
             cell_payload = build_table_on_slide(
                 prs.slides[0], table_job["region"], table_job.get("style"),
-                table_job["claim"], table_job["columns"], registry,
-                table_job.get("numbers") or {})
+                table_job["claim"], table_job["columns"], registry)
         except ValueError as exc:
             print()
             print("table refused: %s" % exc)

@@ -368,7 +368,7 @@ def _set_cell(cell_obj, text, cfg, bold=None, fill=None, marker=None,
 
 
 def build_table_on_slide(slide, region_shape_name, style, claim, columns,
-                         registry, numbers):
+                         registry):
     """Construct the table; returns {address: rendered_text} for the
     payload/manifest. Refuses (ValueError) on capacity overflow with
     both numbers, per design s3."""
@@ -589,15 +589,12 @@ def build_table_on_slide(slide, region_shape_name, style, claim, columns,
             for ci, col in enumerate(columns, start=1):
                 cell = row.cells.get(col.key)
                 text, cid, mark = render_cell_text(cell, col, registry)
+                # no source marker any more (Seb, 2026-10-08): a raised
+                # figure in a table points at a note
                 marker = None
-                if mark and cid:
-                    target = registry.claims.get(cid)
-                    src = getattr(target, "source", None)
-                    marker = (numbers or {}).get(src)
                 # ISO-list overflow rule (owner 2026-09-03; threshold
                 # PROPOSED at two estimated lines, owner to ratify): a
-                # list wider than the cell reverts to the number plus
-                # ONE source marker
+                # list wider than the cell reverts to the number alone
                 if cell is not None and cell.kind == "reference" \
                         and not mark and text:
                     _lines_est = est_lines(text, col_emu[ci])
@@ -605,8 +602,6 @@ def build_table_on_slide(slide, region_shape_name, style, claim, columns,
                         _t2 = registry.claims[
                             (cell.ref or "").partition("@")[0]]
                         text = render_claim(_t2)
-                        src2 = getattr(_t2, "source", None)
-                        marker = (numbers or {}).get(src2)
                 hm_fill, hm_white = heatmap_fill(cell, col, style, registry)
                 tc_cell = tbl.cell(r, ci)
                 _set_cell(tc_cell, text, style["data"],
@@ -1686,13 +1681,12 @@ def draw_axis(slide, table, plan, st, order, x, y, cx, size, tid):
     return payload
 
 
-def resolve_cell_references(table, registry, numbers):
+def resolve_cell_references(table, registry):
     """A content table whose cell fragments cite claims ({{cNNN}}, owner
     order 2026-09-17): returns (table copy with the fragments as they PRINT,
-    {(row, col, fragment): runs}) where runs is resolve.resolve_to_runs's
-    run list (value text plus a superscript source marker), for the
-    fragments that carry a reference. A table with no reference returns
-    (the same object, {})."""
+    {(row, col, fragment): runs}) for the fragments that carry a reference.
+    A table with no reference returns (the same object, {}). The run list no
+    longer carries a source marker after the value (Seb, 2026-10-08)."""
     from engine.resolve import REFERENCE, resolve_to_runs
     cells = table.get("cells") or []
     if not any(isinstance(f, str) and REFERENCE.search(f) for row in cells for cell in row
@@ -1709,14 +1703,14 @@ def resolve_cell_references(table, registry, numbers):
                 new_frags = []
                 for fi, f in enumerate(frags):
                     if isinstance(f, str) and REFERENCE.search(f):
-                        runs = resolve_to_runs(f, registry, numbers)
+                        runs = resolve_to_runs(f, registry)
                         runs_at[(ri, ci, fi)] = runs
                         new_frags.append("".join(r["text"] for r in runs if not r.get("superscript")))
                     else:
                         new_frags.append(f)
                 new_row.append(new_frags)
             elif isinstance(frags, str) and REFERENCE.search(frags):
-                runs = resolve_to_runs(frags, registry, numbers)
+                runs = resolve_to_runs(frags, registry)
                 runs_at[(ri, ci, 0)] = runs
                 new_row.append("".join(r["text"] for r in runs if not r.get("superscript")))
             else:
@@ -1725,22 +1719,17 @@ def resolve_cell_references(table, registry, numbers):
     return out, runs_at
 
 
-def source_markers(table, numbers):
-    """(row markers, cell markers) for a content table whose rows or cells
-    name their own sources (owner order 2026-10-09).
+def note_markers(table):
+    """(row markers, cell markers) for a content table, read straight off the
+    spec (Seb, 2026-10-08).
 
-    A marker is the footnote number of the source, the same number and the
-    same superscript the cell number tokens have printed since 2026-09-17;
-    several sources on one row print as "1,2". The KEYS travel in the spec
-    and the numbers are resolved here, because the numbering is only settled
-    once the page's claims are in reading order.
+    A raised figure in a table points at a NOTE. Until 2026-10-08 it pointed
+    at a source: the row label carried the source's footnote number and so
+    did a cell that named its own. Those are gone; the sources are still
+    declared on the rows and cells and still reach the footnote, unnumbered.
     """
-    nums = numbers or {}
-    def mark(keys):
-        got = [nums[k] for k in (keys or []) if k in nums]
-        return ",".join(str(x) for x in sorted(dict.fromkeys(got))) or None
-    rows = [mark(k) for k in (table.get("row_source_keys") or [])]
-    cells = [[mark(k) for k in row] for row in (table.get("cell_source_keys") or [])]
+    rows = [str(x) if x else None for x in (table.get("row_note_marks") or [])]
+    cells = [[str(x) if x else None for x in row] for row in (table.get("cell_note_marks") or [])]
     return rows, cells
 
 
@@ -1758,7 +1747,7 @@ def _write_runs(para, runs, cfg):
 
 
 def build_content_table_on_slide(slide, region_shape_name, style, table, size, scheme,
-                                 align_left_to=None, emphasis=None, registry=None, numbers=None):
+                                 align_left_to=None, emphasis=None, registry=None):
     """Build the native table for a page_intent table unit. Returns the
     cell payload {address: text} in the data_table address grammar
     (table:<id>:header:<colkey>, table:<id>:row:<label>,
@@ -1769,8 +1758,8 @@ def build_content_table_on_slide(slide, region_shape_name, style, table, size, s
     from pptx.util import Pt as _Pt
     runs_at = {}
     if registry is not None:
-        table, runs_at = resolve_cell_references(table, registry, numbers)
-    row_marks, cell_marks = source_markers(table, numbers)
+        table, runs_at = resolve_cell_references(table, registry)
+    row_marks, cell_marks = note_markers(table)
     st = content_style(style)
     region = next((sh for sh in slide.shapes if sh.name == region_shape_name), None)
     if region is None:

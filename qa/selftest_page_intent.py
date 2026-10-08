@@ -1217,8 +1217,11 @@ def _table94(**over):
 
 _r94 = generate(_table94(row_sources=["alpha", "bravo", None]), tmp / "tbl94")
 _s94 = yaml.safe_load((tmp / "tbl94" / "spec.yaml").read_text())
-check("the spec carries one key list per row, after the fallback",
-      (_s94.get("content_table") or {}).get("row_source_keys") == [["alpha"], ["bravo"], ["dwdg"]])
+check("a row's source prints NOTHING beside it: a raised number means a note (Seb 2026-10-08)",
+      "row_source_keys" not in (_s94.get("content_table") or {})
+      and "cell_source_keys" not in (_s94.get("content_table") or {}))
+check("but every source the rows name still reaches the gates through the table's claims",
+      sorted((_s94.get("content_table") or {}).get("source_claims") or []) == ["c902", "c903"])
 _c94 = yaml.safe_load((tmp / "tbl94" / "claims" / "page.yaml").read_text())["sections"][0]["claims"]
 check("one claim per source, so the footnote lists every one and numbers them in reading order",
       [c["source"] for c in _c94] == ["alpha", "bravo", "dwdg"])
@@ -1235,9 +1238,10 @@ except IntentError as _e94:
     check("row_sources shorter than the rows is refused, with both counts",
           "2 entry(ies), row_labels has 3" in str(_e94), str(_e94)[:120])
 _cs94 = generate(_table94(cell_sources=[["alpha", "bravo"], [], []]), tmp / "tbl94d")
-check("cell_sources reach the spec as keys per cell",
-      (yaml.safe_load((tmp / "tbl94d" / "spec.yaml").read_text())["content_table"]
-       .get("cell_source_keys") == [[["alpha"], ["bravo"]], [], []]))
+_sc94 = yaml.safe_load((tmp / "tbl94d" / "spec.yaml").read_text())
+check("a cell's own source reaches the footnote and prints nothing in the cell",
+      "cell_source_keys" not in _sc94["content_table"]
+      and sorted(_sc94["content_table"].get("source_claims") or []) == ["c902", "c903"])
 try:
     generate({"page": "p", "conclusion": "One route", "argument_shape": "parallel",
               "scope": "test perimeter",
@@ -1270,6 +1274,71 @@ try:
 except IntentError as _e94c:
     check("a wrong shape stops at the entrance rather than crashing somewhere downstream",
           "conclusion takes text; got a list" in str(_e94c))
+
+
+# ---- a raised number means a note, never a source (Seb, 2026-10-08) ----
+from engine.page_intent import ordered_notes as _on95
+
+def _notepage(notes, **over):
+    u = {"id": "risks", "kind": "table", "words": "Risks that decide it",
+         "row_labels": ["Trade rules", "Scrap access", "Maturity"],
+         "col_labels": ["What could happen", "Links exposed"],
+         "cells": [["Tariff reset", "Cells"], ["Scrap closed", "Recycling"],
+                   ["Still in development", "Phosphate"]],
+         "source": "dwdg"}
+    u.update(over)
+    return {"page": "p", "conclusion": "Three risks decide the plants", "argument_shape": "matrix",
+            "scope": "test perimeter", "layout": "data_table", "notes": notes,
+            "sources": {k: {"label": "Label %s" % k, "kind": "url",
+                            "url": "https://example.org/%s" % k, "tier": "T2"}
+                        for k in ("dwdg", "alpha", "bravo")},
+            "units": [u]}
+
+_n95 = [{"text": "Second note, written first.", "at": {"cell": [2, 1]}},
+        {"text": "First note, written second.", "at": {"row": "Trade rules"}}]
+_ord95 = _on95(_notepage(_n95))
+check("notes are numbered by where they sit on the page, not by the order they were typed",
+      [n["no"] for n in _ord95] == [1, 2]
+      and _ord95[0]["text"].startswith("First note"))
+_rn95 = generate(_notepage(_n95), tmp / "note95")
+_sn95 = yaml.safe_load((tmp / "note95" / "spec.yaml").read_text())
+check("the spec carries the notes in that order, for the footnote to number",
+      _sn95.get("numbered_notes") == ["First note, written second.", "Second note, written first."])
+check("the row the note is about carries its number, and the other rows carry none",
+      _sn95["content_table"].get("row_note_marks") == [1, None, None])
+check("and the cell the other note is about carries its own",
+      _sn95["content_table"].get("cell_note_marks") == [[None, None], [2, None], [None, None]])
+_plain95 = generate(_notepage([]), tmp / "note95b")
+_sp95 = yaml.safe_load((tmp / "note95b" / "spec.yaml").read_text())
+check("a page with no notes carries no note machinery at all",
+      "numbered_notes" not in _sp95 and "row_note_marks" not in _sp95["content_table"])
+for _bad, _want in (
+        ([{"text": "A note."}], "at says where the note applies"),
+        ([{"text": "A note.", "at": {"unit": "nope"}}], "names no unit on this page"),
+        ([{"text": "A note.", "at": {"row": "Nowhere"}}], "is no row label"),
+        ([{"text": "A note.", "at": {"cell": [9, 1]}}], "is outside table"),
+        ([{"text": "A note.", "at": {"unit": "risks", "row": "Trade rules"}}],
+         "at names exactly one of unit, row, cell")):
+    try:
+        generate(_notepage(_bad), tmp / ("note95x%d" % (abs(hash(_want)) % 10000)))
+        check("a note at %r is refused" % _want, False)
+    except IntentError as _e95:
+        check("a note that cannot be placed is refused: %s" % _want, _want in str(_e95), str(_e95)[:140])
+# a note on a text unit rides at the end of its last sentence
+_txt95 = {"page": "p", "conclusion": "Two routes stand open", "argument_shape": "parallel",
+          "scope": "test perimeter",
+          "notes": [{"text": "Capacity is nameplate.", "at": {"unit": "r2"}}],
+          "sources": {"a": {"label": "A 2026", "kind": "document", "what": "a file"}},
+          "units": [{"id": "r1", "kind": "text", "head": "One", "words": ["First route."], "source": "a"},
+                    {"id": "r2", "kind": "text", "head": "Two", "words": ["Second route.", "Third line."],
+                     "source": "a"}]}
+_rt95 = generate(_txt95, tmp / "note95t")
+_st95 = yaml.safe_load((tmp / "note95t" / "spec.yaml").read_text())
+_marked95 = [(k, b) for k, v in _st95["slots"].items() if isinstance(v, list)
+             for b in v if isinstance(b, dict) and b.get("note_mark")]
+check("a note on a text unit is raised on that unit only, at its LAST sentence",
+      len(_marked95) == 1 and _marked95[0][1]["note_mark"] == 1
+      and _marked95[0][1]["text"] == "Third line.")
 
 print("selftest_page_intent: %s" % ("PASS" if not fails else "FAIL (%d)" % len(fails)))
 sys.exit(1 if fails else 0)

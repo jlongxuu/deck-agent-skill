@@ -631,21 +631,40 @@ def main():
                    '<Relationships><Relationship Id="rId1" Type="http://x/tags" '
                    'Target="../tags/tag2.xml"/></Relationships>')
     check("gate 0 passes single-owner tags", _pov(_pp) == [])
-    # block-level marker dedup (owner ruling 2026-09-07): one marker per
-    # source per block, at the first reference - intervening text no
-    # longer re-issues it. Real registry, real resolve.
-    from engine.resolve import resolve_to_runs as _rtr
+    # A raised number means a NOTE and never a source (Seb, 2026-10-08).
+    # These two fixtures used to lock the opposite: one source marker per
+    # block, distinct markers for distinct sources. Real registry, real
+    # resolve.
+    from engine.resolve import build_footnote as _bfn, resolve_to_runs as _rtr
     from engine.research import load_registry as _lreg
     _reg = _lreg(FIXTURE_CLAIMS)
-    _nums = {"charlie_site": 2}
     _rr = _rtr("Charlie owns {{c435}} yards. It operates in {{c436}} countries. "
-               "It employs {{c437}} staff.", _reg, _nums)
-    _sups = [r for r in _rr if r.get("superscript")]
-    check("same-source marker prints once per block", len(_sups) == 1)
-    _nums2 = {"charlie_site": 2, "recyclingtoday_charlie40": 1}
-    _rr2 = _rtr("Volume {{c438}} and Riverport {{c444}} both stand.", _reg, _nums2)
-    _sups2 = sorted(r["text"] for r in _rr2 if r.get("superscript"))
-    check("distinct sources keep distinct markers", len(_sups2) == 2)
+               "It employs {{c437}} staff.", _reg)
+    check("a resolved reference prints its value and raises nothing",
+          not [r for r in _rr if r.get("superscript")]
+          and "yards" in "".join(r["text"] for r in _rr))
+    _rr2 = _rtr("Volume {{c438}} and Riverport {{c444}} both stand.", _reg)
+    check("two different sources in one block still raise nothing",
+          not [r for r in _rr2 if r.get("superscript")])
+    _fn = _bfn(["c438", "c444"], _reg)
+    _fruns = [r for b in _fn for r in (b.get("runs") or [])]
+    check("the sources line carries no 1. 2. 3.",
+          not any(__import__("re").fullmatch(r"\s*\d+\.\s*", r.get("text", "")) for r in _fruns))
+    check("and still carries one hyperlinked label run per source that has a url",
+          any(r.get("href") for r in _fruns))
+    _fn2 = _bfn(["c438"], _reg, numbered_notes=["Perimeter is the French sites only.",
+                                                "Volumes are nameplate."])
+    _ntxt = next((b.get("text", "") for b in _fn2 if (b.get("text") or "").startswith("Notes:")), "")
+    check("notes ARE numbered, in the order the page meets them",
+          _ntxt.startswith("Notes: 1. Perimeter") and "2. Volumes" in _ntxt)
+    # shortening the labels rebuilds the footnote; the notes have to survive
+    # that rebuild, or an overflowing page loses what its raised figures
+    # point at (caught while wiring this, 2026-10-09)
+    from engine.resolve import shorten_source_labels as _ssl
+    _sl = _ssl(_reg, ["c438", "c444"], 3000000, 2, numbered_notes=["Perimeter is the French sites only."])
+    check("shortening the source labels keeps the numbered notes",
+          _sl is not None
+          and any((b.get("text") or "").startswith("Notes: 1. Perimeter") for b in _sl[0]))
     # verification-depth gate (owner ruling 2026-09-07): research-text
     # sources block for CLIENT audience, warn otherwise
     from engine.gates import gate_source_verification as _gsv, Report as _Rp2

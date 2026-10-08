@@ -415,17 +415,28 @@ Read the original: engine/layout_catalogue.py, docs/LAYOUT_LIMITS.md, and the
   gold); the legend reads High / Moderate / Low. A red was tried for one day;
   the owner saw it on a real deck and refused it, and there is no red anywhere
   in the pipeline now.
+- **A raised number means a NOTE and never a source (Seb, 2026-10-08).** The
+  footnote lists the page's sources separated by semicolons, in the order a
+  reader meets them, **unnumbered**, with the hyperlink on the label as
+  before. Nothing on the page raises a number at a source: not a text unit,
+  not a table row label, not a cell, and not a figure brought in by a
+  `{number}` token. A figure prints and stops. NOTES are numbered 1. 2. 3.
+  in the footnote under the sources line, and the page raises the matching
+  number where each one applies. A note is declared at the top of the
+  page_intent with the spot it is about: `notes: [{text, at}]`, where `at` is
+  `{unit: <id>}`, `{row: <row label>}` or `{cell: [row, column]}`. The title
+  takes none. The numbering follows the page, not the order the notes were
+  typed in. Write a note only where a reader who skips it would misread the
+  page: method, perimeter, definition, assumption, data gap. Never a source.
 - **A table rests on as many sources as it has rows (2026-10-09).** A table
   unit's `source` takes one key or a list of keys; `row_sources` gives one
   entry per row (a key, a list of keys, or empty to stand on the table's
   own); `cell_sources` mirrors `cells` for a cell that cites something its
   row does not. Each key becomes a claim of its own, so the footnote lists
-  every one, in the order a READER meets it going down the table. The marker
-  prints as a superscript after the row label, or after a cell's last
-  fragment when the cell names its own: the same marker the cell number
-  tokens have printed since 2026-09-17. A table that names no row and no
-  cell sources is exactly the page it was. Every other unit kind still takes
-  ONE key: a text unit is one statement, and two sources means two units.
+  every one, in the order a READER meets it going down the table. Since
+  2026-10-08 none of them prints anything beside the row or the cell. Every
+  other unit kind still takes ONE key: a text unit is one statement, and two
+  sources means two units.
 - **Nothing goes on the page that its source does not carry (2026-10-08).**
   Every sentence is carried by the source it cites, and a sentence already
   known to be unsupported - or hanging on a source that does not say it - is
@@ -616,6 +627,19 @@ engine/text_metrics.py, brand/dwdg/mapping.yaml.
     brings the real deck's furniture with it**, and a fixture set that
     happens to avoid that furniture proves nothing about the pages that
     carry it.
+13. **A claim that reaches the footnote through a path nothing collects
+    skips every gate (2026-10-09).** The r94 change gave a multi-source
+    table one claim per source. They reach the footnote through
+    `spec.claims`, and `gates.collect_claims_used` walks `spec.claims` only
+    for TABLE claims, so the second and later sources of such a table were
+    invisible to the tier gate, the do-not-cite gate and the verification
+    gate. Measured on plantest page 6: four research-text sources, ONE
+    source-unverified warning. The content table now carries
+    `source_claims` and collect_claims_used picks them up; the same page
+    then reported four. The general lesson: **a new way for evidence to
+    reach the page needs a matching way for the gates to see it**, and the
+    count of warnings is the thing to look at, not whether a warning
+    appeared.
 12. **A field of the wrong SHAPE used to crash five hundred lines away from
     the field (2026-10-09).** Two page_intents in build/standalone carry a
     unit whose `source` is a list of keys; both died on `TypeError:
@@ -733,7 +757,7 @@ build/pp_io/<deck>/deck_settings.yaml, build/pp_io/<deck>/research/sources.yaml.
 2. **The probe page's labels** (r68_ctl): column pitch 0.53 in, labels floated
    out of the bars on leader lines. It is warned about now; **the page itself
    is not fixed.** Fixing it means fewer columns or two pages.
-3. **The tool descriptions are 43,853 bytes** (render_page alone is 21,255;
+3. **The tool descriptions are 44,792 bytes** (render_page alone is 22,188;
    measured 2026-10-09).
    The two largest blocks inside are FORMAT_SUMMARY (12,189 characters) and
    LAYOUT_CATALOGUE (6,018). The catalogue has already been split out into the
@@ -758,6 +782,18 @@ build/pp_io/<deck>/deck_settings.yaml, build/pp_io/<deck>/research/sources.yaml.
    construction, because PowerPoint computes it from the position; a
    placeholder that is missing, or that prints a literal with no field
    behind it, still fails. Verified on a six-page copy of plantest.
+10. **source-unverified can never be cleared from the Desktop.** The gate
+   (`gates.gate_source_verification`) fires on a cited source whose
+   `verification` is `research-text`, and page_intent derives that field
+   from the source KIND alone: `url -> research-text`, `document ->
+   owner-attested`, `model -> internal-model`. The deck source store has no
+   `verification` field and no tool writes one, so **every `kind: url`
+   source warns on every page, for ever, and nothing a consultant can do
+   clears it**. The registry format does carry `url-verified` (the deck
+   path uses it), so the value exists; only the page_intent path cannot
+   reach it. Either the store gains the field and a tool to set it, or the
+   warning should say that verification is not yet recordable here. Not
+   decided.
 9. **A thesis that drifts from the plan is no longer noticed.** The plan gate
    matches by page number now (s2), which is what makes an edited title
    workable; the cost is that a page whose conclusion has nothing to do with
