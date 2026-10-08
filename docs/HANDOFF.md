@@ -97,13 +97,15 @@ The modules in one line each:
 
 ## s2 How a consultant uses it
 
-**The 19 public tools** (PUBLIC_TOOLS in mcp/server.py, read directly). It was
-17 until 2026-10-07, when the deck plan added two.
+**The 20 public tools** (PUBLIC_TOOLS in mcp/server.py, read directly). It was
+17 until 2026-10-07, when the deck plan added two, and 19 until 2026-10-09,
+when verify_sources joined.
 
 | Tool | One line |
 |---|---|
 | `propose_deck_plan` | **Two pages or more start here**: one row per page with its thesis, why it sits there, its argument shape, the layouts the engine can build it on, its series and its evidence. Returns the engine's checks and the judgements the agent must make. Saves the plan unconfirmed |
 | `confirm_deck_plan` | Locks the plan after the consultant agreed, carrying their own words. Nothing confirms itself |
+| `verify_sources` | Records that the CONSULTANT opened these sources and confirmed them, in their own words. The only thing that clears `source-unverified`, which blocks a client page. The agent may never stamp its own reading, and the tool refuses a key the consultant's words do not name |
 | `start_deck` | Start a new live deck at ~/Desktop/<name>.pptx |
 | `open_deck` | Make an existing deck the active one |
 | `render_page` | Make a page: give it a page_intent, get a preview back; `append: true` puts it at the end of the live deck, `replace: N` swaps page N |
@@ -415,6 +417,13 @@ Read the original: engine/layout_catalogue.py, docs/LAYOUT_LIMITS.md, and the
   gold); the legend reads High / Moderate / Low. A red was tried for one day;
   the owner saw it on a real deck and refused it, and there is no red anywhere
   in the pipeline now.
+- **Every audit warning reaches the consultant (2026-10-09).** The return
+  lists each gate that fired, the source keys it is about and one line on
+  what can be done, capped at 1800 characters with a pointer to build.log
+  for the rest. render_page's rules tell the agent to pass on every warning
+  that asks for a decision. Before this the return carried a COUNT and the
+  text sat in build.log, which the agent in Claude Desktop cannot read, so
+  the one person who could act on a warning never heard about it.
 - **A raised number means a NOTE and never a source (Seb, 2026-10-08).** The
   footnote lists the page's sources separated by semicolons, in the order a
   reader meets them, **unnumbered**, with the hyperlink on the label as
@@ -757,7 +766,7 @@ build/pp_io/<deck>/deck_settings.yaml, build/pp_io/<deck>/research/sources.yaml.
 2. **The probe page's labels** (r68_ctl): column pitch 0.53 in, labels floated
    out of the bars on leader lines. It is warned about now; **the page itself
    is not fixed.** Fixing it means fewer columns or two pages.
-3. **The tool descriptions are 44,792 bytes** (render_page alone is 22,188;
+3. **The tool descriptions are 46,528 bytes** (render_page alone is 22,543;
    measured 2026-10-09).
    The two largest blocks inside are FORMAT_SUMMARY (12,189 characters) and
    LAYOUT_CATALOGUE (6,018). The catalogue has already been split out into the
@@ -782,18 +791,14 @@ build/pp_io/<deck>/deck_settings.yaml, build/pp_io/<deck>/research/sources.yaml.
    construction, because PowerPoint computes it from the position; a
    placeholder that is missing, or that prints a literal with no field
    behind it, still fails. Verified on a six-page copy of plantest.
-10. **source-unverified can never be cleared from the Desktop.** The gate
-   (`gates.gate_source_verification`) fires on a cited source whose
-   `verification` is `research-text`, and page_intent derives that field
-   from the source KIND alone: `url -> research-text`, `document ->
-   owner-attested`, `model -> internal-model`. The deck source store has no
-   `verification` field and no tool writes one, so **every `kind: url`
-   source warns on every page, for ever, and nothing a consultant can do
-   clears it**. The registry format does carry `url-verified` (the deck
-   path uses it), so the value exists; only the page_intent path cannot
-   reach it. Either the store gains the field and a tool to set it, or the
-   warning should say that verification is not yet recordable here. Not
-   decided.
+10. CLOSED 2026-10-09. The deck source store now records a verification:
+   `verified_at` and `verified_by_words`, written only by the new
+   `verify_sources` tool, which refuses without the consultant's own words
+   and refuses a key those words do not name. A verified url source is
+   `url-verified` to the gate, so the warning goes and a client page is no
+   longer blocked by it. Nothing was migrated: every existing record starts
+   unchecked, which is the truth about it. `list_sources` shows the state
+   per record and `deck_qa` lists the unchecked ones for the whole deck.
 9. **A thesis that drifts from the plan is no longer noticed.** The plan gate
    matches by page number now (s2), which is what makes an edited title
    workable; the cost is that a page whose conclusion has nothing to do with
@@ -813,7 +818,7 @@ brand/dwdg/
                                  (generated; not in the repository)
 
 engine/                          the pipeline (the table in s1)
-mcp/server.py                    the MCP layer, 19 public tools (s2 names them)
+mcp/server.py                    the MCP layer, 20 public tools (s2 names them)
 qa/selftest_*.py                 14 self-tests; all must pass every round
 engine/deck_plan.py              the deck plan: storage, checks, shape verdicts
 engine/package_merge.py          the clipboard-free append; drops the inherited notes slide

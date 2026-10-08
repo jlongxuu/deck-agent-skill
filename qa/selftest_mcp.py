@@ -67,7 +67,7 @@ for line in p.stdout.splitlines():
 check("initialize answers with serverInfo",
       by_id.get(1, {}).get("result", {}).get("serverInfo", {}).get("name") == "dwdg-deck")
 tools = [t["name"] for t in by_id.get(2, {}).get("result", {}).get("tools", [])]
-check("DWDG_MCP_LEGACY=1: the 10 deck tools + the 19 public tools", sorted(tools) == sorted([
+check("DWDG_MCP_LEGACY=1: the 10 deck tools + the 20 public tools", sorted(tools) == sorted([
     "deck_status", "next_steps", "get_draft", "get_storyline_proposal",
     "deck_qa", "finish_list", "build_page", "build_resume",
     "confirm_draft", "assemble", "render_page", "get_writing_rules", "assemble_pages", "start_deck", "open_deck", "edit_page", "refresh_toc",
@@ -75,7 +75,8 @@ check("DWDG_MCP_LEGACY=1: the 10 deck tools + the 19 public tools", sorted(tools
     "deck_map", "get_deck_settings", "update_deck_settings",  # the deck map and settings, 2026-09-17
     "move_page", "delete_page", "copy_sources",  # the review pass: reorder, remove, share sources, 2026-10-05
     "get_layout_catalogue",  # the catalogue off the description, 2026-10-06
-    "propose_deck_plan", "confirm_deck_plan"]))  # the deck plan, 2026-10-07
+    "propose_deck_plan", "confirm_deck_plan",  # the deck plan, 2026-10-07
+    "verify_sources"]))                        # source verification, 2026-10-09
 # default surface (owner ruling 2026-09-10): exactly two tools, the rules
 # doc served verbatim, a hidden deck tool not callable
 _pub = [
@@ -91,11 +92,11 @@ q = subprocess.run([sys.executable, str(REPO / "mcp" / "server.py")],
                    capture_output=True, text=True, timeout=120, env=_env)
 _by = {json.loads(l)["id"]: json.loads(l) for l in q.stdout.splitlines() if l.strip()}
 _names = sorted(t["name"] for t in _by.get(1, {}).get("result", {}).get("tools", []))
-check("default tools/list is exactly the nineteen public tools (the deck plan pair joined 2026-10-07)",
+check("default tools/list is exactly the twenty public tools (verify_sources joined 2026-10-09)",
       _names == ["assemble_pages", "confirm_deck_plan", "copy_sources", "deck_map", "delete_page", "edit_page",
                  "get_deck_settings", "get_layout_catalogue", "get_writing_rules", "list_sources", "move_page",
                  "open_deck", "propose_deck_plan", "refresh_toc", "render_page", "save_source", "start_deck",
-                 "update_deck_settings", "update_source"])
+                 "update_deck_settings", "update_source", "verify_sources"])
 # live deck (owner ruling 2026-09-13): refusals before PowerPoint is touched; state redirected to a temp file
 _lstate = REPO / "build" / "pp_io" / "_selftest_live_state.json"
 _lstate.unlink(missing_ok=True)
@@ -653,6 +654,52 @@ check("the page_intent format summary documents the notes field and where it may
       "notes (what a reader has to know" in _FS95 and "{row: <row label>}" in _FS95)
 check("and tells the agent a table's row sources print nothing",
       "a raised number on a page means a note" in _FS95)
+
+
+# ---- every warning reaches the agent, not just a count (owner 2026-10-09) ----
+# The Desktop return said 'audit-class warnings: 4 (source-unverified 4)' and
+# put the text in build.log, which the agent cannot read; the consultant was
+# therefore never told WHICH sources were unverified.
+_LOG96 = [
+    "WARN    [source-unverified] [audit-class, standalone: reported, not blocked] source 'alpha_key' is "
+    "verification: research-text (registered from the research record, URL not independently verified) - "
+    "verify the URL in a browser (cited by c901)",
+    "WARN    [source-unverified] [audit-class, standalone: reported, not blocked] source 'bravo_key' is "
+    "verification: research-text (cited by c902)",
+    "WARN    [tier-unknown] [audit-class, standalone: reported, not blocked] source 'charlie_key' has no tier",
+    "WARN    [run-context] STANDALONE run, no deck context (audit-class, standalone: reported, not blocked)",
+]
+_rep96 = _srv78.audit_report(_LOG96)
+_txt96 = "\n".join(_rep96)
+check("the first line is still the count, so nothing that read it before breaks",
+      _rep96[0].startswith("audit-class warnings: 3 (source-unverified 2, tier-unknown 1)"))
+check("each gate gets a line naming the source keys it is about",
+      "source-unverified (2): alpha_key, bravo_key" in _txt96 and "tier-unknown (1): charlie_key" in _txt96)
+check("and a line saying what the consultant can do about it",
+      "record it with verify_sources" in _txt96 and "set it with update_source" in _txt96)
+check("the agent is told to pass them on, because only the consultant can answer",
+      "Tell the consultant about every warning above" in _txt96)
+check("a page with no audit warnings says so in one line",
+      _srv78.audit_report(["WARN    [x] something else"]) == ["audit-class warnings: 0"])
+_many96 = ["WARN    [rule%02d] [audit-class, standalone: reported, not blocked] source 'k%02d' is bad" % (i, i)
+           for i in range(60)]
+_rm96 = "\n".join(_srv78.audit_report(_many96))
+check("a page drowning in warnings is capped and says how many did not fit",
+      len(_rm96) < _srv78.AUDIT_MAX_CHARS + 400 and "did not fit here" in _rm96 and "build.log" in _rm96)
+check("render_page tells the agent to pass the warnings to the consultant",
+      "TELL THE CONSULTANT about every one that asks for a decision" in _rp82
+      and "Never summarise them as a count" in _rp82)
+
+# ---- the consultant verifies a source, never the agent (owner 2026-10-09) ----
+check("verify_sources is a public tool with a handler",
+      "verify_sources" in _srv78.PUBLIC_TOOLS and "verify_sources" in _srv78.HANDLERS)
+_vs96 = {t["name"]: t for t in _srv78.visible_tools()}["verify_sources"]["description"]
+check("its description forbids the agent stamping its own reading",
+      "NEVER call this because YOU read the source" in _vs96 and "The stamp is a person's, not yours" in _vs96)
+check("and says what it unblocks",
+      "BLOCKS a page meant for a client" in _vs96)
+check("update_source documents no verification field",
+      "verified_at" not in {t["name"]: t for t in _srv78.visible_tools()}["update_source"]["inputSchema"]["properties"])
 
 print("selftest_mcp: %s" % ("PASS" if not fails else "FAIL (%d)" % len(fails)))
 sys.exit(1 if fails else 0)

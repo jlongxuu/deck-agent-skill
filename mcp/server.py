@@ -55,7 +55,7 @@ LAYOUT_LIMITS = "\n".join(limits_lines())
 # standalone page path only. The deck tools stay in the code and come back
 # with DWDG_MCP_LEGACY=1 until assembly can take standalone pages.
 PUBLIC_TOOLS = {"render_page", "get_writing_rules", "assemble_pages", "start_deck", "open_deck", "edit_page", "refresh_toc",
-                "save_source", "list_sources", "update_source",
+                "save_source", "list_sources", "update_source", "verify_sources",
                 "deck_map", "get_deck_settings", "update_deck_settings",
                 "move_page", "delete_page", "copy_sources", "get_layout_catalogue",
                 "propose_deck_plan", "confirm_deck_plan"}
@@ -657,6 +657,26 @@ def t_deck_qa(args):
         out.append("  package structure (gate 0): FAIL: " + "; ".join(g0))
     out += ["  " + ln for ln in lines]
     out.append("pages: " + ", ".join("%d. %s" % (i, r["name"]) for i, r in enumerate(recs, 1)))
+    # sources nobody has opened (owner order 2026-10-09): one list for the
+    # whole deck, so the consultant can check them in one sitting instead of
+    # meeting them a page at a time
+    try:
+        from engine.source_store import is_verified as _iv, load_store, store_path_for_deck
+        _recs = load_store(store_path_for_deck(deck))
+        _nv = [r.get("key") for r in _recs if r.get("kind") == "url" and not _iv(r)]
+        if _nv:
+            out.append("")
+            out.append("sources not checked yet (%d of %d url sources in this deck's store): %s"
+                       % (len(_nv), sum(1 for r in _recs if r.get("kind") == "url"), ", ".join(_nv)))
+            out.append("Each one warns source-unverified on every page that cites it, and BLOCKS a page meant "
+                       "for a client. Ask the consultant to open them and tell you which ones they checked, "
+                       "then record their answer with verify_sources.")
+        elif _recs:
+            out.append("")
+            out.append("every url source in this deck's store has been checked by the consultant.")
+    except Exception as _exc:  # noqa: BLE001 - a deck with no store still gets its QA
+        out.append("")
+        out.append("source store not read (%s): verification state unknown" % type(_exc).__name__)
     return "\n".join(out)
 
 def t_finish_list(args):
@@ -808,20 +828,94 @@ def page_dir_for(parsed, out_dir_arg=None, root=None):
 _AUDIT_TAG = "[audit-class, standalone: reported, not blocked]"
 
 
-def audit_summary(lines):
-    """One line, grouped by gate name, no text (owner ruling 2026-09-13):
-    'audit-class warnings: 11 (tier-unknown 8, source-unverified 3)'."""
-    from collections import Counter
-    c = Counter()
+# What a consultant can DO about each gate, one sentence each. Unknown rules
+# fall back to the gate's own message, so a new gate is never silent here.
+AUDIT_ADVICE = {
+    "source-unverified": "the URL came from the research record and nobody has opened it. Ask the "
+                         "consultant to check these pages in a browser and record it with "
+                         "verify_sources; a client page is BLOCKED until they do.",
+    "tier-unknown": "the source carries no tier, so nothing can judge how far the page may lean on "
+                    "it. Ask the consultant what tier it is and set it with update_source.",
+    "tier-too-low": "a T3 or T4 source is carrying a client page. Ask the consultant for a stronger "
+                    "source, or for a decision to keep this one.",
+    "do-not-cite": "the deck settings ban this source. Ask the consultant for another one, or to "
+                   "lift the ban with update_deck_settings.",
+    "mandatory-note-missing": "a claim on this page owes the reader a qualification and the footnote "
+                              "does not carry it. Put it in the page's notes.",
+    "insight-without-reference": "a rail entry states something the page's data does not carry. Give "
+                                 "it a source, or say it reads the chart.",
+    "scope-conflict": "two claims on the page cover different perimeters. Tell the consultant which "
+                      "one the page means.",
+    "run-context": "this page was built outside a deck, so the deck-layer checks did not run. Normal "
+                   "for a single page; nothing for the consultant to do.",
+    "tbv-client": "a to-be-verified figure is on a page marked for a client. Ask the consultant to "
+                  "confirm the figure or take it off.",
+    "rail-restates-chart": "the rail repeats figures the chart already shows. Offer the consultant a "
+                           "rail that says what the chart cannot.",
+}
+AUDIT_MAX_CHARS = 1800
+
+
+def _audit_subjects(messages):
+    """The source keys or slots a group of warnings is about, deduplicated.
+    Every audit gate names its subject in single quotes; a gate that names
+    none falls back to the slot it reported against."""
+    out = []
+    for msg in messages:
+        hits = re.findall(r"'([^']{1,80})'", msg)
+        for h in hits:
+            if h not in out:
+                out.append(h)
+    return out
+
+
+def audit_report(lines):
+    """Every audit-class warning the page raised, by gate, with what the
+    consultant can do about it (owner order 2026-10-09).
+
+    This used to be a count and nothing else: 'audit-class warnings: 4
+    (source-unverified 4)', with the text only in build.log, which the agent
+    in Claude Desktop cannot read. A consultant was therefore never told
+    WHICH sources were unverified, and the one person who could act on it
+    never heard about it.
+    """
+    from collections import OrderedDict
+    groups = OrderedDict()
     for ln in lines:
         if _AUDIT_TAG not in ln:
             continue
-        m = re.match(r"^\s*WARN\s+\[([A-Za-z0-9_\-]+)\]", ln)
-        c[m.group(1) if m else "other"] += 1
-    n = sum(c.values())
+        m = re.match(r"^\s*WARN\s+\[([A-Za-z0-9_\-]+)\]\s*(.*)$", ln)
+        rule = m.group(1) if m else "other"
+        msg = (m.group(2) if m else ln).replace(_AUDIT_TAG, "").strip()
+        groups.setdefault(rule, []).append(msg)
+    n = sum(len(v) for v in groups.values())
     if not n:
-        return "audit-class warnings: 0"
-    return "audit-class warnings: %d (%s)" % (n, ", ".join("%s %d" % kv for kv in c.most_common()))
+        return ["audit-class warnings: 0"]
+    head = "audit-class warnings: %d (%s)" % (
+        n, ", ".join("%s %d" % (k, len(v)) for k, v in groups.items()))
+    out, used, dropped = [head], len(head), 0
+    for rule, msgs in groups.items():
+        subjects = _audit_subjects(msgs)
+        line = "  %s (%d)%s" % (rule, len(msgs),
+                                ": " + ", ".join(subjects) if subjects else "")
+        advice = AUDIT_ADVICE.get(rule) or (msgs[0][:200] if msgs else "")
+        block = line + "\n      " + advice
+        if used + len(block) > AUDIT_MAX_CHARS:
+            dropped += len(msgs)
+            continue
+        out.append(block)
+        used += len(block)
+    if dropped:
+        out.append("  %d more warning(s) did not fit here; the full text of every one is in build.log"
+                   % dropped)
+    out.append("  Tell the consultant about every warning above that asks for a decision. They are the "
+               "only person who can answer them, and a warning nobody repeats is a warning nobody acts on.")
+    return out
+
+
+def audit_summary(lines):
+    """The one-line count, kept for callers that only want the tally."""
+    return audit_report(lines)[0]
 
 
 def image_block(png_path, max_side=1600):
@@ -962,8 +1056,11 @@ def _store_or_refusal():
 
 
 def _source_line(r):
-    return "%-4s %-22s %-24s kind %-8s %s%s%s" % (
-        r.get("tier", "UNKNOWN"), r.get("key", ""), (r.get("label") or "")[:24], r.get("kind", ""),
+    from engine.source_store import is_verified as _iv
+    return "%-4s %-9s %-22s %-24s kind %-8s %s%s%s" % (
+        r.get("tier", "UNKNOWN"),
+        ("verified" if _iv(r) else "unchecked"),
+        r.get("key", ""), (r.get("label") or "")[:24], r.get("kind", ""),
         ("| " + str(r.get("what"))[:80]) if r.get("what") else "",
         (" | as of " + str(r.get("as_of"))) if r.get("as_of") else "",
         (" | " + str(r.get("url"))) if r.get("url") else "")
@@ -1007,11 +1104,94 @@ def t_list_sources(args):
         return refusal
     if not records:
         return "deck source store %s: empty (save_source adds a record)" % path
-    out = ["deck source store %s: %d record(s)" % (path, len(records)), "tier key                    label                    kind     what | as of | url"]
+    from engine.source_store import is_verified as _iv95
+    _nv = [r for r in records if not _iv95(r)]
+    out = ["deck source store %s: %d record(s), %d verified, %d not checked yet"
+           % (path, len(records), len(records) - len(_nv), len(_nv)),
+           "tier checked   key                    label                    kind     what | as of | url"]
     for r in sorted(records, key=lambda r: (r.get("tier", "UNKNOWN"), r.get("key", ""))):
         out.append(_source_line(r))
         if r.get("evidence"):
             out.append("     evidence: %s" % str(r["evidence"])[:200])
+        if r.get("verified_at"):
+            out.append("     verified %s, consultant said: %s" % (r["verified_at"], str(r.get("verified_by_words"))[:120]))
+    if _nv:
+        out.append("")
+        out.append("NOT CHECKED YET (%d): %s" % (len(_nv), ", ".join(r.get("key", "") for r in _nv)))
+        out.append("A url nobody has opened carries a source-unverified warning on every page that cites it, "
+                   "and BLOCKS a client page. When the consultant tells you they have checked some of them, "
+                   "record it with verify_sources, in their words.")
+    return "\n".join(out)
+
+
+def t_verify_sources(args):
+    """Owner order 2026-10-09: record that a PERSON opened these sources.
+
+    A separate tool rather than a field on update_source, for the same
+    reason confirm_deck_plan is separate from propose_deck_plan: it is not
+    an edit to a record, it is an attestation by somebody who is not in this
+    conversation, and it needs their words on it. A field would be set by
+    whoever was writing the record at the time, which is the agent.
+    """
+    from datetime import datetime
+    from engine.source_store import clean_record, save_store, upsert
+    path, records, refusal = _store_or_refusal()
+    if refusal:
+        return refusal
+    keys = args.get("keys")
+    if isinstance(keys, str):
+        keys = [keys]
+    keys = [str(k).strip() for k in (keys or []) if str(k).strip()]
+    said = str(args.get("consultant_said") or "").strip()
+    if not keys:
+        return ("REFUSED: verify_sources needs `keys`: the source keys the consultant told you they "
+                "checked.\nnothing was changed.")
+    if len(said) < 10:
+        return ("REFUSED: verify_sources needs `consultant_said`: what the consultant actually wrote "
+                "when they said they had opened these sources, copied word for word. You may not "
+                "record a verification because YOU read the source; only a person checking it counts."
+                "\nnothing was changed.")
+    have = {r.get("key"): r for r in records}
+    missing = [k for k in keys if k not in have]
+    if missing:
+        return ("REFUSED: %s is not in %s (list_sources shows the keys).\nnothing was changed."
+                % (", ".join(missing), path))
+    # The consultant has to have named what they checked. A blanket phrase
+    # covers the lot; otherwise each key must appear in their words, by key
+    # or by label, so the agent cannot quietly widen what was said.
+    # "both" is NOT a blanket: it means the two they just named, and taking
+    # it as one let a third source through on the first run of this code.
+    low = said.lower()
+    blanket = any(w in low for w in (" all ", "all of", "all the", "every ", "the lot", "each of"))
+    if not blanket:
+        unnamed = []
+        for k in keys:
+            label = str(have[k].get("label") or "")
+            tokens = [k.lower()] + [t.lower() for t in label.split() if len(t) > 3]
+            if not any(t in low for t in tokens):
+                unnamed.append(k)
+        if unnamed:
+            return ("REFUSED: the consultant's words do not name %s. Record only what they actually "
+                    "said they checked, or ask them about the rest.\nwhat they said: %s"
+                    "\nnothing was changed." % (", ".join(unnamed), said))
+    now = datetime.now().isoformat(timespec="seconds")
+    for k in keys:
+        rec = dict(have[k])
+        rec["verified_at"] = now
+        rec["verified_by_words"] = said
+        records, _ = upsert(records, clean_record(rec))
+    save_store(path, records)
+    from engine.source_store import is_verified as _iv
+    left = [r.get("key") for r in records if not _iv(r)]
+    out = ["verified %d source(s) in %s: %s" % (len(keys), path, ", ".join(keys)),
+           "consultant said: %s" % said,
+           "recorded at %s" % now,
+           "A url with this on it counts as url-verified, so the source-unverified warning goes and a "
+           "client page is no longer blocked by it."]
+    out.append("still not checked (%d): %s" % (len(left), ", ".join(left)) if left
+               else "every source in this deck's store is now verified.")
+    out.append("Pages already rendered keep their old gate result until they are rendered again "
+               "(render_page with replace: N).")
     return "\n".join(out)
 
 
@@ -1027,7 +1207,12 @@ def t_update_source(args):
     cur = next((r for r in records if r.get("key") == key), None)
     if cur is None:
         return "REFUSED: no source %r in %s (list_sources shows the keys); save_source adds a new one.\nnothing was changed." % (key, path)
-    changes = {k: v for k, v in args.items() if k in FIELDS and k != "key" and v is not None}
+    if any(k in args for k in ("verified_at", "verified_by_words")):
+        return ("REFUSED: verification is not an ordinary field. It records that a PERSON opened the "
+                "source and said it carries what the page claims, so it is written only by "
+                "verify_sources, with the consultant's own words.\nnothing was changed.")
+    changes = {k: v for k, v in args.items() if k in FIELDS and k != "key" and v is not None
+               and k not in ("verified_at", "verified_by_words")}
     if not changes:
         return "REFUSED: no field to change for %r (fields: %s).\nnothing was changed." % (key, ", ".join(f for f in FIELDS if f != "key"))
     new = dict(cur)
@@ -1597,7 +1782,9 @@ def t_render_page(args):
         out.append("final.pptx: none")
         out.append("Blocked here (brand-class gate text, verbatim):")
         out.extend("  " + b for b in (blocks or lines[-12:]))
-    out.append(audit_summary(lines) + " (text in %s)" % (out_dir / "build.log"))
+    _ar = audit_report(lines)
+    _ar[0] = _ar[0] + " (full text in %s)" % (out_dir / "build.log")
+    out += _ar
     out.extend(tiers_section(gen.get("tiers") or []))
     if shrunk:
         out.append("footnote note shortened (sources and links untouched):")
@@ -1797,6 +1984,10 @@ TOOLS = [
          "- A page built from a plan returns the planned thesis and the title it actually printed, one "
          "under the other. Read them. If they do not say the same thing, put both in front of the "
          "consultant and let them say whether the page changes or the plan does.\n"
+         "- The return lists every audit-class warning the page raised, by gate, with the source keys "
+         "it is about and what can be done. TELL THE CONSULTANT about every one that asks for a "
+         "decision, in your answer, in their words. They are the only person who can answer it, and a "
+         "warning nobody repeats is a warning nobody acts on. Never summarise them as a count.\n"
          "- A raised number on a page means a NOTE, never a source (Seb 2026-10-08). The footnote lists "
          "the sources unnumbered, separated by semicolons; no figure, cell, row label or sentence "
          "carries a raised source number. Notes are numbered in the footnote and the page raises the "
@@ -1923,6 +2114,24 @@ TOOLS = [
          "key": {"type": "string"}, "label": {"type": "string"}, "kind": {"type": "string", "enum": ["model", "document", "url"]},
          "url": {"type": "string"}, "tier": {"type": "string", "enum": ["T1", "T2", "T3", "T4", "UNKNOWN"]},
          "what": {"type": "string"}, "as_of": {"type": "string"}, "evidence": {"type": "string"}}}},
+    {"name": "verify_sources",
+     "description": ("Records that the CONSULTANT opened these sources and confirmed they carry what the pages claim. "
+                     "A url nobody has opened is `source-unverified` on every page that cites it, and that BLOCKS a "
+                     "page meant for a client; this is the only thing that clears it. "
+                     "NEVER call this because YOU read the source, followed the link, or believe it is fine. The "
+                     "stamp is a person's, not yours. Call it only after the consultant has told you, in their own "
+                     "words, that they went and looked, and pass those words verbatim in `consultant_said`. "
+                     "Their words have to name what they checked: the tool refuses a key the consultant did not "
+                     "mention, unless they said all of them. "
+                     "When a page comes back with source-unverified warnings, give the consultant the list of keys, "
+                     "say a client page is blocked until they are checked, and ask them to look; then record what "
+                     "they answer. list_sources shows which records are still unchecked, and deck_qa lists them for "
+                     "the whole deck so they can be done in one sitting."),
+     "inputSchema": {"type": "object", "required": ["keys", "consultant_said"], "properties": {
+         "keys": {"type": "array", "items": {"type": "string"},
+                  "description": "the source keys the consultant said they checked"},
+         "consultant_said": {"type": "string",
+                             "description": "what the consultant wrote when they said they had checked them, word for word"}}}},
     {"name": "get_writing_rules",
      "description": "Returns the writing rules every page_intent must follow. Call this before "
                     "writing a page_intent.",
@@ -2211,6 +2420,7 @@ HANDLERS = {
     "move_page": t_move_page, "delete_page": t_delete_page, "copy_sources": t_copy_sources,
     "get_layout_catalogue": t_get_layout_catalogue,
     "save_source": t_save_source, "list_sources": t_list_sources, "update_source": t_update_source,
+    "verify_sources": t_verify_sources,
     "deck_map": t_deck_map, "get_deck_settings": t_get_deck_settings, "update_deck_settings": t_update_deck_settings,
 }
 

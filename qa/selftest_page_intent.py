@@ -1340,5 +1340,50 @@ check("a note on a text unit is raised on that unit only, at its LAST sentence",
       len(_marked95) == 1 and _marked95[0][1]["note_mark"] == 1
       and _marked95[0][1]["text"] == "Third line.")
 
+
+# ---- verification is a person's word, carried into the gate (2026-10-09) ----
+from engine.source_store import (as_intent_source as _ais96, is_verified as _iv96,
+                                 validate_record as _vr96)
+check("a record with neither verification field is simply unchecked",
+      not _iv96({"key": "k", "label": "L", "kind": "url", "url": "https://x/y"}))
+check("and one with both is verified",
+      _iv96({"key": "k", "label": "L", "kind": "url", "url": "https://x/y",
+             "verified_at": "2026-10-09T10:00:00", "verified_by_words": "I opened it."}))
+check("half a verification is refused: a date with nobody's words behind it says nothing",
+      any("go together" in p for p in _vr96({"key": "k", "label": "L", "kind": "url",
+                                             "url": "https://x/y", "verified_at": "2026-10-09"})))
+check("the page sources carry the verified flag through to the generator",
+      _ais96({"key": "k", "label": "L", "kind": "url", "url": "https://x/y", "tier": "T2",
+              "verified_at": "2026-10-09T10:00:00", "verified_by_words": "I opened it."}).get("verified") is True
+      and "verified" not in _ais96({"key": "k", "label": "L", "kind": "url", "url": "https://x/y", "tier": "T2"}))
+
+def _vpage(verified):
+    src = {"label": "Alpha 2026", "kind": "url", "url": "https://example.org/a", "tier": "T2"}
+    if verified:
+        src["verified"] = True
+    return {"page": "p", "conclusion": "One route stands open", "argument_shape": "parallel",
+            "scope": "test perimeter", "sources": {"a": src},
+            "units": [{"id": "r1", "kind": "text", "head": "One", "words": ["First route."], "source": "a"},
+                      {"id": "r2", "kind": "text", "head": "Two", "words": ["Second route."], "source": "a"}]}
+
+generate(_vpage(False), tmp / "ver96a")
+_s96a = yaml.safe_load((tmp / "ver96a" / "claims" / "sources.yaml").read_text())
+check("an unchecked url is research-text, which is what the gate warns on",
+      _s96a[0]["verification"] == "research-text")
+generate(_vpage(True), tmp / "ver96b")
+_s96b = yaml.safe_load((tmp / "ver96b" / "claims" / "sources.yaml").read_text())
+check("a url the consultant checked is url-verified, which the gate passes",
+      _s96b[0]["verification"] == "url-verified")
+from engine.gates import Report as _Rp96, gate_source_verification as _gsv96
+from engine.research import load_registry as _lr96
+for _d, _want in ((tmp / "ver96a", 1), (tmp / "ver96b", 0)):
+    _reg96 = _lr96(str(_d / "claims"))
+    _r96 = _Rp96()
+    class _Sp96: audience = __import__("schemas.models", fromlist=["Audience"]).Audience.CLIENT
+    _gsv96(_Sp96, _reg96, list(_reg96.claims), _r96)
+    check("the verification gate %s on a %s url for a client page"
+          % ("blocks" if _want else "passes", "unchecked" if _want else "checked"),
+          len(_r96.blocks()) == _want)
+
 print("selftest_page_intent: %s" % ("PASS" if not fails else "FAIL (%d)" % len(fails)))
 sys.exit(1 if fails else 0)

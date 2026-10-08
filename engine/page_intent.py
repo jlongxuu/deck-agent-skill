@@ -1291,7 +1291,7 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     scope = intent.get("scope")
     supplied = ["genre: proposal", "audience: client", "footnote: auto",
-                "source verification depth from the source kind (model -> "
+                "source verification depth from the source kind, and url-verified for a url the consultant has verified (model -> "
                 "internal-model, url -> research-text, document -> owner-attested)"]
     supplied.append("perimeter: the page scope on every claim" if scope else "perimeter: none (no scope given)")
     ignored = list(intent.get("_ignored") or [])
@@ -1495,8 +1495,12 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
         kind = s.get("kind", "url" if s.get("url") else "document")
         entry = {"key": key, "label": s["label"],
                  "citation": s["label"] + (" - " + s["url"] if s.get("url") else ""),
-                 "verification": {"model": "internal-model", "url": "research-text",
-                                  "document": "owner-attested"}.get(kind, "research-text")}
+                 # the depth follows the KIND, except that a url a person has
+                 # opened and recorded is url-verified (owner order 2026-10-09;
+                 # the stamp is the consultant's word, never the agent's reading)
+                 "verification": ("url-verified" if (kind == "url" and s.get("verified"))
+                                  else {"model": "internal-model", "url": "research-text",
+                                        "document": "owner-attested"}.get(kind, "research-text"))}
         if s.get("url"): entry["url"] = s["url"]
         if key in tier_of_source: entry["tier_hint"] = tier_of_source[key]
         sources.append(entry)

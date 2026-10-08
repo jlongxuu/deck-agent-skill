@@ -13,13 +13,24 @@ One record = the Source model's fields (key, label, kind, url, tier) plus
 three fields for a human to check with, which no gate reads: `what` (what
 the number or source says), `as_of` (data cut-off or publication date),
 `evidence` (the sentence or figures read at the time, one or two lines).
+
+VERIFICATION (owner order 2026-10-09). Two more fields record that a PERSON
+opened the source and confirmed it says what the page claims: `verified_at`
+(when) and `verified_by_words` (what the consultant actually wrote when they
+said so). Absent means not verified, which is where every record starts and
+where every record stays until someone says otherwise; nothing was migrated.
+A url record with them set is treated as `url-verified` by the verification
+gate, which is the 2026-09-07 ruling applied to this path: a human browser
+check is the stamp, and a machine fetch is a pre-screen and never the stamp.
+Neither the agent nor this code may set them from its own reading.
 """
 import re
 from pathlib import Path
 
 import yaml
 
-FIELDS = ("key", "label", "kind", "url", "tier", "what", "as_of", "evidence")
+FIELDS = ("key", "label", "kind", "url", "tier", "what", "as_of", "evidence",
+          "verified_at", "verified_by_words")
 KINDS = ("model", "document", "url")
 TIERS = ("T1", "T2", "T3", "T4", "UNKNOWN")
 KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -94,6 +105,9 @@ def validate_record(rec):
         problems.append("kind url needs the url")
     if kind == "document" and not str(rec.get("what") or "").strip():
         problems.append("kind document needs `what` naming the file or publication and what it says (an organisation name alone is not a source)")
+    if bool(rec.get("verified_at")) != bool(str(rec.get("verified_by_words") or "").strip()):
+        problems.append("verified_at and verified_by_words go together: a verification is WHEN it happened "
+                        "and WHAT the consultant said; one without the other is not a record of anything")
     tier = normalise_tier(rec.get("tier"))
     if tier not in TIERS:
         problems.append("tier %r: one of %s" % (rec.get("tier"), " | ".join(TIERS)))
@@ -167,12 +181,20 @@ def copy_records(from_deck, to_deck, keys=None):
             "store": str(dst_path), "total": len(dst_list)}
 
 
+def is_verified(rec):
+    """True when a person opened this source and said so, on the record."""
+    return bool(rec.get("verified_at")) and bool(str(rec.get("verified_by_words") or "").strip())
+
+
 def as_intent_source(rec):
     """The store record in page_intent `sources` shape: label, kind, url,
-    tier (the three human fields stay in the store)."""
+    tier, and whether a person verified it (the three human fields stay in
+    the store)."""
     out = {"label": rec.get("label")}
     for k in ("kind", "url"):
         if rec.get(k):
             out[k] = rec[k]
     out["tier"] = normalise_tier(rec.get("tier"))
+    if is_verified(rec):
+        out["verified"] = True
     return out
