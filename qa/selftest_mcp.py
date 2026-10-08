@@ -572,5 +572,69 @@ check("no line of the table ends mid-word in a layout name", "main_with_si\n" no
 check("the long section and the long shape survive too",
       "Opportunities in the battery chain" in _tbl94 and "single_message_with_evidence" in _tbl94)
 
+
+# ---- a list field given a string (owner order 2026-10-09) ----
+# The Desktop agent reported twice that the plan table spelled the evidence
+# column out one letter at a time: list("Tariff timeline") is fifteen
+# one-letter items, and that is what was stored and what was printed.
+from engine.deck_plan import AGENT_CHECKS as _AC94, as_list as _al94
+check("a bare string is ONE item, not one item per letter",
+      _al94("Tariff timeline") == ["Tariff timeline"] and _al94(["a", "b"]) == ["a", "b"]
+      and _al94(None) == [])
+_rows94b = [{"no": 1, "section": "Risks", "thesis": "T one", "why_here": "W",
+             "argument_shape": "matrix", "series": None, "candidates": ["data_table"],
+             "evidence": "Tariff timeline", "sources": "usgs", "gaps": "none"},
+            {"no": 2, "section": "Risks", "thesis": "T two", "why_here": "W",
+             "argument_shape": "matrix", "series": None, "candidates": ["data_table"],
+             "evidence": ["Proper", "List"], "sources": ["a", "b"], "gaps": []}]
+_t94b = "\n".join(_srv78._plan_table(_rows94b))
+check("the plan table prints a string evidence field as one item",
+      "evidence:  Tariff timeline" in _t94b and "T, a, r, i, f, f" not in _t94b)
+check("and a list evidence field as its items", "Proper, List" in _t94b)
+
+# ---- what the plan can rule out before anything is built (2026-10-09) ----
+from engine.deck_plan import check_plan as _cp94, footnote_problems as _fp94, footnote_room as _fr94
+import yaml as _y94
+_m94 = _y94.safe_load((REPO / "brand/dwdg/mapping.yaml").read_text(encoding="utf-8"))
+from engine.storyline import load_deck_type as _ldt94
+_dt94 = _ldt94("rfp_response", str(REPO / "config/deck_types.yaml"))
+check("the footnote room is read off the layout template, measured to the slide edge",
+      _fr94("data_table") and _fr94("data_table")[1] >= 1 and _fr94("cover_title") is None)
+_four94 = [{"no": 6, "argument_shape": "matrix", "thesis": "T", "why_here": "W",
+            "candidates": ["data_table"],
+            "sources": ["a", "b", "c", "d"]}]
+check("four sources on a table page is NOT a problem any more: the page builds",
+      _fp94(_four94, {"a": "Alpha 2026", "b": "Bravo 2026", "c": "Charlie 2026", "d": "Delta 2026"}) == [])
+_many94 = [{"no": 1, "argument_shape": "matrix", "thesis": "T", "why_here": "W",
+            "candidates": ["data_table"], "sources": ["k%d" % i for i in range(40)]}]
+check("but a page whose sources cannot fit the footnote is a problem BEFORE it is built",
+      _fp94(_many94, {"k%d" % i: "Organisation Name %d" % i for i in range(40)}))
+check("and the problem says how many lines are needed and how many there is room for",
+      "needs" in _fp94(_many94, {"k%d" % i: "Organisation Name %d" % i for i in range(40)})[0]
+      and "room for" in _fp94(_many94, {"k%d" % i: "Organisation Name %d" % i for i in range(40)})[0])
+_bad94 = _cp94([{"no": 1, "argument_shape": "story_arc", "thesis": "T", "why_here": "W", "series": None},
+                {"no": 2, "argument_shape": "parallel", "thesis": "T2", "why_here": "W", "series": None}],
+               _dt94, _m94)
+check("an argument_shape that is not one of the nine is a problem, and the nine are named",
+      any("is not one of the nine" in x and "single_message_with_evidence" in x
+          for x in _bad94["problems"]))
+
+# ---- the fifth judgement the agent makes on a plan (owner 2026-10-09) ----
+check("coverage joins the checks the engine hands to the agent",
+      [k for k, _ in _AC94][-1] == "coverage")
+check("it asks whether the thesis covers every row, column and card",
+      any("every row" in w and "leaves out" in w for k, w in _AC94 if k == "coverage"))
+check("the instruction no longer counts its own lines",
+      "four lines" not in _srv78.HANDLERS["propose_deck_plan"].__doc__ + "")
+
+# ---- the plan's thesis beside the title that printed (owner 2026-10-09) ----
+check("render_page tells the agent to read the planned thesis against the printed title",
+      "planned thesis and the title it actually printed" in _rp82
+      and "let them say whether the page changes or the plan does" in _rp82)
+check("render_page takes plan_page",
+      "plan_page" in (_vis79["render_page"]["inputSchema"]["properties"]
+                      if "_vis79" in dir() else
+                      {t["name"]: t for t in _srv78.visible_tools()}["render_page"]["inputSchema"]["properties"]))
+
 print("selftest_mcp: %s" % ("PASS" if not fails else "FAIL (%d)" % len(fails)))
 sys.exit(1 if fails else 0)

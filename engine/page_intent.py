@@ -155,7 +155,12 @@ unit kinds:
           {group: "Local mastery", cols: ["China", "Europe"]} for a two-layer header], cells [[one fragment, a
           list of 1-4 fragments (a fragment may cite a {number_id} token: value, unit abbreviation, source marker),
           or a RATING strong / partial / none (2 / 1 / 0) per column] per row, empty
-          allowed], source; optional polarity: negative when a strong rating is a BAD thing (a risk, a gap, an
+          allowed], source (ONE key, or a LIST of keys when the whole table rests on several); optional
+          row_sources [one entry per row: a key, a list of keys, or empty for the table's own - the row label
+          then prints that source's footnote number as a superscript, and the footnote lists every source in
+          the order a reader meets it going down the table], cell_sources [the same shape as cells, for a cell
+          that cites something its row does not; its marker rides at the end of the cell]; optional polarity:
+          negative when a strong rating is a BAD thing (a risk, a gap, an
           exposure): strong prints in the template grey (accent6) and none in the brand green, and the legend reads
           High / Moderate / Low, instead of green on strong and Strong / Partial / None. ONE COLUMN may take its
           own direction with a col_labels entry {label: "Difficulty", polarity: negative} - a table where a high
@@ -235,11 +240,200 @@ KNOWN_UNIT = {"series": {"id", "kind", "words", "unit", "columns", "rows", "sour
               "number": {"id", "kind", "head", "words", "numbers", "source", "form"},
               "text": {"id", "kind", "head", "words", "reads", "source", "label_color", "form", "aside"},
               "table": {"id", "kind", "words", "row_labels", "col_labels", "cells", "source",
+                        "row_sources", "cell_sources",
                         "row_header", "note", "numbered", "highlight_col", "shade_row", "bullets", "rating_labels",
                         "axis", "axis_labels", "spans", "band_last_row", "polarity"},
               "cover": {"id", "kind", "title", "subtitle", "date", "client"},
               # owner order 2026-09-15: a bridge from one level to another (master page 19)
               "waterfall": {"id", "kind", "words", "unit", "steps", "source", "note", "decimals", "colors"}}
+
+
+# ---------------------------------------------------------------------------
+# field types, checked once at the entrance (owner order 2026-10-09)
+# ---------------------------------------------------------------------------
+# A field given the wrong SHAPE used to reach code that assumed the right one
+# and crash there. Two real page_intents in build/standalone carry a unit
+# whose `source` is a list of keys, and both died 500 lines later on
+# `TypeError: unhashable type: 'list'`; a Desktop run on 2026-10-08 hit the
+# same thing and the tool call came back failed rather than refused. The
+# shapes are declared here and checked before anything reads them, so the
+# answer is always a sentence naming the field, what it takes and what came.
+#
+# Deliberately narrow: a str field refuses a list or a mapping but accepts a
+# number (YAML reads `date: 2026` as an int and str() is the right answer),
+# and an absent field is never a problem. The point is to catch the three
+# confusions that actually happen, not to re-type the whole format.
+STR, LIST, DICT, BOOL, INT, STR_OR_LIST, DICT_OR_LIST = (
+    "text", "a list", "a mapping", "true or false", "a whole number",
+    "a source key, or a list of source keys", "a mapping or a list")
+
+TOP_TYPES = {"page": STR, "section": STR, "deck_type": STR, "conclusion": STR,
+             "argument_shape": STR, "scope": STR, "layout": STR, "series": STR,
+             "headers": DICT, "sources": DICT, "units": LIST, "verbatim": LIST}
+
+UNIT_TYPES = {"id": STR, "kind": STR, "head": STR, "unit": STR, "form": STR,
+              "aside": STR, "label_color": STR, "order": STR, "axis": STR,
+              "row_header": STR, "note": STR, "title": STR, "subtitle": STR,
+              "date": STR, "client": STR, "reads": STR, "polarity": STR,
+              "source": STR_OR_LIST,
+              "row_sources": LIST, "cell_sources": LIST,
+              "numbers": DICT, "colors": DICT_OR_LIST, "highlight_col": DICT,
+              "columns": LIST, "rows": DICT_OR_LIST, "series_names": STR_OR_LIST,
+              "line_rows": LIST, "steps": LIST, "row_labels": LIST,
+              "col_labels": LIST, "cells": LIST, "axis_labels": LIST,
+              "spans": LIST,
+              "numbered": BOOL, "percentages": BOOL, "parts_of_one_total": BOOL,
+              "bullets": BOOL, "band_last_row": BOOL,
+              "decimals": INT, "shade_row": INT,
+              "rating_labels": DICT_OR_LIST}
+
+
+def source_keys(value):
+    """A `source` field as the list of keys it names. One key is a list of
+    one; a list of keys comes back as it is; nothing comes back empty.
+
+    A table rests on more than one source more often than not: five rows of
+    risk, four sources (the live run of 2026-10-08). Everywhere else a unit
+    is ONE statement and takes one key."""
+    if value is None or value == "":
+        return []
+    if isinstance(value, list):
+        return [str(x).strip() for x in value if str(x or "").strip()]
+    return [str(value).strip()]
+
+
+def table_row_source_keys(u):
+    """The source keys each ROW of a table prints, after the fallback.
+
+    A row that names none of its own stands on the table's `source`, so that
+    a table where three rows of five carry their own is still readable: every
+    row gets a marker, the row's own or the table's. A table that names no
+    row_sources and no cell_sources at all returns nothing, and the page is
+    exactly what it was before 2026-10-09.
+    """
+    rows = u.get("row_sources") or []
+    cells = u.get("cell_sources") or []
+    if not rows and not cells:
+        return []
+    own = source_keys(u.get("source"))
+    out = []
+    for ri in range(len(u.get("row_labels") or [])):
+        keys = source_keys(rows[ri]) if ri < len(rows) else []
+        out.append(keys or own)
+    return out
+
+
+def table_cell_source_keys(u):
+    """The source keys each CELL prints, where a cell names its own. A cell
+    that names none prints nothing: its row's marker already stands."""
+    cells = u.get("cell_sources") or []
+    if not cells:
+        return []
+    return [[source_keys(e) for e in (row if isinstance(row, list) else [])] for row in cells]
+
+
+def table_source_keys(u):
+    """Every source key a table unit names, once each, in the order a READER
+    meets it: row by row, each row's own marker before the markers inside its
+    cells, and anything the table names but never prints at the end. That is
+    the order assign_source_numbers gives the footnote numbers in, so a
+    reader meeting marker 2 has already met marker 1."""
+    rows = table_row_source_keys(u)
+    cells = table_cell_source_keys(u)
+    out = []
+
+    def add(keys):
+        for k in keys:
+            if k not in out:
+                out.append(k)
+
+    for ri in range(len(u.get("row_labels") or [])):
+        add(rows[ri] if ri < len(rows) else [])
+        for entry in (cells[ri] if ri < len(cells) else []):
+            add(entry)
+    add(source_keys(u.get("source")))     # named but never printed: still cited
+    return out
+
+
+def _collect_keys(value):
+    """Every source key inside a source field, however deeply it nests
+    (source, row_sources, cell_sources all reduce to the same keys)."""
+    if value is None:
+        return []
+    if isinstance(value, list):
+        out = []
+        for x in value:
+            out += _collect_keys(x)
+        return out
+    return [value]
+
+
+def _shape_of(value):
+    """What the writer actually sent, in the words the expectations use."""
+    if isinstance(value, bool):
+        return "true or false"
+    if isinstance(value, dict):
+        return "a mapping"
+    if isinstance(value, list):
+        return "a list"
+    if isinstance(value, (int, float)):
+        return "a number"
+    return "text"
+
+
+def _type_ok(value, want):
+    if want is STR:
+        return not isinstance(value, (list, dict))
+    if want is LIST:
+        return isinstance(value, list)
+    if want is DICT:
+        return isinstance(value, dict)
+    if want is BOOL:
+        return isinstance(value, bool)
+    if want is INT:
+        if isinstance(value, bool) or isinstance(value, (list, dict)):
+            return False
+        try:
+            int(value)
+        except (TypeError, ValueError):
+            return False
+        return True
+    if want is STR_OR_LIST:
+        return (not isinstance(value, (dict,))) and (
+            not isinstance(value, list) or all(not isinstance(x, (list, dict)) for x in value))
+    if want is DICT_OR_LIST:
+        return isinstance(value, (dict, list))
+    return True
+
+
+def type_problems(intent):
+    """Every field whose SHAPE is wrong, in plain sentences. Runs before any
+    other check, so nothing downstream has to guess."""
+    out = []
+    for key, want in TOP_TYPES.items():
+        if key not in intent or intent[key] is None:
+            continue
+        if not _type_ok(intent[key], want):
+            out.append("%s takes %s; got %s" % (key, want, _shape_of(intent[key])))
+    srcs = intent.get("sources")
+    if isinstance(srcs, dict):
+        for k, v in srcs.items():
+            if v is not None and not isinstance(v, dict):
+                out.append("sources[%r] takes a mapping (label, kind, url, tier); got %s" % (k, _shape_of(v)))
+    units = intent.get("units")
+    if not isinstance(units, list):
+        return out
+    for i, u in enumerate(units):
+        if not isinstance(u, dict):
+            out.append("units[%d] takes a mapping (one unit); got %s" % (i, _shape_of(u)))
+            continue
+        where = "unit %r" % u["id"] if u.get("id") else "units[%d]" % i
+        for key, want in UNIT_TYPES.items():
+            if key not in u or u[key] is None:
+                continue
+            if not _type_ok(u[key], want):
+                out.append("%s: %s takes %s; got %s" % (where, key, want, _shape_of(u[key])))
+    return out
 
 
 class IntentError(ValueError):
@@ -326,7 +520,12 @@ def load_intent(source):
     from schemas.models import Unit
     units_ok = {u.value for u in Unit}
     ignored = ["top-level %r" % k for k in intent if k not in KNOWN_TOP]
-    problems = list(problems_pre)
+    problems = list(problems_pre) + type_problems(intent)
+    if problems:
+        # a field of the wrong shape makes every later check read
+        # something that is not there, so the answer stops here
+        raise IntentError("page_intent format problems:\n- " + "\n- ".join(problems)
+                          + "\n\n" + FORMAT_SUMMARY)
     _units0 = intent.get("units") if isinstance(intent.get("units"), list) else []
     cover_units = [u for u in _units0 if isinstance(u, dict) and u.get("kind") == "cover"]
     if cover_units:
@@ -434,7 +633,43 @@ def load_intent(source):
                     problems.append("headers.chart %r carries the unit in brackets; the chart header's second line prints the unit "
                                     "automatically from the series unit (%s), so write the title without it: %r"
                                     % (_hc, unit_names().get(str(u.get("unit")), u.get("unit")), _fixed))
+        # how many sources a unit may rest on (owner order 2026-10-09)
+        if kind != "table" and isinstance(u.get("source"), list):
+            problems.append("unit %r: source is ONE source key. A %s unit is one statement, and a statement that "
+                            "needs two sources is two statements: split it into two units, each citing its own key. "
+                            "Only a table unit takes several (source: [a, b] for the table, row_sources for one per "
+                            "row, cell_sources for one per cell)." % (u["id"], kind))
         if kind == "table":
+            _rl_n = len(u.get("row_labels") or [])
+            _rs = u.get("row_sources")
+            if _rs is not None:
+                if len(_rs) != _rl_n:
+                    problems.append("table unit %r: row_sources has %d entry(ies), row_labels has %d rows; "
+                                    "one entry per row, each a source key, a list of keys, or empty for the "
+                                    "table's own source" % (u["id"], len(_rs), _rl_n))
+                for _i, _e in enumerate(_rs):
+                    if isinstance(_e, dict) or (isinstance(_e, list) and any(isinstance(x, (list, dict)) for x in _e)):
+                        problems.append("table unit %r: row_sources[%d] is a source key or a list of source keys"
+                                        % (u["id"], _i))
+            _cs = u.get("cell_sources")
+            if _cs is not None:
+                _cells = u.get("cells") or []
+                if len(_cs) != len(_cells):
+                    problems.append("table unit %r: cell_sources has %d row(s), cells has %d; cell_sources mirrors "
+                                    "cells, one entry per cell, empty where the row's source stands"
+                                    % (u["id"], len(_cs), len(_cells)))
+                for _i, _row in enumerate(_cs):
+                    if not isinstance(_row, list):
+                        problems.append("table unit %r: cell_sources[%d] is a list, one entry per cell of that row"
+                                        % (u["id"], _i))
+                        continue
+                    if _i < len(_cells) and len(_row) > len(_cells[_i]):
+                        problems.append("table unit %r: cell_sources[%d] has %d entry(ies), row %d of cells has %d"
+                                        % (u["id"], _i, len(_row), _i + 1, len(_cells[_i])))
+            for _f, _v in (("source", u.get("source")), ("row_sources", _rs), ("cell_sources", _cs)):
+                for _k in _collect_keys(_v):
+                    if not isinstance(_k, str) or not _k.strip():
+                        problems.append("table unit %r: %s names an empty source key" % (u["id"], _f))
             for _ci, _c in enumerate(u.get("col_labels") or []):
                 if isinstance(_c, dict) and _c.get("polarity") is not None:
                     if "group" in _c:
@@ -1087,17 +1322,32 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
             if scope: c["perimeter"] = scope
             claims.append(c)
         if u["kind"] == "table":
+            # A table rests on as many sources as it has rows (owner order
+            # 2026-10-09). The table's own claim takes the first key; every
+            # other key named by source, row_sources or cell_sources gets a
+            # claim of its own, in READING ORDER - the table, then row by
+            # row, each row's own source before its cells' - because that is
+            # the order assign_source_numbers gives the footnote numbers in.
+            _keys = table_source_keys(u)
             ids[u["id"]] = "c%d" % n; n += 1
             c = {"id": ids[u["id"]], "type": "statement", "text": u["words"],
-                 "source": u["source"], "tier": "UNKNOWN"}
+                 "source": _keys[0] if _keys else None, "tier": "UNKNOWN"}
             if scope: c["perimeter"] = scope
             if u.get("note"): c["note"] = u["note"]
             claims.append(c)
+            for _k in _keys[1:]:
+                # one statement per further source, so the footnote lists it
+                # and the numbering follows the reader down the table
+                _cid = "c%d" % n; n += 1
+                _c2 = {"id": _cid, "type": "statement",
+                       "text": "%s (source %s)" % (u["words"], _k), "source": _k, "tier": "UNKNOWN"}
+                if scope: _c2["perimeter"] = scope
+                claims.append(_c2)
         for nid, num in (u.get("numbers") or {}).items():
             ids[nid] = "c%d" % n; n += 1
             c = {"id": ids[nid], "type": "scalar", "text": num["words"],
                  "value": num["value"], "unit": num["unit"],
-                 "source": u.get("source"), "tier": "UNKNOWN"}
+                 "source": (source_keys(u.get("source")) or [None])[0], "tier": "UNKNOWN"}
             if scope: c["perimeter"] = scope
             claims.append(c)
 
@@ -1110,7 +1360,10 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
     # the merged private claims directory exactly as before.
     from engine.source_store import active_store_path, load_store, as_intent_source, normalise_tier
     page_src = dict(intent.get("sources") or {})
-    cited_keys = [u.get("source") for u in intent["units"] if u.get("source")]
+    cited_keys = [k for u in intent["units"]
+                  for k in (source_keys(u.get("source"))
+                            + _collect_keys(u.get("row_sources"))
+                            + _collect_keys(u.get("cell_sources")))]
     store_map, store_note = {}, ""
     try:
         _sp = active_store_path()
@@ -1132,10 +1385,11 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
     from_store = [k for k in src_map if k in store_map]
     supplied.append(store_note + ((": %s" % ", ".join(k + (" (page fields win)" if k in page_src else "") for k in from_store)) if from_store else ""))
     for u in intent["units"]:
-        k = u.get("source")
-        if k and k not in src_map:
-            src_map[k] = {"label": k, "kind": "document"}
-            supplied.append("source %r declared from the unit (no sources entry, not in the deck store)" % k)
+        for k in (source_keys(u.get("source")) + _collect_keys(u.get("row_sources"))
+                  + _collect_keys(u.get("cell_sources"))):
+            if k and k not in src_map:
+                src_map[k] = {"label": k, "kind": "document"}
+                supplied.append("source %r declared from the unit (no sources entry, not in the deck store)" % k)
     tier_of_source = {k: normalise_tier(s.get("tier")) for k, s in src_map.items() if s.get("tier")}
     for c in claims:
         if c.get("source") in tier_of_source:
@@ -1171,12 +1425,25 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
                     where.append("rail entry %r" % v["head"] if v.get("head") else "unit %r" % v["id"])
                 if v.get("kind") == "table" and any("{%s}" % nid in str(f) for row in (v.get("cells") or []) for cell in row for f in (cell if isinstance(cell, list) else [cell])):
                     where.append("table %r cell" % v["id"])
+            _nk = (source_keys(u.get("source")) or [None])[0]
             tiers_report.append({"id": nid, "claim": ids.get(nid), "tier": next((c["tier"] for c in claims if c["id"] == ids.get(nid)), "UNKNOWN"),
-                                 "source": u.get("source"), "label": _label_of.get(u.get("source"), u.get("source")), "where": where or ["conclusion only" if u.get("head") is None else "unit %r" % u["id"]]})
-        if u.get("kind") in ("series", "waterfall", "table") or (u.get("kind") == "text" and u.get("source")):
+                                 "source": _nk, "label": _label_of.get(_nk, _nk), "where": where or ["conclusion only" if u.get("head") is None else "unit %r" % u["id"]]})
+        if u.get("kind") == "table":
+            # one line per source the table rests on, with the rows that
+            # print it (owner order 2026-10-09: a table may rest on many)
+            _rowk = table_row_source_keys(u)
+            _labels = [str(x) for x in (u.get("row_labels") or [])]
+            for _k in table_source_keys(u):
+                _rows_with = [_labels[ri] for ri in range(len(_rowk)) if _k in (_rowk[ri] or [])]
+                tiers_report.append({"id": u["id"], "claim": next((c["id"] for c in claims if c.get("source") == _k), ids.get(u["id"])),
+                                     "tier": next((c["tier"] for c in claims if c.get("source") == _k), "UNKNOWN"),
+                                     "source": _k, "label": _label_of.get(_k, _k),
+                                     "where": ["table row(s) %s" % ", ".join(_rows_with)] if _rows_with else ["table"]})
+        elif u.get("kind") in ("series", "waterfall") or (u.get("kind") == "text" and u.get("source")):
+            _uk = (source_keys(u.get("source")) or [None])[0]
             tiers_report.append({"id": u["id"], "claim": ids.get(u["id"]), "tier": next((c["tier"] for c in claims if c["id"] == ids.get(u["id"])), "UNKNOWN"),
-                                 "source": u.get("source"), "label": _label_of.get(u.get("source"), u.get("source")),
-                                 "where": [{"series": "chart", "waterfall": "chart", "table": "table",
+                                 "source": _uk, "label": _label_of.get(_uk, _uk),
+                                 "where": [{"series": "chart", "waterfall": "chart",
                                             "text": ("rail entry %r" % u["head"]) if u.get("head") else ("text unit %r" % u["id"])}[u["kind"]]]})
     cdir = out_dir / "claims"; cdir.mkdir(exist_ok=True)
     (cdir / "sources.yaml").write_text(yaml.safe_dump(sources, sort_keys=False, allow_unicode=True), encoding="utf-8")
@@ -1487,6 +1754,11 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
             **({"rating_labels": {k: str(v) for k, v in rlab.items()}} if rlab else {}),
             **({"polarity": str(table["polarity"])} if table.get("polarity") else {}),
             **({"col_polarity": col_pol} if any(col_pol) else {}),
+            # per-row and per-cell sources (owner order 2026-10-09): the KEYS
+            # travel, and build_table turns them into footnote numbers, because
+            # the numbers are only known once claims_used is assembled
+            **({"row_source_keys": table_row_source_keys(table)} if table_row_source_keys(table) else {}),
+            **({"cell_source_keys": table_cell_source_keys(table)} if table_cell_source_keys(table) else {}),
             "numbered": bool(table.get("numbered")),
             "highlight_col": ({"col": int(table["highlight_col"]["col"]), "label": str(table["highlight_col"]["label"])}
                               if table.get("highlight_col") else None),

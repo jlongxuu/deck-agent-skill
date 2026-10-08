@@ -562,8 +562,10 @@ def main():
                         if getattr(args, "standalone", False) else None
                     if _w_override:
                         _fn_w = int(_w_override)
+                    from engine.text_metrics import theme_typefaces as _tt
+                    _fn_face = (_tt(_tpl) or {}).get("minor")
                     auto, _lines, verdict = fit_footnote(
-                        auto, _fn_w, _sh.height, required_notes=_req)
+                        auto, _fn_w, _sh.height, required_notes=_req, typeface=_fn_face)
                     if _w_override and verdict == "fits":
                         footnote_extend = {"shape": fn_el.shape_name,
                                            "height_emu": int(_sh.height),
@@ -594,7 +596,7 @@ def main():
                             # 0.5 pt of padding - measured 2026-09-10)
                             _room = 6858000 - _sh.top
                             _max_lines = max(1, int(_room // FOOTNOTE_LINE_EMU))
-                            _shr = shrink_footnote_notes(auto, _fn_w, _max_lines)
+                            _shr = shrink_footnote_notes(auto, _fn_w, _max_lines, typeface=_fn_face)
                             if _shr is not None:
                                 auto, _lines, _orig, _kept = _shr
                                 _need_h = min(_lines * FOOTNOTE_LINE_EMU + 24000, _room)
@@ -616,7 +618,7 @@ def main():
                             _room = 6858000 - _sh.top
                             _max_lines = max(1, int(_room // FOOTNOTE_LINE_EMU))
                             _sl = shorten_source_labels(registry, claims_used, _fn_w, _max_lines,
-                                                        suppress=suppressed_ids)
+                                                        suppress=suppressed_ids, typeface=_fn_face)
                             if _sl is not None:
                                 auto, _lines, _changes = _sl
                                 _need_h = min(_lines * FOOTNOTE_LINE_EMU + 24000, _room)
@@ -632,6 +634,22 @@ def main():
                                       "dropped; %d line(s))" % _lines)
                                 for k, o, n in _changes:
                                     print("            %s: %s -> %s" % (k, o, n))
+                        if _over > 0 and getattr(args, "standalone", False):
+                            # Owner order 2026-10-09: measured on the theme
+                            # font, the footnote still runs off the page with
+                            # nothing left to shorten. A page whose sources do
+                            # not fit is not a page; say by how much and what
+                            # the ways out are, and build nothing.
+                            print("the footnote does not fit the page. Measured on %s at %gpt it needs %d line(s), "
+                                  "%.1f pt more than the room between the footnote box and the bottom of the slide, "
+                                  "after the notes and the source labels were already shortened as far as they go."
+                                  % (_fn_face or "the character model", 8.0, _lines, _over / 12700))
+                            print("Three ways out, all of them the consultant's call: cite fewer sources on this page "
+                                  "(a source carried by one row only may belong on the page that argues it); split the "
+                                  "table across two pages; or shorten the source labels in the deck store, which the "
+                                  "footnote prints verbatim (at most three words each).")
+                            print("nothing was built.")
+                            return 7
                         if _over > 0 or not getattr(args, "standalone", False):
                             print("WARNING     footnote box EXTENDS to %d "
                                   "line(s) (%d EMU): sources and mandatory "

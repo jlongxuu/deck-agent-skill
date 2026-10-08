@@ -549,6 +549,45 @@ if _TBL79.exists():
     _sh78.rmtree(Path(REPO) / "build" / "pp_io" / _deck93.stem, ignore_errors=True)
 
 
+# ---- page numbers are a FIELD, not the text cached under it (2026-10-09) ----
+# Every layout template was cut out of the master with its own slide number
+# cached in the slide-number placeholder (data_table carries 17), and the
+# package route writes the file without PowerPoint, so nothing recalculates
+# that cache. Reading it called three correctly numbered pages wrong on
+# 2026-10-08; PowerPoint's own PDF export of the same deck drew 1, 2, 3.
+if _TBL79.exists():
+    from engine.assemble_standalone import deck_qa as _qa94
+    _deck94 = make_empty_deck(tmp / "pgnum" / "pgnum_deck.pptx")
+    append_page_by_package(_TBL79, _deck94, log=lambda *_a, **_k: None, keep_backup=False)
+    append_page_by_package(_TBL79, _deck94, log=lambda *_a, **_k: None, keep_backup=False)
+    from engine.package_merge import delete_slide as _delpl94
+    _delpl94(_deck94, 1)   # the blank placeholder, exactly as the first append drops it
+    _cached94 = []
+    from pptx import Presentation as _Prs94
+    _P_NS94 = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+    _A_NS94 = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+    for _i94, _sl94 in enumerate(_Prs94(str(_deck94)).slides, 1):
+        for _sh94 in _sl94.shapes:
+            _ph94 = _sh94._element.find(".//" + _P_NS94 + "ph")
+            if _ph94 is not None and _ph94.get("type") == "sldNum":
+                _cached94.append((_i94, "".join(t.text or "" for t in _sh94._element.iter(_A_NS94 + "t")).strip(),
+                                  any((f.get("type") or "") == "slidenum"
+                                      for f in _sh94._element.iter(_A_NS94 + "fld"))))
+    check("the appended pages really do carry a STALE cached number",
+          any(c and c != str(i) for i, c, _f in _cached94))
+    check("and every one of them carries a slidenum field, which is what makes the number right",
+          _cached94 and all(f for _i, _c, f in _cached94))
+    import json as _js94
+    _man94 = _js94.loads((_TBL79.parent / (_TBL79.name.replace(".final.pptx", ".final.as_built.json"))).read_text())
+    _page94 = {"final": str(_TBL79), "manifest": _man94, "layout": "data_table"}
+    _lines94, _failed94 = _qa94(_deck94, [_page94, dict(_page94)], log=lambda *_a, **_k: None)
+    _pn94 = next((l for l in _lines94 if l.startswith("page numbers:")), "")
+    check("the page-number check passes on a stale cache, because it reads the field",
+          _pn94.startswith("page numbers: PASS"))
+    check("and it says so in the words of what it checked", "slide-number field" in _pn94)
+    _sh78.rmtree(Path(REPO) / "build" / "pp_io" / _deck94.stem, ignore_errors=True)
+
+
 # ---- which route an append takes (owner order 2026-10-06) ----
 from engine.live_deck import page_takes_package_route
 if _TBL79.exists():

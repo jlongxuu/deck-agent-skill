@@ -1725,6 +1725,25 @@ def resolve_cell_references(table, registry, numbers):
     return out, runs_at
 
 
+def source_markers(table, numbers):
+    """(row markers, cell markers) for a content table whose rows or cells
+    name their own sources (owner order 2026-10-09).
+
+    A marker is the footnote number of the source, the same number and the
+    same superscript the cell number tokens have printed since 2026-09-17;
+    several sources on one row print as "1,2". The KEYS travel in the spec
+    and the numbers are resolved here, because the numbering is only settled
+    once the page's claims are in reading order.
+    """
+    nums = numbers or {}
+    def mark(keys):
+        got = [nums[k] for k in (keys or []) if k in nums]
+        return ",".join(str(x) for x in sorted(dict.fromkeys(got))) or None
+    rows = [mark(k) for k in (table.get("row_source_keys") or [])]
+    cells = [[mark(k) for k in row] for row in (table.get("cell_source_keys") or [])]
+    return rows, cells
+
+
 def _write_runs(para, runs, cfg):
     """Replace a paragraph's runs with a run list: plain text runs and
     superscript marker runs (baseline 30000, as _set_cell's marker)."""
@@ -1751,6 +1770,7 @@ def build_content_table_on_slide(slide, region_shape_name, style, table, size, s
     runs_at = {}
     if registry is not None:
         table, runs_at = resolve_cell_references(table, registry, numbers)
+    row_marks, cell_marks = source_markers(table, numbers)
     st = content_style(style)
     region = next((sh for sh in slide.shapes if sh.name == region_shape_name), None)
     if region is None:
@@ -1925,8 +1945,10 @@ def build_content_table_on_slide(slide, region_shape_name, style, table, size, s
             continue
         ri, label = ridx + 1, row_labels[ridx]
         fill = shade_fill if shade_row == ri else None
-        write(tbl.cell(r, 0), [label], lab, fill, "t")
-        payload["table:%s:row:%s" % (tid, label)] = label
+        _rmk = row_marks[ridx] if ridx < len(row_marks) else None
+        write(tbl.cell(r, 0), [label], lab, fill, "t",
+              runs=({0: [{"text": label}, {"text": _rmk, "superscript": True}]} if _rmk else None))
+        payload["table:%s:row:%s" % (tid, label)] = label + (_rmk or "")
         for ci in range(1, n_cols):
             cell = table["cells"][ri - 1][ci - 1] if ci - 1 < len(table["cells"][ri - 1]) else ""
             lvl = rating_of(cell)
@@ -1938,6 +1960,14 @@ def build_content_table_on_slide(slide, region_shape_name, style, table, size, s
                 continue
             frags = _fragments(cell)
             _runs = {fi: runs_at[(ri - 1, ci - 1, fi)] for fi in range(len(frags)) if (ri - 1, ci - 1, fi) in runs_at}
+            _cmk = (cell_marks[ri - 1][ci - 1]
+                    if ri - 1 < len(cell_marks) and ci - 1 < len(cell_marks[ri - 1]) else None)
+            if _cmk and frags:
+                # the cell names its own source: the marker rides at the end
+                # of its last fragment, where a reader finishes the cell
+                _last = len(frags) - 1
+                _base = _runs.get(_last) or [{"text": frags[_last]}]
+                _runs[_last] = list(_base) + [{"text": _cmk, "superscript": True}]
             write(tbl.cell(r, ci), frags, dat, fill, "t", bullet=bullets, runs=_runs)
             # the payload is the cell as PowerPoint reads it back: the marker
             # digit rides at the end of a fragment that cites

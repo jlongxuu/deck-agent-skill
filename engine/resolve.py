@@ -548,7 +548,7 @@ def _block_chars(block):
     return len(block.get("text", ""))
 
 
-def fit_footnote(blocks, box_w_emu, box_h_emu, required_notes=()):
+def fit_footnote(blocks, box_w_emu, box_h_emu, required_notes=(), typeface=None):
     """(blocks, needed_lines, verdict). verdict: "fits" | "extend".
 
     Revised order (owner 2026-09-03): ABBREVIATE (source labels are
@@ -563,19 +563,31 @@ def fit_footnote(blocks, box_w_emu, box_h_emu, required_notes=()):
     if not blocks:
         return blocks, 0, "fits"
     budget = max(1, int(box_h_emu // FOOTNOTE_LINE_EMU))
-    usable_in = max((box_w_emu - 182880) / 914400.0, 0.5)
-    from engine.text_metrics import cpl_inch as _cpl
-    cpl = max(int(usable_in * _cpl(FOOTNOTE_SIZE_PT)), 10)
+    usable_emu = max(box_w_emu - 182880, 457200)
 
     def block_text(b):
         return b.get("text") or "".join(
             r.get("text", "") for r in (b.get("runs") or []))
 
-    needed = sum(max(1, -(-len(block_text(b)) // cpl)) for b in blocks)
+    if typeface:
+        # Measured on the font the page actually prints in (owner order
+        # 2026-10-09), the way the title and the table cells are already
+        # measured. Measured the same day, the character model and the font
+        # AGREE on every footnote tried (two to twelve sources, three-word
+        # labels, all-capital labels, a notes line): the model is well
+        # calibrated here. What the font buys is that the answer no longer
+        # rests on an average character staying true as labels change.
+        from engine.text_metrics import measured_lines as _ml
+        needed = sum(max(1, _ml(block_text(b), usable_emu, FOOTNOTE_SIZE_PT, typeface=typeface))
+                     for b in blocks)
+    else:
+        from engine.text_metrics import cpl_inch as _cpl
+        cpl = max(int((usable_emu / 914400.0) * _cpl(FOOTNOTE_SIZE_PT)), 10)
+        needed = sum(max(1, -(-len(block_text(b)) // cpl)) for b in blocks)
     return blocks, needed, "fits" if needed <= budget else "extend"
 
 
-def shrink_footnote_notes(blocks, box_w_emu, max_lines):
+def shrink_footnote_notes(blocks, box_w_emu, max_lines, typeface=None):
     """Standalone rule (owner ruling 2026-09-10): when the footnote,
     already extended, still runs past the slide edge, the machine CUTS THE
     NOTES TEXT until it fits - whole sentences from the end first, then
@@ -598,7 +610,7 @@ def shrink_footnote_notes(blocks, box_w_emu, max_lines):
 
     while True:
         trial = trial_for(work)
-        n = fit_footnote(trial, box_w_emu, max_lines * FOOTNOTE_LINE_EMU)[1]
+        n = fit_footnote(trial, box_w_emu, max_lines * FOOTNOTE_LINE_EMU, typeface=typeface)[1]
         if n <= max_lines:
             break
         if not work:
@@ -618,7 +630,7 @@ def shrink_footnote_notes(blocks, box_w_emu, max_lines):
 _LABEL_NOISE = re.compile(r"\b(press release|press|release|updated|article|newsroom|page)\b[ ,]*", re.I)
 
 
-def shorten_source_labels(registry, claims_used, box_w_emu, max_lines, suppress=(), notes=None):
+def shorten_source_labels(registry, claims_used, box_w_emu, max_lines, suppress=(), notes=None, typeface=None):
     """Standalone rule (owner ruling 2026-09-10): a sources-only footnote
     that still runs past the slide edge is fitted by shortening the SOURCE
     LABELS - never by dropping a source or a link. Level 1: the short form
@@ -646,7 +658,7 @@ def shorten_source_labels(registry, claims_used, box_w_emu, max_lines, suppress=
             src = registry.sources[k]
             registry.sources[k] = src.model_copy(update={"label": fn(originals[k])})
         blocks = build_footnote(claims_used, registry, notes=notes, suppress=suppress)
-        _, lines, verdict = fit_footnote(blocks, box_w_emu, max_lines * FOOTNOTE_LINE_EMU)
+        _, lines, verdict = fit_footnote(blocks, box_w_emu, max_lines * FOOTNOTE_LINE_EMU, typeface=typeface)
         if verdict == "fits":
             changes = [(k, originals[k], registry.sources[k].label) for k in keys
                        if registry.sources[k].label != originals[k]]

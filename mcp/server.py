@@ -480,7 +480,9 @@ def t_get_storyline_proposal(args):
 
 
 def _plan_context():
-    """(deck path, deck type, mapping, source keys) for the active deck."""
+    """(deck path, deck type, mapping, source keys, source labels) for the
+    active deck. The labels are what the footnote would print, so the plan
+    can measure the footnote before anything is built."""
     import yaml as _y
     from engine.live_deck import require_active_deck
     from engine.storyline import load_deck_type
@@ -488,13 +490,16 @@ def _plan_context():
     deck = Path(act["path"])
     mapping = _y.safe_load((REPO / "brand/dwdg/mapping.yaml").read_text(encoding="utf-8"))
     dt = load_deck_type("rfp_response", str(REPO / "config/deck_types.yaml"))
-    keys = []
+    keys, labels = [], {}
     try:
         from engine.source_store import load_store, store_path_for_deck
-        keys = [r.get("key") for r in load_store(store_path_for_deck(deck)) if r.get("key")]
+        for r in load_store(store_path_for_deck(deck)):
+            if r.get("key"):
+                keys.append(r["key"])
+                labels[r["key"]] = r.get("label") or r["key"]
     except Exception:  # noqa: BLE001 - a deck with no store yet plans fine
-        keys = []
-    return deck, dt, mapping, keys
+        keys, labels = [], {}
+    return deck, dt, mapping, keys, labels
 
 
 def _plan_table(pages):
@@ -505,6 +510,7 @@ def _plan_table(pages):
     and every long field gets a wrapped line of its own.
     """
     import textwrap
+    from engine.deck_plan import as_list as _as_list
     def _w(key, head):
         return max([len(head)] + [len(str(p.get(key) or "")) for p in pages])
     w_no, w_sec, w_sh = _w("no", "#"), _w("section", "section"), _w("argument_shape", "shape")
@@ -515,11 +521,11 @@ def _plan_table(pages):
                       w_sh, p.get("argument_shape") or "", p.get("series") or ""))
         fields = [("thesis", p.get("thesis") or "(missing)"),
                   ("why_here", p.get("why_here") or "(missing)"),
-                  ("layouts", ", ".join(p.get("candidates") or []) or "NONE - see the problems below"),
-                  ("evidence", ", ".join(p.get("evidence") or []) or "(none named)"),
-                  ("sources", ", ".join(p.get("sources") or []) or "(none)")]
-        if p.get("gaps"):
-            fields.append(("gaps", "; ".join(p["gaps"])))
+                  ("layouts", ", ".join(_as_list(p.get("candidates"))) or "NONE - see the problems below"),
+                  ("evidence", ", ".join(str(x) for x in _as_list(p.get("evidence"))) or "(none named)"),
+                  ("sources", ", ".join(str(x) for x in _as_list(p.get("sources"))) or "(none)")]
+        if _as_list(p.get("gaps")):
+            fields.append(("gaps", "; ".join(str(x) for x in _as_list(p.get("gaps")))))
         for label, text in fields:
             head = "     %-10s " % (label + ":")
             out += textwrap.wrap(text, width=100, initial_indent=head,
@@ -531,15 +537,15 @@ def t_propose_deck_plan(args):
     """Owner order 2026-10-07: two pages or more are planned before any is
     built, and the consultant settles the plan."""
     sys.path.insert(0, str(REPO))
-    from engine.deck_plan import (agent_check_text, check_plan, load_plan, plan_hash,
-                                  save_plan)
+    from engine.deck_plan import (agent_check_text, as_list, check_plan, load_plan,
+                                  plan_hash, save_plan)
     from engine.live_deck import LiveDeckRefused
     pages = args.get("pages")
     if not isinstance(pages, list) or len(pages) < 2:
         return ("REFUSED: a plan covers two pages or more; give `pages` as a list. "
                 "One page needs no plan - call render_page.")
     try:
-        deck, dt, mapping, keys = _plan_context()
+        deck, dt, mapping, keys, labels = _plan_context()
     except LiveDeckRefused as exc:
         return "REFUSED: %s" % exc
     rows = []
@@ -549,10 +555,10 @@ def t_propose_deck_plan(args):
         rows.append({"no": p.get("no") or i, "section": p.get("section"),
                      "thesis": p.get("thesis"), "why_here": p.get("why_here"),
                      "argument_shape": p.get("argument_shape"), "series": p.get("series"),
-                     "evidence": list(p.get("evidence") or []),
-                     "sources": list(p.get("sources") or []),
-                     "gaps": list(p.get("gaps") or [])})
-    verdict = check_plan(rows, dt, mapping, keys)
+                     "evidence": as_list(p.get("evidence")),
+                     "sources": as_list(p.get("sources")),
+                     "gaps": as_list(p.get("gaps"))})
+    verdict = check_plan(rows, dt, mapping, keys, source_labels=labels)
     doc = {"deck": str(deck), "confirmed": False, "hash": plan_hash(rows), "pages": rows}
     old = load_plan(deck)
     if old and old.get("confirmed"):
@@ -573,7 +579,7 @@ def t_propose_deck_plan(args):
     else:
         out.append("warnings: none")
     out += ["", agent_check_text(), "",
-            "plan hash %s. Show this table, the problems, the warnings and your own four lines to "
+            "plan hash %s. Show this table, the problems, the warnings and your own judgement lines to "
             "the consultant AND STOP. When they say yes, call confirm_deck_plan with their words. "
             "Until then render_page refuses the pages in this plan; afterwards it builds them one "
             "at a time, each call carrying that page's number in plan_page." % doc["hash"]]
@@ -591,7 +597,7 @@ def t_confirm_deck_plan(args):
                 "wrote when they agreed, copied word for word. Do not call this tool until they "
                 "have said yes in their own words.")
     try:
-        deck, _dt, _m, _k = _plan_context()
+        deck, _dt, _m, _k, _l = _plan_context()
     except LiveDeckRefused as exc:
         return "REFUSED: %s" % exc
     doc = load_plan(deck)
@@ -1289,6 +1295,24 @@ def tiers_section(tiers):
     return out
 
 
+def _plan_row(plan_page):
+    """The confirmed plan's row for this page number, or None. Read-only:
+    the gate has already decided whether the page may be built."""
+    if plan_page is None:
+        return None
+    try:
+        from engine.deck_plan import load_plan
+        from engine.live_deck import LiveDeckRefused, require_active_deck
+        try:
+            _st, act = require_active_deck()
+        except LiveDeckRefused:
+            return None
+        doc = load_plan(Path(act["path"])) or {}
+        return next((p for p in (doc.get("pages") or []) if str(p.get("no")) == str(plan_page)), None)
+    except Exception:  # noqa: BLE001 - reporting never breaks a build
+        return None
+
+
 def _plan_gate(parsed, plan_page=None):
     """Refusal text when this page_intent belongs to a deck plan that is not
     confirmed, or departs from a confirmed one. None when it may be built.
@@ -1487,6 +1511,15 @@ def t_render_page(args):
     final_src = pp_io / (stem + ".final.pptx")
     out = ["render_page %s -> %s" % (page, "page produced" if rc == 0 else "NO page produced (rc=%s)" % rc)]
     out.append("page directory: %s (never overwritten; a repeated name takes -2, -3, ...)" % out_dir.name)
+    _row = _plan_row(args.get("plan_page"))
+    if _row:
+        # the plan beside the page (owner order 2026-10-09). No similarity
+        # test and no block: the two are printed side by side and a person
+        # decides. The live run of 2026-10-08 shipped a title naming a
+        # mineral the page had no evidence for, and nothing put the planned
+        # sentence and the printed one in front of the consultant together.
+        out.append("plan page %s thesis: %s" % (_row.get("no"), _row.get("thesis") or "(none)"))
+        out.append("page title as built: %s" % (parsed.get("conclusion") or "(none)"))
     out.append("layout: %s" % gen["layout"])
     if gen.get("layout_note"):
         out.append("layout note: %s" % gen["layout_note"])
@@ -1761,6 +1794,9 @@ TOOLS = [
          "like, then wait for the consultant to agree - never try a layout to find out whether it fits. If a "
          "layout still fails after they agree, report the refusal text verbatim and offer the alternative.\n"
          "- Every figure is a {token} pointing at a sourced number; never typed digits.\n"
+         "- A page built from a plan returns the planned thesis and the title it actually printed, one "
+         "under the other. Read them. If they do not say the same thing, put both in front of the "
+         "consultant and let them say whether the page changes or the plan does.\n"
          "- Every sentence on the page must be carried by the source it cites. If you already know a "
          "sentence has no source, or that the source it hangs on does not say it, fix it or cut it "
          "BEFORE you build - never build it meaning to come back. A word in the title with no "

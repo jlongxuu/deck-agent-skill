@@ -129,6 +129,20 @@ def _table_texts(prs, addresses, expected):
         if r not in band_idx:
             ent_row.setdefault(tbl.cell(r, 0).text, r)
 
+    # a row label may PRINT with a source marker after it (owner order
+    # 2026-10-09: a table whose rows name their own sources). The address
+    # keeps the stable label; the saved cell reads label + marker, so the
+    # row is found through the expected text exactly as a header column is.
+    row_text = {}
+    for a, txt in expected.items():
+        parts = a.split(":")
+        if len(parts) == 4 and parts[2] == "row":
+            row_text[parts[3]] = txt
+
+    def row_of(label):
+        r = ent_row.get(row_text.get(label, label))
+        return r if r is not None else ent_row.get(label)
+
     for a in addresses:
         parts = a.split(":")
         if parts[0] == "band" and len(parts) == 2:
@@ -155,11 +169,11 @@ def _table_texts(prs, addresses, expected):
                     hr = 1 if (len(tbl.rows) > 1 and tbl.cell(1, 0).is_spanned and tbl.cell(0, c).text != expected.get(a)) else 0
                     out[a] = tbl.cell(hr, c).text
             elif p2 == "row":
-                r = ent_row.get(p3)
+                r = row_of(p3)
                 if r is not None:
                     out[a] = tbl.cell(r, 0).text
             else:
-                r, c = ent_row.get(p2), col_of.get(p3)
+                r, c = row_of(p2), col_of.get(p3)
                 if r is not None and c is not None:
                     out[a] = tbl.cell(r, c).text
     return out

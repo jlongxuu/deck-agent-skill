@@ -165,9 +165,18 @@ about that was the old storyline's mistake; a series whose pages share no
 buildable layout; source keys the deck store does not hold; a page naming
 neither a source nor a gap; one source cited on three pages or more.
 
+What the engine checks BEFORE anything is built, added 2026-10-09: an
+argument_shape that is not one of the nine; and a page whose source keys will
+not fit the footnote, measured on the theme font with the deck store's own
+labels, so a page that render_page would refuse for its footnote is caught at
+the plan. Four sources on a table page fit and report nothing.
+
 What the engine refuses to judge, and hands to the agent instead:
 contradiction between theses, order, whether the evidence carries the thesis,
-and the "so what" test on each thesis. The tool prints those four as
+the "so what" test on each thesis, and (2026-10-09) COVERAGE: whether the
+thesis covers every row, column and card the page will hold. A page titled
+"trade rules are the risk" whose table held five rows of which three were
+trade rules is the case that added it. The tool prints those four as
 instructions; the agent writes them under the table. No API key and no
 network request were added: the old storyline path called an external model
 for the theses, the critic, the gaps and the unused list, and none of that
@@ -186,6 +195,12 @@ in it and says to show the plan to the consultant first. Once confirmed, a
 page must match its planned series, and a layout it names must be one of that
 page's candidates. Adding or dropping a page means proposing the plan again
 and a fresh confirmation.
+
+A page built from a plan returns the PLANNED THESIS and the title it
+actually printed, one under the other (2026-10-09). Nothing is compared and
+nothing is blocked: the agent reads them, and when they do not say the same
+thing it puts both in front of the consultant, who decides whether the page
+changes or the plan does.
 
 **The number is the only key (owner ruling 2026-10-08).** The first version
 matched the page's conclusion against the plan's thesis as text, normalised
@@ -400,6 +415,17 @@ Read the original: engine/layout_catalogue.py, docs/LAYOUT_LIMITS.md, and the
   gold); the legend reads High / Moderate / Low. A red was tried for one day;
   the owner saw it on a real deck and refused it, and there is no red anywhere
   in the pipeline now.
+- **A table rests on as many sources as it has rows (2026-10-09).** A table
+  unit's `source` takes one key or a list of keys; `row_sources` gives one
+  entry per row (a key, a list of keys, or empty to stand on the table's
+  own); `cell_sources` mirrors `cells` for a cell that cites something its
+  row does not. Each key becomes a claim of its own, so the footnote lists
+  every one, in the order a READER meets it going down the table. The marker
+  prints as a superscript after the row label, or after a cell's last
+  fragment when the cell names its own: the same marker the cell number
+  tokens have printed since 2026-09-17. A table that names no row and no
+  cell sources is exactly the page it was. Every other unit kind still takes
+  ONE key: a text unit is one statement, and two sources means two units.
 - **Nothing goes on the page that its source does not carry (2026-10-08).**
   Every sentence is carried by the source it cites, and a sentence already
   known to be unsupported - or hanging on a source that does not say it - is
@@ -590,6 +616,20 @@ engine/text_metrics.py, brand/dwdg/mapping.yaml.
     brings the real deck's furniture with it**, and a fixture set that
     happens to avoid that furniture proves nothing about the pages that
     carry it.
+12. **A field of the wrong SHAPE used to crash five hundred lines away from
+    the field (2026-10-09).** Two page_intents in build/standalone carry a
+    unit whose `source` is a list of keys; both died on `TypeError:
+    unhashable type: 'list'` in the source-map build, and a Desktop run on
+    2026-10-08 hit the same thing on a table, where the tool call came back
+    FAILED rather than refused. A failed tool call tells the agent nothing
+    it can act on, so it guesses. `page_intent.type_problems` now declares
+    the shape of every top-level and unit field and checks them at the
+    entrance, before anything reads them: the answer names the field, what
+    it takes and what came. The table is deliberately narrow: a text field
+    refuses a list or a mapping but accepts a number, because YAML reads
+    `date: 2026` as an int. Two declarations were wrong on the first pass
+    (a series `rows` is a mapping, `colors` may be a list) and the 885-page
+    spec regression found both; it is the only thing that could have.
 
 ---
 
@@ -693,7 +733,8 @@ build/pp_io/<deck>/deck_settings.yaml, build/pp_io/<deck>/research/sources.yaml.
 2. **The probe page's labels** (r68_ctl): column pitch 0.53 in, labels floated
    out of the bars on leader lines. It is warned about now; **the page itself
    is not fixed.** Fixing it means fewer columns or two pages.
-3. **The tool descriptions are 42,076 bytes** (render_page alone is 21,281).
+3. **The tool descriptions are 43,853 bytes** (render_page alone is 21,255;
+   measured 2026-10-09).
    The two largest blocks inside are FORMAT_SUMMARY (12,189 characters) and
    LAYOUT_CATALOGUE (6,018). The catalogue has already been split out into the
    `get_layout_catalogue` tool and render_page's description keeps only
@@ -710,15 +751,13 @@ build/pp_io/<deck>/deck_settings.yaml, build/pp_io/<deck>/research/sources.yaml.
    (s6.7).
 7. **The chart_full layout is broken** (the other face of master-session item
    1): the pipeline registers it but cannot build it.
-8. **"page numbers: FAIL" after a package append is a false alarm.** Each of
-   the 22 layout templates was cut out of the master with its own slide
-   number cached in the slide-number field's `<a:t>` (profile_row_stack
-   carries 18), and the package route writes the file without PowerPoint, so
-   nothing recalculates the cache. The QA check reads the cache and reports
-   every appended page as carrying the wrong number. Measured on 2026-10-08:
-   PowerPoint's own PDF export of a three-page deck drew 1, 2, 3, so the
-   consultant never sees a wrong number. The fix is to the CHECK (read the
-   field, not its cache), not to the pages; nothing is done yet.
+8. CLOSED 2026-10-09. The page-number check read the slide number cached in
+   the placeholder's `<a:t>`, which every layout template carries from the
+   deck it was cut out of and which the package route never recalculates. It
+   now reads the FIELD: a slide carrying a `slidenum` field is right by
+   construction, because PowerPoint computes it from the position; a
+   placeholder that is missing, or that prints a literal with no field
+   behind it, still fails. Verified on a six-page copy of plantest.
 9. **A thesis that drifts from the plan is no longer noticed.** The plan gate
    matches by page number now (s2), which is what makes an edited title
    workable; the cost is that a page whose conclusion has nothing to do with

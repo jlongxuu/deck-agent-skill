@@ -212,18 +212,35 @@ def deck_qa(deck_path, pages, log):
         if (slide.slide_layout.name or "").startswith("Cover"):
             covers += 1  # the cover carries no page number by design (deck rule since 2026-08-31)
             continue
-        got = None
+        # What makes a page number right is the FIELD, not the text cached
+        # under it (owner order 2026-10-09). Every one of the 22 layout
+        # templates was cut out of the master with its own number cached in
+        # <a:t> - profile_row_stack carries 18 - and the package append
+        # writes the file without PowerPoint, so nothing recalculates the
+        # cache. Reading the cache called three correctly numbered pages
+        # wrong; measured the same day, PowerPoint's own PDF export of that
+        # deck drew 1, 2, 3. So: the placeholder has to be there and it has
+        # to carry a slidenum field. A placeholder that prints a LITERAL
+        # instead is still checked against the position, because nothing
+        # will recalculate that one.
+        got, has_field = None, False
         for sh in slide.shapes:
             ph = sh._element.find(".//" + P_NS + "ph")
             if ph is not None and ph.get("type") == "sldNum":
+                has_field = any((f.get("type") or "") == "slidenum"
+                                for f in sh._element.iter(A_NS + "fld"))
                 got = "".join(t.text or "" for t in sh._element.iter(A_NS + "t")).strip()
-        if got != str(i):
-            wrong.append("slide %d reads %r" % (i, got))
+        if got is None:
+            wrong.append("slide %d carries no slide-number placeholder" % i)
+        elif not has_field and got != str(i):
+            wrong.append("slide %d prints the literal %r, with no slide-number field to "
+                         "recalculate it" % (i, got))
     if wrong:
         failed = True
         lines.append("page numbers: FAIL (%s)" % "; ".join(wrong))
     else:
-        lines.append("page numbers: PASS (%d slide(s) numbered in deck order%s)"
+        lines.append("page numbers: PASS (%d slide(s) carry a slide-number field, which PowerPoint "
+                     "computes from the slide's position%s)"
                      % (len(prs.slides) - covers, ", cover exempt" if covers else ""))
     # structure: one master, the pages' own layout set, no second theme
     st = package_structure(deck_path)

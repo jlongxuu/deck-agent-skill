@@ -1180,5 +1180,96 @@ check("a planned page whose shape has no layout is a PROBLEM, not a warning",
 check("the plan hash changes when a thesis changes",
       plan_hash(_rows92) != plan_hash([dict(_rows92[0], thesis="Something else"), _rows92[1]]))
 
+
+# ---- a table rests on as many sources as it has rows (owner 2026-10-09) ----
+# A Desktop run on 2026-10-08 wanted a five-row risk table on four sources,
+# passed a list of keys, and the tool came back FAILED rather than refused:
+# TypeError: unhashable type: 'list', 500 lines downstream of the field.
+from engine.page_intent import (source_keys as _sk94, table_row_source_keys as _trs94,
+                                table_source_keys as _tsk94, type_problems as _tp94)
+check("a source field is one key or a list of keys, and nothing is nothing",
+      _sk94("a") == ["a"] and _sk94(["a", "b"]) == ["a", "b"] and _sk94(None) == [])
+_u94 = {"id": "t", "kind": "table", "words": "Risks", "source": "d",
+        "row_labels": ["r1", "r2", "r3"], "col_labels": ["What"],
+        "cells": [["x"], ["y"], ["z"]],
+        "row_sources": ["a", None, "b"]}
+check("a row that names no source of its own stands on the table's",
+      _trs94(_u94) == [["a"], ["d"], ["b"]])
+check("the keys are numbered in the order a READER meets them, the table's own last",
+      _tsk94(_u94) == ["a", "d", "b"])
+check("a table that names no row and no cell sources prints no markers at all, exactly as before",
+      _trs94({k: v for k, v in _u94.items() if k != "row_sources"}) == [])
+
+def _table94(**over):
+    u = {"id": "risks", "kind": "table", "words": "Risks that decide it",
+         "row_labels": ["Trade rules", "Offtake", "Power"],
+         "col_labels": ["What it is", "What it turns on"],
+         "cells": [["Tariff reset", "European decision"],
+                   ["No signed deals", "Buyer talks"],
+                   ["Grid queue", "Utility plan"]],
+         "source": "dwdg"}
+    u.update(over)
+    return {"page": "p", "conclusion": "Three risks decide the plants", "argument_shape": "matrix",
+            "scope": "test perimeter", "layout": "data_table",
+            "sources": {k: {"label": "Label %s" % k, "kind": "url", "url": "https://example.org/%s" % k,
+                            "tier": "T2"} for k in ("dwdg", "alpha", "bravo")},
+            "units": [u]}
+
+_r94 = generate(_table94(row_sources=["alpha", "bravo", None]), tmp / "tbl94")
+_s94 = yaml.safe_load((tmp / "tbl94" / "spec.yaml").read_text())
+check("the spec carries one key list per row, after the fallback",
+      (_s94.get("content_table") or {}).get("row_source_keys") == [["alpha"], ["bravo"], ["dwdg"]])
+_c94 = yaml.safe_load((tmp / "tbl94" / "claims" / "page.yaml").read_text())["sections"][0]["claims"]
+check("one claim per source, so the footnote lists every one and numbers them in reading order",
+      [c["source"] for c in _c94] == ["alpha", "bravo", "dwdg"])
+_plain94 = generate(_table94(), tmp / "tbl94b")
+_sp94 = yaml.safe_load((tmp / "tbl94b" / "spec.yaml").read_text())
+check("a table with one source is byte for byte the page it always was: no row keys in the spec",
+      "row_source_keys" not in (_sp94.get("content_table") or {})
+      and [c["source"] for c in yaml.safe_load((tmp / "tbl94b" / "claims" / "page.yaml").read_text())
+           ["sections"][0]["claims"]] == ["dwdg"])
+try:
+    generate(_table94(row_sources=["alpha", "bravo"]), tmp / "tbl94c")
+    check("row_sources shorter than the rows is refused", False)
+except IntentError as _e94:
+    check("row_sources shorter than the rows is refused, with both counts",
+          "2 entry(ies), row_labels has 3" in str(_e94), str(_e94)[:120])
+_cs94 = generate(_table94(cell_sources=[["alpha", "bravo"], [], []]), tmp / "tbl94d")
+check("cell_sources reach the spec as keys per cell",
+      (yaml.safe_load((tmp / "tbl94d" / "spec.yaml").read_text())["content_table"]
+       .get("cell_source_keys") == [[["alpha"], ["bravo"]], [], []]))
+try:
+    generate({"page": "p", "conclusion": "One route", "argument_shape": "parallel",
+              "scope": "test perimeter",
+              "sources": {"a": {"label": "A", "kind": "document", "what": "f"},
+                          "b": {"label": "B", "kind": "document", "what": "f"}},
+              "units": [{"id": "r1", "kind": "text", "head": "One", "words": ["Something."], "source": ["a", "b"]},
+                        {"id": "r2", "kind": "text", "head": "Two", "words": ["Else."], "source": "a"}]},
+             tmp / "txt94")
+    check("a text unit with two sources is refused", False)
+except IntentError as _e94b:
+    check("a text unit with two sources is refused by name, and told how to say it instead",
+          "source is ONE source key" in str(_e94b) and "two statements" in str(_e94b), str(_e94b)[:140])
+
+# ---- field shapes, checked once at the entrance (owner 2026-10-09) ----
+check("a list where text belongs is named, with what was expected and what came",
+      any("conclusion takes text; got a list" in x for x in _tp94({"conclusion": ["a", "b"]})))
+check("text where a list belongs is named too",
+      any("units takes a list; got text" in x for x in _tp94({"units": "a unit"})))
+check("text where a whole number belongs is named",
+      any("decimals takes a whole number; got text" in x
+          for x in _tp94({"units": [{"id": "u", "kind": "series", "decimals": "two"}]})))
+check("a number for a text field is fine: YAML reads date: 2026 as an int and str() is the answer",
+      not _tp94({"units": [{"id": "u", "kind": "cover", "date": 2026}]}))
+check("the shapes real pages use are not refused: a series rows mapping, a colors list",
+      not _tp94({"units": [{"id": "u", "kind": "series", "rows": {"A": [1, 2]}, "colors": ["tx2"]}]}))
+try:
+    generate({"page": "p", "conclusion": ["not", "a", "sentence"], "argument_shape": "matrix",
+              "scope": "s", "units": []}, tmp / "ty94")
+    check("a wrong shape stops at the entrance", False)
+except IntentError as _e94c:
+    check("a wrong shape stops at the entrance rather than crashing somewhere downstream",
+          "conclusion takes text; got a list" in str(_e94c))
+
 print("selftest_page_intent: %s" % ("PASS" if not fails else "FAIL (%d)" % len(fails)))
 sys.exit(1 if fails else 0)

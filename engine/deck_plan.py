@@ -47,6 +47,21 @@ class PlanRefused(Exception):
     """A refusal a consultant should read, in plain words."""
 
 
+def as_list(value):
+    """A field that holds several things, whatever the agent sent.
+
+    `list("Tariff timeline")` is fifteen one-letter items, and that is what
+    the plan stored and printed on 2026-10-08: the consultant was shown an
+    evidence column spelled out a letter at a time. A bare string is ONE
+    item; a list is itself; nothing is nothing.
+    """
+    if value is None or value == "":
+        return []
+    if isinstance(value, (list, tuple)):
+        return [x for x in value if x is not None and str(x).strip() != ""]
+    return [value]
+
+
 def plan_path(deck_path):
     """build/pp_io/<deck name>/deck_plan.yaml - beside deck_settings.yaml,
     so the plan travels with the deck exactly as the settings do."""
@@ -193,12 +208,12 @@ def evidence_warnings(pages, source_keys):
     out = []
     have = set(source_keys or [])
     for p in pages:
-        unknown = [k for k in (p.get("sources") or []) if k not in have]
+        unknown = [k for k in as_list(p.get("sources")) if k not in have]
         if unknown:
             out.append("page %s cites source key(s) %s that the deck store does not hold; "
                        "save_source records them first, or they are gaps."
                        % (p.get("no"), ", ".join(sorted(unknown))))
-        if not (p.get("sources") or p.get("gaps")):
+        if not (as_list(p.get("sources")) or as_list(p.get("gaps"))):
             out.append("page %s names neither a source key nor a gap: say what evidence it stands on."
                        % p.get("no"))
     return out
@@ -210,7 +225,7 @@ def shared_claim_warnings(pages):
     out = []
     seen = {}
     for p in pages:
-        for k in (p.get("sources") or []):
+        for k in as_list(p.get("sources")):
             seen.setdefault(k, []).append(p.get("no"))
     for key, nos in sorted(seen.items()):
         if len(nos) > 2:
@@ -231,7 +246,71 @@ def deck_shape_warnings(pages):
     return out
 
 
-def check_plan(pages, deck_type, mapping_doc, source_keys=()):
+_FOOTNOTE_ROOM = {}
+
+
+def footnote_room(layout):
+    """(usable width in EMU, how many lines the page has room for) for a
+    layout's footnote, read off the layout template, or None when the layout
+    carries no footnote slot.
+
+    The room is measured to the BOTTOM OF THE SLIDE, not to the box: the
+    build extends the box downward before it gives up, so what finally
+    decides is the page edge.
+    """
+    if layout in _FOOTNOTE_ROOM:
+        return _FOOTNOTE_ROOM[layout]
+    from pptx import Presentation
+    from engine.resolve import FOOTNOTE_LINE_EMU
+    path = REPO / "brand" / "dwdg" / "layouts" / ("%s.pptx" % layout)
+    out = None
+    if path.exists():
+        try:
+            prs = Presentation(str(path))
+            slide_h = int(prs.slide_height)
+            sh = next((x for x in prs.slides[0].shapes if x.name == "slot_footnote"), None)
+            if sh is not None:
+                out = (int(sh.width), max(1, int((slide_h - int(sh.top)) // FOOTNOTE_LINE_EMU)))
+        except Exception:  # noqa: BLE001 - a template that cannot be read reports nothing
+            out = None
+    _FOOTNOTE_ROOM[layout] = out
+    return out
+
+
+def footnote_problems(pages, source_labels):
+    """Pages whose sources will not fit the footnote, measured on the theme
+    font before anything is built (owner order 2026-10-09).
+
+    render_page refuses a page whose footnote runs off the slide, and until
+    now the consultant found that out after confirming the plan. The count
+    of source keys and their labels are both in the plan, so the same
+    measurement runs here. The footnote line is the one build_footnote
+    writes, so what is measured is what would print.
+    """
+    from engine.text_metrics import measured_lines, theme_typefaces
+    face = (theme_typefaces(REPO / "brand" / "dwdg" / "layouts" / "data_table.pptx") or {}).get("minor")
+    out = []
+    for p in pages:
+        keys = as_list(p.get("sources"))
+        cands = as_list(p.get("candidates"))
+        if len(keys) < 2 or not cands:
+            continue
+        room = next((r for r in (footnote_room(c) for c in cands) if r), None)
+        if room is None:
+            continue
+        width, lines_room = room
+        text = "Sources: " + ";  ".join("%d. %s" % (i + 1, source_labels.get(k, k))
+                                        for i, k in enumerate(keys))
+        need = measured_lines(text, max(width - 182880, 457200), 8.0, typeface=face)
+        if need > lines_room:
+            out.append("page %s cites %d sources; their footnote needs %d line(s) and the page has room for "
+                       "%d. Cite fewer on this page, or split it in two, or shorten the labels in the deck "
+                       "store (at most three words each). The line measured was: %s"
+                       % (p.get("no"), len(keys), need, lines_room, text))
+    return out
+
+
+def check_plan(pages, deck_type, mapping_doc, source_keys=(), source_labels=None):
     """Everything the ENGINE can say about a plan. Returns a dict of lists:
     blocking problems (the plan cannot be confirmed), warnings (the
     consultant should see them), and the per-page shape verdicts."""
@@ -240,6 +319,9 @@ def check_plan(pages, deck_type, mapping_doc, source_keys=()):
         shape = p.get("argument_shape")
         build, blocked = candidates_for(shape, deck_type, mapping_doc)
         p["candidates"] = build
+        if shape and shape not in SHAPES:
+            problems.append("page %s: argument_shape %r is not one of the nine. They are: %s."
+                            % (p.get("no"), shape, ", ".join(SHAPES)))
         trouble = shape_problem(shape, deck_type, mapping_doc)
         per_page.append({"no": p.get("no"), "argument_shape": shape,
                          "candidates": build, "not_buildable": blocked,
@@ -256,6 +338,7 @@ def check_plan(pages, deck_type, mapping_doc, source_keys=()):
     warnings += series_warnings(pages)
     warnings += evidence_warnings(pages, source_keys)
     warnings += shared_claim_warnings(pages)
+    problems += footnote_problems(pages, source_labels or {})
     return {"problems": problems, "warnings": warnings, "pages": per_page}
 
 
@@ -274,6 +357,12 @@ AGENT_CHECKS = [
                      "Where it is not, say what is missing and at what tier it would have to be."),
     ("so what", "Read each thesis and ask 'so what'. A thesis that only states a figure, a share or "
                 "a growth rate is evidence, not a conclusion; say so and propose the judgement."),
+    # owner order 2026-10-09, out of the live run: a page titled "trade rules
+    # are the risk" carried five rows of which three were trade rules
+    ("coverage", "Read each thesis against everything that page will hold: every row, every column, "
+                 "every card. A thesis that covers only part of what is on the page is the wrong "
+                 "thesis for it. Say which items the thesis leaves out, and propose either a thesis "
+                 "that covers them all or a page that carries only what the thesis claims."),
 ]
 
 
@@ -286,5 +375,5 @@ def agent_check_text():
     for kind, what in AGENT_CHECKS:
         out.append("  %-14s %s" % (kind, what))
     out.append("Write 'none' against a kind you find nothing for. A plan shown to a consultant "
-               "without these four lines is not finished.")
+               "without a line for every kind above is not finished.")
     return "\n".join(out)
