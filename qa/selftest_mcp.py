@@ -487,5 +487,90 @@ check("the writing rules tell the consultant what to run after editing chart dat
 check("appending a table page is documented as clipboard-free",
       "does not use the clipboard" in _rp82)
 
+
+# ---- nothing goes on a page its source does not carry (owner 2026-10-08) ----
+_wr94 = _srv78.HANDLERS["get_writing_rules"]({})
+check("render_page's rules say a known-unsupported sentence is fixed BEFORE the build",
+      "carried by the source it cites" in _rp82 and "never build it meaning to come back" in _rp82)
+check("and that an unevidenced word in the title changes the title, which changes the plan",
+      "A word in the title with no" in _rp82 and "confirm it" in _rp82)
+check("the writing rules carry the same rule in full",
+      "Nothing goes on the page that its source does not carry" in _wr94
+      and "the round that never" in _wr94)
+
+# ---- the plan gate matches by page NUMBER (owner ruling 2026-10-08) ----
+# The first version matched the page's conclusion against the plan's thesis
+# as text. The live run on 2026-10-08 had the owner strike one word from a
+# title, and a one-word edit is enough to make a page stop being the page it
+# is. These fixtures hold the number as the only key and the text as none.
+import os as _os94, tempfile as _tf94, json as _js94, shutil as _sh94
+sys.path.insert(0, str(REPO))
+from engine.deck_plan import plan_path as _pp94, save_plan as _sp94
+_tmp94 = Path(_tf94.mkdtemp(prefix="dwdg_plan_gate_"))
+_deck94 = _tmp94 / "gatetest.pptx"
+_deck94.write_bytes(b"")                    # the gate reads the plan, never the pptx
+_state94 = _tmp94 / "state.json"
+_state94.write_text(_js94.dumps({"active": {"deck_name": "gatetest", "path": str(_deck94),
+                                            "name": "gatetest.pptx", "pages": []}, "decks": {}}))
+_old94 = _os94.environ.get("DWDG_LIVE_DECK_STATE")
+_os94.environ["DWDG_LIVE_DECK_STATE"] = str(_state94)
+try:
+    _intent94 = {"conclusion": "A thesis nobody planned, in nobody's words",
+                 "series": "the set", "layout": None}
+    check("a deck with no plan at all still builds single pages, gate silent",
+          _srv78._plan_gate(_intent94) is None)
+    check("but plan_page on a deck with no plan is refused rather than ignored",
+          "no deck plan" in (_srv78._plan_gate(_intent94, 1) or ""))
+    _rows94 = [{"no": 1, "section": "s", "thesis": "Phosphate is the entry point",
+                "why_here": "opens", "argument_shape": "parallel", "series": "the set",
+                "evidence": [], "sources": [], "gaps": [],
+                "candidates": ["headed_columns", "main_with_sidebar"]},
+               {"no": 2, "section": "s", "thesis": "Cobalt follows", "why_here": "second",
+                "argument_shape": "parallel", "series": "the set", "evidence": [],
+                "sources": [], "gaps": [], "candidates": ["headed_columns"]}]
+    _sp94(_deck94, {"deck": str(_deck94), "confirmed": False, "hash": "x", "pages": _rows94})
+    _r94 = _srv78._plan_gate(_intent94)
+    check("a page built against a plan without plan_page is refused and told to pass it",
+          "plan_page" in (_r94 or "") and "1, 2" in (_r94 or ""))
+    check("an unconfirmed plan refuses the page it names, by number",
+          "not confirmed yet (page 2" in (_srv78._plan_gate(_intent94, 2) or ""))
+    _sp94(_deck94, {"deck": str(_deck94), "confirmed": True, "hash": "x", "pages": _rows94})
+    check("a thesis that matches NOTHING in the plan builds anyway: the text is not a key",
+          _srv78._plan_gate(_intent94, 1) is None)
+    check("a page number the plan does not carry is refused and the real numbers named",
+          "there is no page 99" in (_srv78._plan_gate(_intent94, 99) or ""))
+    check("plan_page that is not a number is refused rather than guessed at",
+          "an integer" in (_srv78._plan_gate(_intent94, "two") or ""))
+    check("the series is still checked on the row the number found",
+          "carries series" in (_srv78._plan_gate(dict(_intent94, series="another set"), 1) or ""))
+    check("a layout outside that row's candidates is still refused",
+          "may take" in (_srv78._plan_gate(dict(_intent94, layout="data_table"), 2) or ""))
+    check("and a layout the row does allow passes",
+          _srv78._plan_gate(dict(_intent94, layout="headed_columns"), 1) is None)
+finally:
+    if _old94 is None:
+        _os94.environ.pop("DWDG_LIVE_DECK_STATE", None)
+    else:
+        _os94.environ["DWDG_LIVE_DECK_STATE"] = _old94
+    _sh94.rmtree(_tmp94, ignore_errors=True)
+    _sh94.rmtree(Path(_pp94(_deck94)).parent, ignore_errors=True)
+
+# ---- the plan table cuts nothing short (owner order 2026-10-08) ----
+_long94 = ["chart_over_cards", "chart_with_table", "combo_column_line_with_insights",
+           "stacked_column_with_insights"]
+_tbl94 = "\n".join(_srv78._plan_table([
+    {"no": 1, "section": "Opportunities in the battery chain", "thesis": "T one",
+     "why_here": "W one", "argument_shape": "single_message_with_evidence",
+     "series": "Morocco battery opportunities", "candidates": _long94,
+     "evidence": [], "sources": [], "gaps": []},
+    {"no": 2, "section": "What next", "thesis": "T two", "why_here": "W two",
+     "argument_shape": "parallel", "series": None, "candidates": ["main_with_sidebar"],
+     "evidence": [], "sources": [], "gaps": []}]))
+check("every layout name is printed whole, the one the first run cut to 'main_with_si' included",
+      all(n in _tbl94 for n in _long94 + ["main_with_sidebar"]))
+check("no line of the table ends mid-word in a layout name", "main_with_si\n" not in _tbl94)
+check("the long section and the long shape survive too",
+      "Opportunities in the battery chain" in _tbl94 and "single_message_with_evidence" in _tbl94)
+
 print("selftest_mcp: %s" % ("PASS" if not fails else "FAIL (%d)" % len(fails)))
 sys.exit(1 if fails else 0)

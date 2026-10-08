@@ -140,6 +140,25 @@ wants boxes or rows. The rule is about the order, not about overruling
 anyone: propose, then follow. Never go straight to boxes without saying what
 the content is.
 
+## Nothing goes on the page that its source does not carry
+
+Every sentence on a page is carried by the source it cites. If you already
+know a sentence has no source behind it, or that the source it hangs on does
+not say that, fix it or cut it **before** the page is built. Building it and
+meaning to come back is not a plan; it is how an unsupported sentence reaches
+a client, because the round that was going to fix it is the round that never
+comes.
+
+A word in the TITLE with no evidence behind it is the same failure, and it
+costs more: the title is the page's claim. Change the title. A changed title
+changes the plan, so propose the plan again and have the consultant confirm
+it before the page is rebuilt.
+
+On 2026-10-08 a page was built whose title named a mineral the page carried
+no evidence for, with one bullet hanging on a source that did not make that
+claim; both were known at the time and left for "the last round". That is the
+case this rule closes.
+
 ## The brief's "data to collect" is a delivery list
 
 Every item the brief lists under data to collect is reported back, one by

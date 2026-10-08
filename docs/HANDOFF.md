@@ -34,7 +34,7 @@ not read YAML and do not open a terminal.
 
 **The Desktop agent**: the conversation in Claude Desktop with the dwdg-deck
 MCP server attached. **It can already take a consultant's request on its own;
-a development conversation is no longer a step on the path.** The 17 tools
+a development conversation is no longer a step on the path.** The public tools
 cover the whole main line - start a deck, make a page, edit a page, delete and
 reorder, manage sources, read the catalogue - and the rules are all written
 into the tool descriptions (42,076 bytes of tools/list), which the agent reads
@@ -91,7 +91,7 @@ The modules in one line each:
 | engine/text_metrics.py | Every ruler for text: character model, real-font measurement, theme fonts |
 | engine/layout_catalogue.py | The layout catalogue, generated from the mapping |
 | engine/deck_paths.py | Where a deck's own files live (the one place that derives it) |
-| mcp/server.py | The MCP layer: 17 public tools, where the description IS the rule |
+| mcp/server.py | The MCP layer: the public tools, where the description IS the rule |
 
 ---
 
@@ -179,11 +179,21 @@ carries a hash over the pages: `confirm_deck_plan` stamps it with the
 consultant's words, and editing any page afterwards changes the hash so the
 confirmation no longer matches.
 
-While a plan exists and is NOT confirmed, `render_page` refuses every page in
-it and says to show the plan to the consultant first. Once confirmed, a page
-must match its planned series, and a layout it names must be one of that
-page's candidates. Changing a thesis, a shape, or adding or dropping a page
-means proposing the plan again and a fresh confirmation.
+Once a deck has a plan, every `render_page` call carries `plan_page`: the
+page's number in the plan. The engine takes that row and checks the page
+against it. While the plan is NOT confirmed, `render_page` refuses every page
+in it and says to show the plan to the consultant first. Once confirmed, a
+page must match its planned series, and a layout it names must be one of that
+page's candidates. Adding or dropping a page means proposing the plan again
+and a fresh confirmation.
+
+**The number is the only key (owner ruling 2026-10-08).** The first version
+matched the page's conclusion against the plan's thesis as text, normalised
+for case and spacing but otherwise exact, so that the agent need not pass a
+row number. It works until the consultant edits a title, which is the most
+ordinary thing they do: on 2026-10-08 the owner struck one word from a page's
+title, and one word is enough to make a page stop being the page it is. The
+thesis is no longer a key of any kind. The cost is recorded as open item 9.
 
 **Two things to run after editing a chart's data.** Once a consultant has
 edited the datasheet in think-cell:
@@ -390,6 +400,16 @@ Read the original: engine/layout_catalogue.py, docs/LAYOUT_LIMITS.md, and the
   gold); the legend reads High / Moderate / Low. A red was tried for one day;
   the owner saw it on a real deck and refused it, and there is no red anywhere
   in the pipeline now.
+- **Nothing goes on the page that its source does not carry (2026-10-08).**
+  Every sentence is carried by the source it cites, and a sentence already
+  known to be unsupported - or hanging on a source that does not say it - is
+  fixed or cut BEFORE the page is built, never built and revisited. A word in
+  the TITLE with no evidence means the title changes, and a changed title
+  changes the plan: propose it again and have the consultant confirm it. Out
+  of the live run of 2026-10-08, where a page went out with an unevidenced
+  mineral in its title and a bullet hanging on a source that did not make the
+  claim, both known at the time and left for "the last round". It is in
+  render_page's RULES IN BRIEF and in docs/SLIDE_WRITING_RULES.md.
 - **verbatim**: an attributed quotation is exempt from the house-style gates,
   and the report carries a `WARN [verbatim-exempt]` line naming who said it.
 - **Five writing rules added 2026-10-05**, all out of real pages: (1) the
@@ -550,6 +570,26 @@ engine/text_metrics.py, brand/dwdg/mapping.yaml.
     The general lesson: **the frame the master draws is not the frame of the
     finished page** - PowerPoint moves it. Any geometry that sits exactly on a
     line needs a render allowance, and needs reading back after the write.
+11. **A layout template carries the speaker notes of the deck it was cut
+    from, and that cost a consultant a whole append (2026-10-08).** Measured:
+    **11 of the 22** files in brand/dwdg/layouts link a notes slide, and four
+    of them are layouts the generator can build - cover_title,
+    headed_columns, main_with_sidebar, profile_row_stack. profile_row_stack's
+    holds **2,352 characters** of French notes about offshore robot
+    inspections. Every page built on those four inherited it. The package
+    append walks the page's relationships and had no branch for
+    `ppt/notesSlides/`, so it fell to `raise MergeRefused("the page
+    references %s, which this path does not know how to move")`, the deck was
+    restored from its backup, and nothing landed. Two things kept it hidden
+    until a consultant hit it: the package route's two fixtures use a
+    data_table page and a chart page, and **neither of those templates
+    carries a notes slide**. Fixed at both ends - `build_page` drops the
+    inherited notes slide from every page it builds, and `plan_append` drops
+    the relationship rather than refusing, so pages built before the fix
+    still go in. The general lesson: **a template cut out of a real deck
+    brings the real deck's furniture with it**, and a fixture set that
+    happens to avoid that furniture proves nothing about the pages that
+    carry it.
 
 ---
 
@@ -670,6 +710,21 @@ build/pp_io/<deck>/deck_settings.yaml, build/pp_io/<deck>/research/sources.yaml.
    (s6.7).
 7. **The chart_full layout is broken** (the other face of master-session item
    1): the pipeline registers it but cannot build it.
+8. **"page numbers: FAIL" after a package append is a false alarm.** Each of
+   the 22 layout templates was cut out of the master with its own slide
+   number cached in the slide-number field's `<a:t>` (profile_row_stack
+   carries 18), and the package route writes the file without PowerPoint, so
+   nothing recalculates the cache. The QA check reads the cache and reports
+   every appended page as carrying the wrong number. Measured on 2026-10-08:
+   PowerPoint's own PDF export of a three-page deck drew 1, 2, 3, so the
+   consultant never sees a wrong number. The fix is to the CHECK (read the
+   field, not its cache), not to the pages; nothing is done yet.
+9. **A thesis that drifts from the plan is no longer noticed.** The plan gate
+   matches by page number now (s2), which is what makes an edited title
+   workable; the cost is that a page whose conclusion has nothing to do with
+   its planned thesis builds without a word. The series and the layout are
+   still checked. Whether the drift is worth a line of output is for the
+   owner to say.
 
 ---
 
@@ -683,9 +738,12 @@ brand/dwdg/
                                  (generated; not in the repository)
 
 engine/                          the pipeline (the table in s1)
-mcp/server.py                    the MCP layer, 17 public tools
+mcp/server.py                    the MCP layer, 19 public tools (s2 names them)
 qa/selftest_*.py                 14 self-tests; all must pass every round
 engine/deck_plan.py              the deck plan: storage, checks, shape verdicts
+engine/package_merge.py          the clipboard-free append; drops the inherited notes slide
+scripts/dev/regress_specs.py     every page_intent re-specced and compared with a baseline
+build/regress/specs_rNN.json     those baselines (generated; not in the repository)
 qa/fixtures/claims_demo/         the de-identified claim registry the tests read
 qa/fixtures/research_demo.md     the de-identified research file the tests read
 config/style_rules.md            the 14 house-style rules (feeds the prompts and the gates)

@@ -498,19 +498,32 @@ def _plan_context():
 
 
 def _plan_table(pages):
-    out = ["%-3s %-14s %-12s %-28s %s" % ("#", "section", "shape", "layouts the engine can build", "series")]
+    """One block per page, with nothing cut short (owner order 2026-10-08).
+    The first live run showed a consultant "main_with_si": a layout name cut
+    in half is a layout nobody can look up, and the candidate list is the
+    column that overflows first. Column widths come from the rows themselves,
+    and every long field gets a wrapped line of its own.
+    """
+    import textwrap
+    def _w(key, head):
+        return max([len(head)] + [len(str(p.get(key) or "")) for p in pages])
+    w_no, w_sec, w_sh = _w("no", "#"), _w("section", "section"), _w("argument_shape", "shape")
+    out = ["%-*s  %-*s  %-*s  %s" % (w_no, "#", w_sec, "section", w_sh, "shape", "series")]
     for p in pages:
-        out.append("%-3s %-14s %-12s %-28s %s"
-                   % (p.get("no"), (p.get("section") or "")[:14], (p.get("argument_shape") or "")[:12],
-                      ", ".join(p.get("candidates") or [])[:28] or "NONE - see the problems below",
-                      p.get("series") or ""))
-        out.append("     thesis:    %s" % (p.get("thesis") or "(missing)"))
-        out.append("     why_here:  %s" % (p.get("why_here") or "(missing)"))
-        ev = ", ".join(p.get("evidence") or []) or "(none named)"
-        out.append("     evidence:  %s" % ev)
-        out.append("     sources:   %s" % (", ".join(p.get("sources") or []) or "(none)"))
+        out.append("%-*s  %-*s  %-*s  %s"
+                   % (w_no, p.get("no"), w_sec, p.get("section") or "",
+                      w_sh, p.get("argument_shape") or "", p.get("series") or ""))
+        fields = [("thesis", p.get("thesis") or "(missing)"),
+                  ("why_here", p.get("why_here") or "(missing)"),
+                  ("layouts", ", ".join(p.get("candidates") or []) or "NONE - see the problems below"),
+                  ("evidence", ", ".join(p.get("evidence") or []) or "(none named)"),
+                  ("sources", ", ".join(p.get("sources") or []) or "(none)")]
         if p.get("gaps"):
-            out.append("     gaps:      %s" % "; ".join(p["gaps"]))
+            fields.append(("gaps", "; ".join(p["gaps"])))
+        for label, text in fields:
+            head = "     %-10s " % (label + ":")
+            out += textwrap.wrap(text, width=100, initial_indent=head,
+                                 subsequent_indent=" " * len(head)) or [head.rstrip()]
     return out
 
 
@@ -562,7 +575,8 @@ def t_propose_deck_plan(args):
     out += ["", agent_check_text(), "",
             "plan hash %s. Show this table, the problems, the warnings and your own four lines to "
             "the consultant AND STOP. When they say yes, call confirm_deck_plan with their words. "
-            "Until then render_page refuses the pages in this plan." % doc["hash"]]
+            "Until then render_page refuses the pages in this plan; afterwards it builds them one "
+            "at a time, each call carrying that page's number in plan_page." % doc["hash"]]
     return "\n".join(out)
 
 
@@ -593,7 +607,8 @@ def t_confirm_deck_plan(args):
     doc["hash"] = now
     save_plan(deck, doc)
     return ("deck plan for %s CONFIRMED at hash %s.\nconsultant said: %s\n\n"
-            "render_page may now build the pages in this plan. Each page takes its series and its "
+            "render_page may now build the pages in this plan, one call per page, each carrying that "
+            "page's number in plan_page. Each page takes its series and its "
             "thesis from the plan, and its layout must be one of that page's candidates. To change "
             "anything - a thesis, a shape, a page added or dropped - call propose_deck_plan again "
             "and have the consultant confirm the new plan." % (deck.name, now, said))
@@ -1274,13 +1289,19 @@ def tiers_section(tiers):
     return out
 
 
-def _plan_gate(parsed):
+def _plan_gate(parsed, plan_page=None):
     """Refusal text when this page_intent belongs to a deck plan that is not
     confirmed, or departs from a confirmed one. None when it may be built.
 
-    Matching is by the page's own thesis: the conclusion of a page_intent is
-    the thesis the plan carries for it, so the plan row is found without the
-    agent having to pass a row number (owner order 2026-10-07).
+    The plan row is found BY ITS NUMBER, which render_page carries in
+    `plan_page` (owner ruling 2026-10-08). The first version matched the
+    page's conclusion against the plan's thesis as text, normalised for case
+    and spacing but otherwise exact. That makes the gate break on the most
+    ordinary thing a consultant does: the live run on 2026-10-08 had the
+    owner strike one word from a page's title, and a one-word edit is enough
+    to make a page stop being the page it is. The thesis is no longer a key
+    of any kind; the number is. What the gate still checks on the row it
+    finds is the series and that a named layout is one the plan settled.
     """
     try:
         from engine.deck_plan import load_plan
@@ -1291,28 +1312,37 @@ def _plan_gate(parsed):
         _st, act = require_active_deck()
     except LiveDeckRefused:
         return None          # no active deck, no plan to obey
+    deck_name = Path(act["path"]).name
     doc = load_plan(Path(act["path"]))
-    if not doc or not (doc.get("pages") or []):
+    pages = (doc or {}).get("pages") or []
+    if not pages:
+        if plan_page is not None:
+            return ("REFUSED: %s has no deck plan, so plan_page %s points at nothing. Build the "
+                    "page without plan_page, or call propose_deck_plan first.\nnothing was built."
+                    % (deck_name, plan_page))
         return None
-    def _norm(s):
-        return " ".join(str(s or "").lower().split())
-    want = _norm(parsed.get("conclusion"))
-    row = next((p for p in doc["pages"] if _norm(p.get("thesis")) == want), None)
+    nos = [p.get("no") for p in pages]
+    if plan_page is None:
+        return ("REFUSED: %s has a deck plan covering page(s) %s, and render_page needs to know "
+                "which one this is: pass plan_page.\nTo build a page the plan does not carry, put "
+                "it in the plan first (propose_deck_plan) - a page outside the plan is a change to "
+                "the plan.\nnothing was built."
+                % (deck_name, ", ".join(str(n) for n in nos)))
+    try:
+        want_no = int(plan_page)
+    except (TypeError, ValueError):
+        return ("REFUSED: plan_page takes the page number from the deck plan (an integer); got %r."
+                "\nnothing was built." % (plan_page,))
+    row = next((p for p in pages if str(p.get("no")) == str(want_no)), None)
     if row is None:
-        if not doc.get("confirmed"):
-            return ("REFUSED: %s has a deck plan that the consultant has not confirmed, and this "
-                    "page is not in it.\nShow the plan to the consultant, call confirm_deck_plan "
-                    "with their words, then build.\nTo build a page the plan does not carry, put "
-                    "it in the plan first (propose_deck_plan) - a page outside the plan is a change "
-                    "to the plan.\nnothing was built." % Path(act["path"]).name)
-        return ("REFUSED: this page is not in the confirmed deck plan for %s. Its thesis matches no "
-                "planned page.\nAdding or changing a page means proposing the plan again and having "
-                "the consultant confirm it.\nnothing was built." % Path(act["path"]).name)
+        return ("REFUSED: the deck plan for %s carries page(s) %s; there is no page %d in it.\n"
+                "Adding a page means proposing the plan again and having the consultant confirm "
+                "it.\nnothing was built." % (deck_name, ", ".join(str(n) for n in nos), want_no))
     if not doc.get("confirmed"):
         return ("REFUSED: the deck plan for %s is not confirmed yet (page %s of the plan).\n"
                 "Show the plan to the consultant, wait for them to agree, then call "
                 "confirm_deck_plan with their own words.\nnothing was built."
-                % (Path(act["path"]).name, row.get("no")))
+                % (deck_name, row.get("no")))
     want_series, has_series = row.get("series"), parsed.get("series")
     if (want_series or None) != (has_series or None):
         return ("REFUSED: page %s of the confirmed plan carries series %r; this page_intent carries "
@@ -1354,7 +1384,7 @@ def t_render_page(args):
         return "page_intent refused; nothing was built:\n%s" % exc
     # the deck plan gate (owner order 2026-10-07): a page that belongs to a
     # plan is built from the plan, and only after the consultant confirmed it
-    _plan_note = _plan_gate(parsed)
+    _plan_note = _plan_gate(parsed, args.get("plan_page"))
     if _plan_note:
         return _plan_note
     if append or replace_no is not None:
@@ -1700,7 +1730,8 @@ TOOLS = [
      "description": (
          "Call get_writing_rules first, and get_deck_settings once per session before the first page; obey every "
          "rule it returns. For TWO PAGES OR MORE call propose_deck_plan first and build nothing "
-         "until the consultant has confirmed the plan. Then write the page_intent. "
+         "until the consultant has confirmed the plan; then build each page with its plan_page. "
+         "Then write the page_intent. "
          "Produces ONE slide from a page_intent (no storyline, no lock, no claim registry): "
          "generates the spec and a private claim set, runs the standalone build, fills the "
          "think-cell chart and exports a preview PNG. Returns preview path / final.pptx path / "
@@ -1718,8 +1749,8 @@ TOOLS = [
          "consultant's machine and cannot see your files.\n"
          "RULES IN BRIEF (each one blocks the page):\n"
          "- Two pages or more are PLANNED before any is built: propose_deck_plan, show what it returns "
-         "to the consultant, stop. Build only after confirm_deck_plan carries their words. One page "
-         "needs no plan and goes straight here.\n"
+         "to the consultant, stop. Build only after confirm_deck_plan carries their words, and give "
+         "each page its plan_page. One page needs no plan and goes straight here.\n"
          "- House style bans: X-not-Y and rather-than / instead-of, dashes, vague quantifiers, invented "
          "acronyms, jargon. Full rules in get_writing_rules.\n"
          "- Read what the CONTENT is before the shape the brief drew: N objects compared on the same M "
@@ -1730,6 +1761,11 @@ TOOLS = [
          "like, then wait for the consultant to agree - never try a layout to find out whether it fits. If a "
          "layout still fails after they agree, report the refusal text verbatim and offer the alternative.\n"
          "- Every figure is a {token} pointing at a sourced number; never typed digits.\n"
+         "- Every sentence on the page must be carried by the source it cites. If you already know a "
+         "sentence has no source, or that the source it hangs on does not say it, fix it or cut it "
+         "BEFORE you build - never build it meaning to come back. A word in the title with no "
+         "evidence behind it means the title changes, and a changed title changes the plan: propose "
+         "it again and have the consultant confirm it.\n"
          "- A figure with no source key in the deck store (list_sources) or in the page: STOP and ask the "
          "consultant for the source; never search for one yourself, never guess a key. save_source records what "
          "the consultant confirms, then the page_intent cites it.\n"
@@ -1773,6 +1809,8 @@ TOOLS = [
                          "description": "the page_intent as YAML text (recommended), or a .yaml path on this machine"},
          "out_dir": {"type": "string",
                      "description": "output directory; defaults to build/standalone/<page or conclusion slug>; an existing directory is never overwritten (-2, -3 suffix)"},
+         "plan_page": {"type": "integer",
+                       "description": "the page's number in the deck plan. REQUIRED once the active deck has a plan: the engine takes that row of the plan and checks this page against it. A deck with no plan does not take it"},
          "open_in_powerpoint": {"type": "boolean", "default": False,
                                 "description": "after a successful build, open the final.pptx in PowerPoint (the tool remembers which document it opened)"},
          "append": {"type": "boolean", "default": False,

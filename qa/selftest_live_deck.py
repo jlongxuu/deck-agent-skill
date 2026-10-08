@@ -475,6 +475,80 @@ if _TBL79.exists():
     _sh78.rmtree(Path(REPO) / "build" / "pp_io" / _deck79.stem, ignore_errors=True)
 
 
+# ---- a page that carries a notes slide (owner order 2026-10-08) ----
+# The live test on 2026-10-08 lost the whole append of plantest page 1:
+# plan_append walked the slide's relationships, found ../notesSlides/
+# notesSlide11.xml, matched no branch and refused. Eleven of the twenty-two
+# files in brand/dwdg/layouts were cut out of a deck that had speaker notes,
+# so four BUILDABLE layouts - cover_title, headed_columns, main_with_sidebar,
+# profile_row_stack - hand every page they build a notes slide with someone
+# else's text on it. The two fixtures above use a data_table page and a chart
+# page, and neither of those templates carries one, which is why nothing
+# caught this until a consultant hit it.
+from engine.package_merge import drop_inherited_notes as _drop93
+_LAYDIR93 = Path(REPO) / "brand/dwdg/layouts"
+_with_notes93 = []
+for _lay93 in sorted(_LAYDIR93.glob("*.pptx")):
+    _z93 = _zf79.ZipFile(str(_lay93))
+    _rel93 = [n for n in _z93.namelist() if _re79.fullmatch(r"ppt/slides/_rels/slide\d+\.xml\.rels", n)]
+    if _rel93 and "notesSlides/" in _z93.read(_rel93[0]).decode("utf8", "ignore"):
+        _with_notes93.append(_lay93.stem)
+check("the layout templates really do ship a notes slide, profile_row_stack among them",
+      "profile_row_stack" in _with_notes93 and len(_with_notes93) >= 4)
+_copy93 = tmp / "notes_template.pptx"
+_copy93.parent.mkdir(parents=True, exist_ok=True)
+_sh78.copy(_LAYDIR93 / "profile_row_stack.pptx", _copy93)
+_gone93 = _drop93(_copy93)
+check("drop_inherited_notes takes that notes slide out and says how much text went",
+      len(_gone93) == 1 and _gone93[0][1] > 100)
+check("and the file it leaves carries no notes slide at all",
+      not [n for n in _zf79.ZipFile(str(_copy93)).namelist() if "notesSlides/" in n])
+check("running it again finds nothing left to drop", _drop93(_copy93) == [])
+
+if _TBL79.exists():
+    # the table fixture page with a notes slide grafted on: the same shape
+    # the live failure had, without depending on a client page being on disk
+    _doc93 = dict(_zip_dict(_TBL79))
+    _doc93["ppt/notesSlides/notesSlide11.xml"] = (
+        b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        b'<p:notes xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+        b' xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'
+        b'<p:cSld><p:spTree/></p:cSld></p:notes>')
+    _doc93["ppt/notesSlides/_rels/notesSlide11.xml.rels"] = (
+        b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        b'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        b'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+        b'relationships/slide" Target="../slides/slide1.xml"/></Relationships>')
+    _relkey93 = "ppt/slides/_rels/slide1.xml.rels"
+    _doc93[_relkey93] = _doc93[_relkey93].replace(
+        b"</Relationships>",
+        b'<Relationship Id="rId900" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+        b'relationships/notesSlide" Target="../notesSlides/notesSlide11.xml"/></Relationships>')
+    _page93 = tmp / "page_with_notes.pptx"
+    with _zf79.ZipFile(str(_page93), "w", _zf79.ZIP_DEFLATED) as _zw93:
+        for _n93, _d93 in _doc93.items():
+            _zw93.writestr(_n93, _d93)
+    _deck93 = make_empty_deck(tmp / "notes" / "notes_deck.pptx")
+    _plan93 = plan_append(_zip_dict(_page93), _zip_dict(_deck93))
+    check("plan_append no longer refuses a page that carries a notes slide",
+          not any("notesSlides" in v for v in _plan93.values()))
+    from engine.package_merge import _rewrite_slide_rels as _rws93
+    _before93 = _doc93[_relkey93].decode("utf8", "ignore").count("<Relationship ")
+    _after93 = _rws93(_doc93[_relkey93], _plan93).decode("utf8", "ignore")
+    check("the notes relationship goes with it, and every other relationship stays",
+          "notesSlide" not in _after93 and _after93.count("<Relationship ") == _before93 - 1)
+    _r93 = append_page_by_package(_page93, _deck93, log=lambda *_a, **_k: None, keep_backup=False)
+    check("the page lands, which is what the live run could not do", _r93["slide"] == 2)
+    check("and no notes slide and no dangling notes relationship land with it",
+          not [n for n in _zf79.ZipFile(str(_deck93)).namelist() if "notesSlides/" in n]
+          and not any("notesSlide" in _zf79.ZipFile(str(_deck93)).read(n).decode("utf8", "ignore")
+                      for n in _zf79.ZipFile(str(_deck93)).namelist()
+                      if _re79.fullmatch(r"ppt/slides/_rels/slide\d+\.xml\.rels", n)))
+    check("gate 0 accepts the deck the notes-carrying page landed in",
+          not __import__("engine.verify_stamp", fromlist=["x"]).package_structure_violations(_deck93))
+    _sh78.rmtree(Path(REPO) / "build" / "pp_io" / _deck93.stem, ignore_errors=True)
+
+
 # ---- which route an append takes (owner order 2026-10-06) ----
 from engine.live_deck import page_takes_package_route
 if _TBL79.exists():

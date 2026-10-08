@@ -23,7 +23,9 @@ What it does, in the order the feasibility report set out:
 
 The slide LAYOUT is not copied: the page points at the layout of the same
 name in the target, and the two packages' layouts are compared byte for byte
-first, so a page can never land on a layout that looks different.
+first, so a page can never land on a layout that looks different. The page's
+NOTES SLIDE is not copied either, and its relationship is dropped with it:
+see plan_append.
 
 Nothing is written over the target until the result has passed gate 0: the
 new package is assembled in a temporary file, checked there, and only then
@@ -165,6 +167,18 @@ def plan_append(src_parts, dst_parts, allow_charts=False):
         part = posixpath.normpath(posixpath.join("ppt/slides", target))
         if part.startswith("ppt/slideLayouts/"):
             continue  # not copied: the target's own layout of that name
+        if part.startswith("ppt/notesSlides/"):
+            # DROPPED, not moved (owner order 2026-10-08). Eleven of the
+            # twenty-two layout templates were cut out of a deck that had
+            # speaker notes, so the page final inherits a notes slide with
+            # someone else's text on it - profile_row_stack carries 2,352
+            # characters about offshore robot inspections. Nothing on the
+            # page-building side writes notes (set_notes is an edit_page op
+            # on a page already in the deck), so a notes slide reaching
+            # here is always that inheritance. It used to fall through to
+            # the refusal below and cost the consultant the whole append.
+            # _rewrite_slide_rels takes the relationship out with it.
+            continue
         if part.startswith("ppt/tags/"):
             rename[part] = "ppt/tags/tag%d.xml" % tag_n; tag_n += 1
         elif part.startswith("ppt/embeddings/") and part.endswith(".bin"):
@@ -194,7 +208,12 @@ def plan_append(src_parts, dst_parts, allow_charts=False):
 
 
 def _rewrite_slide_rels(rel_xml, rename):
+    """The copied slide's relationships, pointed at the new part names. The
+    notes-slide relationship goes: plan_append does not move that part, and a
+    relationship left pointing at a part that is not in the package is a
+    broken file, which gate 0 would refuse on the staged copy."""
     out = rel_xml.decode("utf-8")
+    out = re.sub(r"<Relationship\b[^>]*?/notesSlide\"[^>]*?/>", "", out)
     for old, new in rename.items():
         if old.endswith("slide1.xml"):
             continue
@@ -219,6 +238,38 @@ def _content_types(ct_xml, new_parts):
                 doc = doc.replace("</Types>", '<Default Extension="%s" ContentType="%s"/></Types>'
                                   % (ext.lstrip("."), default))
     return doc.encode("utf-8")
+
+
+def drop_inherited_notes(pptx_path):
+    """Remove the notes slide every page inherits from its layout template
+    (owner order 2026-10-08).
+
+    Eleven of the twenty-two files in brand/dwdg/layouts were cut out of a
+    deck that had speaker notes on those slides, and the cut kept them:
+    profile_row_stack ships 2,352 characters about offshore robot
+    inspections, which have nothing to do with any page built on it. Nothing
+    on the page-building side writes notes - set_notes is an edit_page op on
+    a page already in the deck - so a notes slide on a freshly built page is
+    always that inheritance, and it is dropped here rather than carried into
+    a consultant's file. Returns [(slide number, characters dropped)].
+    """
+    from pptx import Presentation
+    prs = Presentation(str(pptx_path))
+    gone = []
+    for i, slide in enumerate(prs.slides, 1):
+        if not slide.has_notes_slide:
+            continue
+        n = len(slide.notes_slide.notes_text_frame.text)
+        rids = [rid for rid, rel in slide.part.rels.items() if rel.reltype.endswith("/notesSlide")]
+        for rid in rids:
+            slide.part.drop_rel(rid)
+        gone.append((i, n))
+    if gone:
+        prs.save(str(pptx_path))
+        left = [i for i, sl in enumerate(Presentation(str(pptx_path)).slides, 1) if sl.has_notes_slide]
+        if left:
+            raise MergeRefused("notes slide still on slide(s) %s after removal" % left)
+    return gone
 
 
 def delete_slide(path, page_no):

@@ -1747,6 +1747,16 @@ def _fill_and_finish(args, out, slots_path, chartless=False,
             print("scope note  (metadata, NOT rendered on the page - owner "
                   "2026-09-03): %s" % table_job["claim"].scope_note)
 
+    # Owner order 2026-10-08: the notes slide the layout template brought
+    # with it goes, on every path. It is someone else's speaker notes, and
+    # until today it also cost the consultant the append: the package route
+    # had no way to move a notes slide and refused the whole page.
+    from engine.package_merge import drop_inherited_notes as _drop_notes
+    _notes_gone = _drop_notes(staged)
+    if _notes_gone:
+        print("notes       inherited notes slide dropped from the page (%s), "
+              "the layout template carried it" % ", ".join("%d char(s)" % n for _, n in _notes_gone))
+
     if getattr(args, "standalone", False):
         # Owner ruling 2026-09-10: a standalone page carries no status
         # chip. The chip ("Preliminary") is a shape on the slide LAYOUT

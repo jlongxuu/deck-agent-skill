@@ -196,18 +196,34 @@ fi
 
 # ---------------------------------------------------------------- Step 8
 step 8 "Checking the deck tools"
+# What is checked here is that the tools a consultant uses answered BY NAME,
+# not how many there are. This step used to read `= "17"`; two tools were
+# added on 2026-10-07 and from then on every install stopped here, on a
+# server that was working perfectly. A count is wrong twice over: it fails
+# when nothing is broken, and it passes on nineteen tools that are the wrong
+# nineteen. The exact list has one home, qa/selftest_mcp.py, which is
+# changed in the same commit as the tools themselves.
 TOOLS="$(printf '%s\n%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"i","version":"0"}}}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
   | python3 mcp/server.py 2>>"$LOG" \
   | python3 -c 'import sys,json
+NEEDED=("render_page","start_deck","open_deck","deck_map","get_writing_rules",
+        "get_layout_catalogue","save_source","propose_deck_plan","confirm_deck_plan")
 for line in sys.stdin:
     line=line.strip()
     if not line.startswith("{"): continue
     d=json.loads(line)
-    if d.get("id")==2: print(len(d["result"]["tools"]))' 2>>"$LOG")"
+    if d.get("id")!=2: continue
+    names={t["name"] for t in d["result"]["tools"]}
+    missing=[n for n in NEEDED if n not in names]
+    print("MISSING %s" % ",".join(missing) if missing else len(names))' 2>>"$LOG")"
 log "tools/list -> ${TOOLS:-(nothing)}"
-[ "${TOOLS:-0}" = "17" ] || { printf '\n'; stop "The deck tools did not answer correctly (expected 17, got ${TOOLS:-none})."; }
+case "${TOOLS:-}" in
+  MISSING*) printf '\n'; stop "The deck tools answered, but some are not there (${TOOLS})." ;;
+  ""|*[!0-9]*) printf '\n'; stop "The deck tools did not answer correctly (got ${TOOLS:-nothing})." ;;
+esac
+log "tools present: $TOOLS"
 ok
 
 # ---------------------------------------------------------------- Step 9

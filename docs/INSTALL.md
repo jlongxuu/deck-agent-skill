@@ -211,7 +211,10 @@ printf '%s\n%s\n' \
   | python3 mcp/server.py | python3 -c "import sys,json; [print('tools:', len(json.loads(l)['result']['tools'])) for l in sys.stdin if json.loads(l).get('id')==2]"
 ```
 
-Expected: `tools: 17`.
+Expected: a number, and the same number the installer reports. The exact
+count moves whenever a tool is added; what matters is that the list comes
+back and carries `render_page`, `start_deck` and `propose_deck_plan`.
+qa/selftest_mcp.py is the one place that pins the full list.
 
 ---
 
@@ -287,11 +290,12 @@ Do the same Cmd+Q every time the repository code changes.
 
 1. Open a new conversation in Claude Desktop.
 2. Click the tools icon under the message box.
-3. You should see **dwdg-deck** with **17 tools**: render_page, deck_map,
+3. You should see **dwdg-deck** with its tools listed: render_page, deck_map,
    get_deck_settings, update_deck_settings, save_source, list_sources,
    update_source, get_writing_rules, start_deck, refresh_toc, open_deck,
    edit_page, get_layout_catalogue, move_page, delete_page, copy_sources,
-   assemble_pages.
+   assemble_pages, propose_deck_plan, confirm_deck_plan. The list grows when
+   a tool is added, so read the names rather than counting them.
 4. Type: `show me the layout catalogue`. You should get a list of the twelve
    page types the tools can build.
 
