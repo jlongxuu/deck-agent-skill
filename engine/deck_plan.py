@@ -40,7 +40,8 @@ SHAPES = ("parallel", "contrast", "causal_chain", "ranking", "matrix", "trend",
           "single_message_with_evidence", "sequence", "bridge")
 
 PAGE_FIELDS = ("no", "section", "thesis", "why_here", "argument_shape",
-               "series", "evidence", "sources", "gaps")
+               "series", "short_name", "evidence", "sources", "gaps")
+SERIES_MAX = 6          # how many entries the strip above the title can hold
 
 
 class PlanRefused(Exception):
@@ -310,6 +311,71 @@ def footnote_problems(pages, source_labels):
     return out
 
 
+def strip_cell_emu(mapping_doc, layout, members):
+    """How wide one entry of the series locator strip is on this layout: the
+    title box split into equal cells. None when the layout draws no strip."""
+    from pptx import Presentation
+    cfg = ((mapping_doc.get("layouts") or {}).get(layout) or {}).get("series_strip")
+    if not cfg or not members:
+        return None
+    path = REPO / "brand" / "dwdg" / "layouts" / ("%s.pptx" % layout)
+    if not path.exists():
+        return None
+    try:
+        title = next((s for s in Presentation(str(path)).slides[0].shapes if s.name == "slot_title"), None)
+    except Exception:  # noqa: BLE001 - a template that cannot be read measures nothing
+        return None
+    return (int(title.width) // len(members)) if title is not None else None
+
+
+def series_strip_problems(pages, mapping_doc):
+    """What would stop a series locator strip being drawn (owner order
+    2026-10-12), said at the plan rather than at the build.
+
+    Three things: a page in a series with no short_name; a series with more
+    entries than the strip holds; and a short_name too wide for its own cell,
+    measured on the font it prints in. The size is never reduced to make one
+    fit, so the only answer is a shorter word, and the consultant is the one
+    who picks it.
+    """
+    from engine.text_metrics import text_width_emu
+    out = []
+    groups = {}
+    for p in pages:
+        if p.get("series"):
+            groups.setdefault(str(p["series"]), []).append(p)
+    for name, members in groups.items():
+        missing = [str(p.get("no")) for p in members if not str(p.get("short_name") or "").strip()]
+        if missing:
+            out.append("series %r: page(s) %s carry no short_name. Every page of a series needs one: it is "
+                       "the word that stands for the page in the strip above the title, two or three words at "
+                       "most, and the consultant chooses it." % (name, ", ".join(missing)))
+        if len(members) > SERIES_MAX:
+            out.append("series %r has %d pages; the strip above the title holds %d. Split the series, or drop "
+                       "the series name from the pages that do not belong in the run."
+                       % (name, len(members), SERIES_MAX))
+            continue
+        cands = as_list(members[0].get("candidates"))
+        layout = next((c for c in cands
+                       if ((mapping_doc.get("layouts") or {}).get(c) or {}).get("series_strip")), None)
+        if layout is None:
+            continue
+        cell = strip_cell_emu(mapping_doc, layout, members)
+        if not cell:
+            continue
+        room = cell - 91440          # the cell's own side margins, as the eyebrow has
+        for p in members:
+            short = str(p.get("short_name") or "").strip()
+            if not short:
+                continue
+            w = text_width_emu(short, 12.0, bold=True, typeface="Arial")
+            if w > room:
+                out.append("series %r: short_name %r on page %s needs %d EMU and its cell on %s holds %d, "
+                           "%.1f pt too wide. Shorten it; the strip never prints below 12pt."
+                           % (name, short, p.get("no"), w, layout, room, (w - room) / 12700.0))
+    return out
+
+
 def check_plan(pages, deck_type, mapping_doc, source_keys=(), source_labels=None):
     """Everything the ENGINE can say about a plan. Returns a dict of lists:
     blocking problems (the plan cannot be confirmed), warnings (the
@@ -339,6 +405,7 @@ def check_plan(pages, deck_type, mapping_doc, source_keys=(), source_labels=None
     warnings += evidence_warnings(pages, source_keys)
     warnings += shared_claim_warnings(pages)
     problems += footnote_problems(pages, source_labels or {})
+    problems += series_strip_problems(pages, mapping_doc)
     return {"problems": problems, "warnings": warnings, "pages": per_page}
 
 

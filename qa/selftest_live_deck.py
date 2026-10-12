@@ -303,7 +303,8 @@ check("a series name no page carries yet reads as empty",
       _c["series_no"] is None and _c["series_layout"] is None and _c["series_count"] == 0)
 check("no deck on disk: every field empty, and no exception",
       _lc(str(tmp / "ctx" / "gone.pptx")) == {"prev_no": None, "prev_layout": None, "series_no": None,
-                                              "series_layout": None, "series_count": 0})
+                                              "series_layout": None, "series_count": 0,
+                                              "series_pos": None})
 
 
 # ---- where a paste lands, and where the tool's own files go (2026-10-05) ----

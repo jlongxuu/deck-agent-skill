@@ -294,7 +294,8 @@ def layout_context(deck_path=None, series=None, at_no=None):
     at_no is the slide being replaced (its predecessor is slide at_no - 1);
     with no at_no the page is appended after the last slide.
     """
-    out = {"prev_no": None, "prev_layout": None, "series_no": None, "series_layout": None, "series_count": 0}
+    out = {"prev_no": None, "prev_layout": None, "series_no": None, "series_layout": None,
+           "series_count": 0, "series_pos": None}
     st = load_state() or {}
     act = st.get("active") or {}
     deck = Path(deck_path or act.get("path") or "")
@@ -309,6 +310,13 @@ def layout_context(deck_path=None, series=None, at_no=None):
     if series:
         members = [(i + 1, p) for i, p in enumerate(pages) if p and p.get("series") == series]
         out["series_count"] = len(members)
+        # which page of the series THIS one is (owner order 2026-10-12). A
+        # page being REPLACED is already among the members, so its position
+        # is its own rank; only an appended page is the next one. Reporting
+        # count + 1 for both told the consultant that slide 1 of plantest was
+        # "page 6 in series" on every rebuild.
+        nos = [no for no, _ in members]
+        out["series_pos"] = (nos.index(int(at_no)) + 1) if (at_no and int(at_no) in nos) else len(members) + 1
         if members:
             out["series_no"], out["series_layout"] = members[0][0], members[0][1].get("layout")
     return out

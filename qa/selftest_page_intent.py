@@ -7,12 +7,13 @@ REPO = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(REPO))
 from engine.page_intent import FORMAT_SUMMARY, IntentError, generate as _generate_real, layout_capability, supported_layouts
 
 
-def generate(intent, out_dir):
+def generate(intent, out_dir, **kw):
     """test intents carry a scope unless the test is about its absence (scope is
-    required since 2026-09-14; the fixtures predate that)"""
+    required since 2026-09-14; the fixtures predate that). Everything else is
+    passed through, so a fixture can use any argument generate takes."""
     if isinstance(intent, dict) and "scope" not in intent and not any(u.get("kind") == "cover" for u in intent.get("units", []) if isinstance(u, dict)):
         intent = dict(intent, scope="test perimeter: the fixture's own scope")
-    return _generate_real(intent, out_dir)
+    return _generate_real(intent, out_dir, **kw)
 from engine.resolve import defer_digit_adjacent_markers
 
 
@@ -1384,6 +1385,80 @@ for _d, _want in ((tmp / "ver96a", 1), (tmp / "ver96b", 0)):
     check("the verification gate %s on a %s url for a client page"
           % ("blocks" if _want else "passes", "unchecked" if _want else "checked"),
           len(_r96.blocks()) == _want)
+
+
+# ---- the series locator strip (owner order 2026-10-12) ----
+from engine.deck_plan import SERIES_MAX as _SMAX97, series_strip_problems as _ssp97, strip_cell_emu as _sce97
+_m97 = yaml.safe_load((Path(REPO) / "brand/dwdg/mapping.yaml").read_text(encoding="utf-8"))
+_drawn97 = sorted(k for k, v in _m97["layouts"].items() if v.get("series_strip"))
+check("the strip's band is declared per LAYOUT in the mapping, as the footnote's geometry is",
+      len(_drawn97) == 10 and all(_m97["layouts"][k]["series_strip"]["top_emu"] == 60564
+                                  and _m97["layouts"][k]["series_strip"]["height_emu"] == 178200
+                                  for k in _drawn97))
+check("the cover and the single statement page declare none, so they draw none",
+      not _m97["layouts"]["cover_title"].get("series_strip")
+      and not _m97["layouts"]["single_text_block"].get("series_strip"))
+_C97 = ["profile_row_stack", "single_text_block"]
+def _row97(no, short, series="S"):
+    return {"no": no, "series": series, "short_name": short, "candidates": _C97,
+            "thesis": "T", "why_here": "W", "argument_shape": "single_message_with_evidence"}
+_five97 = [_row97(i, n) for i, n in enumerate(["Phosphate", "Cobalt", "Cathode and anode", "Cells", "Recycling"], 1)]
+check("five short names that fit raise nothing", _ssp97(_five97, _m97) == [])
+check("the cells are the title box split evenly, so every page's highlight is the same width",
+      _sce97(_m97, "profile_row_stack", _five97) == 11125200 // 5)
+_miss97 = _ssp97([_row97(1, "Phosphate"), _row97(2, None)], _m97)
+check("a page of a series with no short_name is a problem that names the page",
+      any("page(s) 2 carry no short_name" in x and "the consultant chooses it" in x for x in _miss97))
+_long97 = _ssp97([_row97(i, n) for i, n in enumerate(
+    ["Phosphate", "Cobalt", "Cathode and anode material for Europe", "Cells", "Recycling"], 1)], _m97)
+check("a short_name too wide for its cell is a problem, measured, with how far over it is",
+      any("too wide" in x and "never prints below 12pt" in x for x in _long97))
+_many97 = _ssp97([_row97(i, "N%d" % i) for i in range(1, _SMAX97 + 2)], _m97)
+check("a series with more pages than the strip holds is a problem naming both numbers",
+      any("has %d pages; the strip above the title holds %d" % (_SMAX97 + 1, _SMAX97) in x for x in _many97))
+
+def _strippage(layout="profile_row_stack"):
+    return {"page": "p", "conclusion": "Phosphate is the entry point", "argument_shape": "single_message_with_evidence",
+            "scope": "test perimeter", "layout": layout, "series": "S",
+            "sources": {"a": {"label": "A 2026", "kind": "document", "what": "a file"}},
+            "units": [{"id": "r%d" % i, "kind": "text", "head": "Head %d" % i,
+                       "words": ["Something about it."], "source": "a"} for i in (1, 2)]}
+_SS97 = {"members": ["Phosphate", "Cobalt", "Cathode and anode", "Cells", "Recycling"], "current": 2}
+_g97 = generate(_strippage(), tmp / "strip97", series_strip=_SS97)
+_s97 = yaml.safe_load((tmp / "strip97" / "spec.yaml").read_text())
+check("the spec carries the members, the current entry and the layout's own band",
+      _s97["series_strip"]["members"] == _SS97["members"] and _s97["series_strip"]["current"] == 2
+      and _s97["series_strip"]["band"]["top_emu"] == 60564)
+_g97b = generate(_strippage(), tmp / "strip97b")
+check("a page built without a strip carries none", "series_strip" not in _g97b and
+      "series_strip" not in yaml.safe_load((tmp / "strip97b" / "spec.yaml").read_text()))
+_one97 = dict(_strippage(layout="single_text_block"))
+_one97["units"] = _one97["units"][:1]
+_g97c = generate(_one97, tmp / "strip97c", series_strip=_SS97)
+check("a layout that declares no band carries no strip even when one is offered",
+      "series_strip" not in yaml.safe_load((tmp / "strip97c" / "spec.yaml").read_text()))
+
+# ---- which page of a series this is (owner ruling 2026-10-12) ----
+from engine.live_deck import layout_context as _lc97
+import json as _js97, os as _os97
+_tmp97 = tmp / "ctx97"; _tmp97.mkdir(parents=True, exist_ok=True)
+_deck97 = _tmp97 / "d.pptx"; _deck97.write_bytes(b"x")
+_st97 = _tmp97 / "state.json"
+_st97.write_text(_js97.dumps({"active": {"deck_name": "d", "path": str(_deck97), "name": "d.pptx",
+                                         "pages": [{"name": "p%d" % i, "series": "S", "layout": "profile_row_stack"}
+                                                   for i in range(1, 6)]}, "decks": {}}))
+_old97 = _os97.environ.get("DWDG_LIVE_DECK_STATE")
+_os97.environ["DWDG_LIVE_DECK_STATE"] = str(_st97)
+try:
+    check("replacing slide 1 of a five-page series is page 1, not page 6",
+          _lc97(deck_path=_deck97, series="S", at_no=1)["series_pos"] == 1)
+    check("replacing slide 4 is page 4", _lc97(deck_path=_deck97, series="S", at_no=4)["series_pos"] == 4)
+    check("appending to it is page 6", _lc97(deck_path=_deck97, series="S")["series_pos"] == 6)
+finally:
+    if _old97 is None:
+        _os97.environ.pop("DWDG_LIVE_DECK_STATE", None)
+    else:
+        _os97.environ["DWDG_LIVE_DECK_STATE"] = _old97
 
 print("selftest_page_intent: %s" % ("PASS" if not fails else "FAIL (%d)" % len(fails)))
 sys.exit(1 if fails else 0)

@@ -1162,7 +1162,7 @@ def _fit(layout, intent, mapping_doc):
         if headless:
             return False, "%s has no place for %d headless text unit(s)" % (layout, len(headless))
         return True, "%d headed units -> %d of %d rows%s" % (len(headed), len(headed), n,
-                                                              "" if len(headed) == n else " (unused rows removed, the leftover height goes into the gaps)")
+                                                              "" if len(headed) == n else " (unused rows removed; the rows that stay share the height and fill the body)")
     if "deliverable_outline" in roles:
         if not headed:
             return False, "%s needs at least one unit with a head for the main body" % layout
@@ -1275,7 +1275,8 @@ def choose_layout(intent, deck_type, mapping_doc):
     return chosen, reason
 
 
-def generate(source, out_dir, force_layout=None, force_note=None, force_reason=None):
+def generate(source, out_dir, force_layout=None, force_note=None, force_reason=None,
+             series_strip=None):
     """Write <out_dir>/claims/{sources,page}.yaml and <out_dir>/spec.yaml.
     Returns a dict: spec, claims_dir, layout, layout_reason, candidates, ids,
     supplied, ignored, page.
@@ -1819,7 +1820,7 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
             " (tx2 where no label_color was given)" if any(not u.get("label_color") for u in headed) else "",
             ", ".join("%s -> %s" % (k, v) for k, v in shape_fills.items())))
     if remove_shapes:
-        supplied.append("unused rows removed: %s; the leftover height goes into the gaps between the rows" % ", ".join(remove_shapes))
+        supplied.append("unused rows removed: %s; the rows that stay share the leftover height and the group fills the body" % ", ".join(remove_shapes))
     if clone_shapes:
         supplied.append("fifth row: %s cloned from the master's row 4 at build time" % ", ".join(c["to"] for c in clone_shapes))
     # table_block row structure (mapping table_rows): unused rows and their
@@ -2521,6 +2522,9 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
         **({"shift_shapes": shift_shapes} if shift_shapes else {}),
         **({"verbatim": verbatim} if verbatim else {}),
         **({"numbered_notes": [n["text"] for n in _notes]} if _notes else {}),
+        **({"series_strip": dict(series_strip,
+                                 band=dict(mapping_doc["layouts"][layout]["series_strip"]))}
+           if series_strip and (mapping_doc["layouts"][layout].get("series_strip")) else {}),
         "genre": "proposal", "audience": "client",
         "claims": [c["id"] for c in claims],
         # a cover has no thesis: the footnote gate then reports instead of
@@ -2538,7 +2542,7 @@ def generate(source, out_dir, force_layout=None, force_note=None, force_reason=N
             "content_size": size_note, "page": intent.get("page", "page"), "tiers": tiers_report}
 
 
-def generate_in_deck(source, out_dir, context=None):
+def generate_in_deck(source, out_dir, context=None, series_strip=None):
     """generate() with the deck's two layout rules applied (owner order
     2026-09-22). Continuing with one layout is a statement when the pages are
     a set and laziness when they are not, so the two cases are separated:
@@ -2577,7 +2581,7 @@ def generate_in_deck(source, out_dir, context=None):
             _sh.rmtree(d, ignore_errors=True)
 
     if name and ctx.get("series_layout"):
-        pos = int(ctx.get("series_count") or 1) + 1
+        pos = int(ctx.get("series_pos") or (int(ctx.get("series_count") or 0) + 1))
         if intent.get("layout") and intent["layout"] != ctx["series_layout"]:
             raise IntentError("page %d in series %r names layout %r, but the first page of the series (slide %s) is %s. "
                               "A series keeps one layout: drop the layout field to follow the series, or drop the series "
@@ -2586,7 +2590,8 @@ def generate_in_deck(source, out_dir, context=None):
         gen = generate(source, out_dir, force_layout=ctx["series_layout"],
                        force_note="page %d in series %r" % (pos, name),
                        force_reason="page %d in series %r keeps the layout of the first page in the series (slide %s)"
-                                    % (pos, name, ctx.get("series_no")))
+                                    % (pos, name, ctx.get("series_no")),
+                       series_strip=series_strip)
         gen["layout_note"] = ("same layout as slide %s (series %r)" % (ctx["series_no"], name)) if ctx.get("series_no") else None
         gen["layout_alternatives"] = []
         return gen
@@ -2595,14 +2600,14 @@ def generate_in_deck(source, out_dir, context=None):
     if not prev_layout:
         # first page of the deck, or the slide before it was added by hand:
         # nothing to vary from and nothing to report
-        gen = generate(source, out_dir)
+        gen = generate(source, out_dir, series_strip=series_strip)
         gen["layout_note"] = None
         gen["layout_alternatives"] = []
         return gen
 
     if intent.get("layout"):
         # the consultant named the layout: a human ruling is never varied away
-        gen = generate(source, out_dir)
+        gen = generate(source, out_dir, series_strip=series_strip)
         gen["layout_note"] = ("same layout as slide %s (named in the page_intent)" % prev_no) if gen["layout"] == prev_layout \
             else "layout %s; slide %s used %s" % (gen["layout"], prev_no, prev_layout)
         gen["layout_alternatives"] = []
@@ -2610,10 +2615,10 @@ def generate_in_deck(source, out_dir, context=None):
 
     natural, refusal = _trial(None)
     if natural is None:
-        generate(source, out_dir)  # raises the same refusal, in the caller's own terms
+        generate(source, out_dir, series_strip=series_strip)  # raises the same refusal, in the caller's own terms
         raise IntentError(refusal)
     if natural["layout"] != prev_layout:
-        gen = generate(source, out_dir)
+        gen = generate(source, out_dir, series_strip=series_strip)
         gen["layout_note"] = "layout %s; slide %s used %s" % (gen["layout"], prev_no, prev_layout)
         gen["layout_alternatives"] = []
         return gen
@@ -2631,13 +2636,13 @@ def generate_in_deck(source, out_dir, context=None):
             equal.append(c)
     if equal:
         pick = equal[0]
-        gen = generate(source, out_dir, force_layout=pick,
+        gen = generate(source, out_dir, series_strip=series_strip, force_layout=pick,
                        force_reason="varied from slide %s, which used %s; %s holds this page at the same content size (%spt)"
                                     % (prev_no, prev_layout, pick, int(natural.get("content_pt") or 0)))
         gen["layout_note"] = "layout %s; slide %s used %s" % (pick, prev_no, prev_layout)
         gen["layout_alternatives"] = [c for c in holds if c != pick]
         return gen
-    gen = generate(source, out_dir)
+    gen = generate(source, out_dir, series_strip=series_strip)
     rest = [c for c in holds if c != gen["layout"]]
     gen["layout_note"] = ("same layout as slide %s; %s also fit%s, tell me if you want one"
                           % (prev_no, " and ".join(rest), "s" if len(rest) == 1 else "")) if rest \

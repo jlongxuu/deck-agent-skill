@@ -701,5 +701,21 @@ check("and says what it unblocks",
 check("update_source documents no verification field",
       "verified_at" not in {t["name"]: t for t in _srv78.visible_tools()}["update_source"]["inputSchema"]["properties"])
 
+
+# ---- the strip comes from the PLAN, never from the page (2026-10-12) ----
+_pdp97 = {t["name"]: t for t in _srv78.visible_tools()}["propose_deck_plan"]["description"]
+check("propose_deck_plan documents short_name and who chooses the words",
+      "short_name (REQUIRED on every page that has " in _pdp97 and "The consultant chooses the words" in _pdp97)
+check("and says the engine never shrinks one to fit",
+      "never shrunk to fit" in _pdp97)
+_pt97 = "\n".join(_srv78._plan_table([
+    {"no": 1, "section": "S", "thesis": "T", "why_here": "W", "argument_shape": "parallel",
+     "series": "the set", "short_name": "Phosphate", "candidates": ["headed_columns"],
+     "evidence": [], "sources": [], "gaps": []},
+    {"no": 2, "section": "S", "thesis": "T2", "why_here": "W", "argument_shape": "matrix",
+     "series": None, "candidates": ["data_table"], "evidence": [], "sources": [], "gaps": []}]))
+check("the plan table shows short_name on a series page and leaves it off a page with no series",
+      "short_name: Phosphate" in _pt97 and _pt97.count("short_name") == 1)
+
 print("selftest_mcp: %s" % ("PASS" if not fails else "FAIL (%d)" % len(fails)))
 sys.exit(1 if fails else 0)

@@ -519,8 +519,11 @@ def _plan_table(pages):
         out.append("%-*s  %-*s  %-*s  %s"
                    % (w_no, p.get("no"), w_sec, p.get("section") or "",
                       w_sh, p.get("argument_shape") or "", p.get("series") or ""))
-        fields = [("thesis", p.get("thesis") or "(missing)"),
-                  ("why_here", p.get("why_here") or "(missing)"),
+        fields = [("thesis", p.get("thesis") or "(missing)")]
+        if p.get("series"):
+            # the word that stands for this page in the strip above the title
+            fields.append(("short_name", str(p.get("short_name") or "(none)")))
+        fields += [("why_here", p.get("why_here") or "(missing)"),
                   ("layouts", ", ".join(_as_list(p.get("candidates"))) or "NONE - see the problems below"),
                   ("evidence", ", ".join(str(x) for x in _as_list(p.get("evidence"))) or "(none named)"),
                   ("sources", ", ".join(str(x) for x in _as_list(p.get("sources"))) or "(none)")]
@@ -555,6 +558,7 @@ def t_propose_deck_plan(args):
         rows.append({"no": p.get("no") or i, "section": p.get("section"),
                      "thesis": p.get("thesis"), "why_here": p.get("why_here"),
                      "argument_shape": p.get("argument_shape"), "series": p.get("series"),
+                     "short_name": p.get("short_name"),
                      "evidence": as_list(p.get("evidence")),
                      "sources": as_list(p.get("sources")),
                      "gaps": as_list(p.get("gaps"))})
@@ -608,16 +612,48 @@ def t_confirm_deck_plan(args):
     if want and str(want) != now:
         return ("REFUSED: the plan changed since you showed it (hash %s, you passed %s). "
                 "Show the current plan to the consultant again." % (now, want))
+    # which already-built pages the strip has gone stale on (owner order
+    # 2026-10-12): a page of a series carries the whole set above its title,
+    # so adding a page to that series, dropping one, or renaming a short name
+    # makes every OTHER page of it wrong until it is rendered again.
+    _before, _after = {}, {}
+    for _p in (doc.get("confirmed_pages") or []):
+        if _p.get("series"):
+            _before.setdefault(str(_p["series"]), []).append(str(_p.get("short_name") or ""))
+    for _p in (doc.get("pages") or []):
+        if _p.get("series"):
+            _after.setdefault(str(_p["series"]), []).append(str(_p.get("short_name") or ""))
+    _moved = sorted(k for k in _after if k in _before and _before[k] != _after[k])
+    _stale = []
+    if _moved:
+        try:
+            from engine.live_deck import load_state
+            for _i, _rec in enumerate(((load_state() or {}).get("active") or {}).get("pages") or [], 1):
+                if _rec and str(_rec.get("series") or "") in _moved:
+                    _stale.append(_i)
+        except Exception:  # noqa: BLE001 - reporting never blocks a confirmation
+            _stale = []
+    _tail = ""
+    if _moved:
+        _tail = ("\n\nTHE SERIES STRIP HAS CHANGED on %s. Every page already in the deck that belongs to "
+                 "%s carries the old set above its title and is now wrong.%s Render each of them again "
+                 "with render_page (replace: N) and its own plan_page, and tell the consultant you are "
+                 "doing it."
+                 % (", ".join(repr(x) for x in _moved),
+                    "it" if len(_moved) == 1 else "one of them",
+                    (" In this deck that is slide(s) %s." % ", ".join(str(x) for x in _stale)) if _stale
+                    else " No page of it is in the deck yet, so nothing needs redoing."))
     doc["confirmed"] = True
     doc["confirmed_by_words"] = said
     doc["hash"] = now
+    doc["confirmed_pages"] = [dict(_p) for _p in (doc.get("pages") or [])]
     save_plan(deck, doc)
     return ("deck plan for %s CONFIRMED at hash %s.\nconsultant said: %s\n\n"
             "render_page may now build the pages in this plan, one call per page, each carrying that "
             "page's number in plan_page. Each page takes its series and its "
             "thesis from the plan, and its layout must be one of that page's candidates. To change "
             "anything - a thesis, a shape, a page added or dropped - call propose_deck_plan again "
-            "and have the consultant confirm the new plan." % (deck.name, now, said))
+            "and have the consultant confirm the new plan." % (deck.name, now, said)) + _tail
 
 
 def t_deck_qa(args):
@@ -1480,6 +1516,48 @@ def tiers_section(tiers):
     return out
 
 
+def _series_strip_for(plan_page):
+    """({members, current}, None) for a page of a series in a CONFIRMED plan,
+    else (None, why not) in one sentence (owner order 2026-10-12).
+
+    The strip is drawn from the PLAN, never from the page: the set is what
+    the consultant confirmed, and the order is the order of the plan. A page
+    that carries a series name but belongs to no confirmed plan gets no
+    strip, and the return says so rather than leaving the consultant to
+    wonder.
+    """
+    if plan_page is None:
+        return None, None
+    try:
+        from engine.deck_plan import as_list, load_plan
+        from engine.live_deck import LiveDeckRefused, require_active_deck
+        try:
+            _st, act = require_active_deck()
+        except LiveDeckRefused:
+            return None, None
+        doc = load_plan(Path(act["path"])) or {}
+        pages = doc.get("pages") or []
+        if not pages:
+            return None, None
+        row = next((p for p in pages if str(p.get("no")) == str(plan_page)), None)
+        if row is None:
+            return None, None
+        if not doc.get("confirmed"):
+            return None, "no series strip: the deck plan is not confirmed yet"
+        series = row.get("series")
+        if not series:
+            return None, None            # a page outside any series draws none, as it should
+        members = [p for p in pages if p.get("series") == series]
+        names = [str(p.get("short_name") or "").strip() for p in members]
+        if not all(names):
+            return None, ("no series strip: %d page(s) of series %r carry no short_name; "
+                          "propose the plan again with one on every page" % (names.count(""), series))
+        cur = next((i + 1 for i, p in enumerate(members) if str(p.get("no")) == str(plan_page)), None)
+        return {"members": names, "current": cur, "series": str(series)}, None
+    except Exception as exc:  # noqa: BLE001 - reporting never breaks a build
+        return None, "no series strip: the plan could not be read (%s)" % type(exc).__name__
+
+
 def _plan_row(plan_page):
     """The confirmed plan's row for this page number, or None. Read-only:
     the gate has already decided whether the page may be built."""
@@ -1638,8 +1716,9 @@ def t_render_page(args):
             ctx = layout_context(series=parsed.get("series"), at_no=replace_no)
         except Exception:  # noqa: BLE001 - an unreadable state never blocks a build
             ctx = None
+    _strip, _strip_why = _series_strip_for(args.get("plan_page"))
     try:
-        gen = generate_in_deck(intent_path, out_dir, ctx)
+        gen = generate_in_deck(intent_path, out_dir, ctx, series_strip=_strip)
     except IntentError as exc:
         return "page_intent refused; nothing was built:\n%s" % exc
     stem = "standalone__" + page
@@ -1696,6 +1775,14 @@ def t_render_page(args):
     final_src = pp_io / (stem + ".final.pptx")
     out = ["render_page %s -> %s" % (page, "page produced" if rc == 0 else "NO page produced (rc=%s)" % rc)]
     out.append("page directory: %s (never overwritten; a repeated name takes -2, -3, ...)" % out_dir.name)
+    if _strip:
+        out.append("series strip: %s, entry %d of %d highlighted"
+                   % (", ".join(_strip["members"]), _strip["current"], len(_strip["members"])))
+    elif _strip_why:
+        out.append(_strip_why)
+    elif parsed.get("series") and args.get("plan_page") is None:
+        out.append("no series strip: this page names a series but was built without plan_page, so there is "
+                   "no confirmed plan to take the set and its order from")
     _row = _plan_row(args.get("plan_page"))
     if _row:
         # the plan beside the page (owner order 2026-10-09). No similarity
@@ -2217,9 +2304,13 @@ TOOLS = [
          "sits at this point in the argument), argument_shape (one of parallel, contrast, "
          "causal_chain, ranking, matrix, trend, single_message_with_evidence, sequence, bridge), "
          "series (the name of the SET this page belongs to - ONLY when the consultant said these "
-         "pages are a set; never decide that yourself), evidence (what the page has to show, in "
-         "words), sources (the keys already in the deck store - list_sources shows them), gaps "
-         "(evidence the deck does not have yet).\n"
+         "pages are a set; never decide that yourself), short_name (REQUIRED on every page that has "
+         "a series: two or three words that stand for the page in the strip above the title, where "
+         "the reader sees the whole set with this page highlighted. The consultant chooses the "
+         "words; a series of more than six pages, or a short_name too wide for its cell measured on "
+         "the font, comes back as a problem and is never shrunk to fit), evidence (what the page "
+         "has to show, in words), sources (the keys already in the deck store - list_sources shows "
+         "them), gaps (evidence the deck does not have yet).\n"
          "What comes back: the plan as a table, the LAYOUTS THE ENGINE CAN BUILD for each page "
          "(computed from the argument shape and the deck type, not guessed), problems that stop the "
          "plan being confirmed, warnings the consultant should see, and the four judgements you "

@@ -936,6 +936,12 @@ class PageSpec(BaseModel):
     # raises the matching figure where each one applies. A raised figure on a
     # DWDG page means a note and never a source.
     numbered_notes: List[str] = Field(default_factory=list)
+    # The series locator strip (owner order 2026-10-12): {members: [short
+    # names in plan order], current: 1-based index of this page}. Set only
+    # for a page built with plan_page against a CONFIRMED plan whose row
+    # carries a series. The layout's own series_strip block in the mapping
+    # gives the band; the title box gives the left edge and the width.
+    series_strip: Optional[Dict[str, Any]] = None
     # think-cell chart labels rewritten after the fill (standalone, 2026-09-15):
     # decimals, percentages, series_names, series, columns, values, totals,
     # notes - the plan engine/page_intent decided from the series unit; applied

@@ -417,6 +417,31 @@ Read the original: engine/layout_catalogue.py, docs/LAYOUT_LIMITS.md, and the
   gold); the legend reads High / Moderate / Low. A red was tried for one day;
   the owner saw it on a real deck and refused it, and there is no red anywhere
   in the pipeline now.
+- **A series shows the whole set above the title (2026-10-12).** A page
+  built with `plan_page` whose plan row carries a series draws a locator
+  strip in the band above the title: the set's short names, the cells equal,
+  this page's cell filled. The band is declared per layout in
+  `brand/dwdg/mapping.yaml` as `series_strip: {top_emu, height_emu}`, copied
+  from labeled_row_stack's own `slot_eyebrow_label`, the one element on the
+  master that does this job; the left edge and the width follow the title
+  box. cover_title and single_text_block declare none and draw none. Colours
+  are theme ROLES: the filled cell tx2, its text lt1, the rest dk1 (262626,
+  the scheme's dark body colour). The plan carries a `short_name` per page,
+  REQUIRED on a page with a series; a series over six pages, or a short_name
+  too wide for its cell measured on Arial 12 bold, is a problem at the PLAN,
+  never a size reduction at the build. The set and its order come from the
+  plan and never from the page, so a page with a series but no confirmed
+  plan draws nothing and the return says why. Changing a series at
+  confirm_deck_plan lists the slides whose strip has gone stale.
+- **Rows fill the body on profile_row_stack (2026-10-12).** The master runs
+  its four rows from 1496975 to 6352789 with a constant 167679 gap and
+  content-driven heights. The engine did the reverse, keeping content
+  heights and widening the gaps up to half the mean row, so plantest page 1
+  ended at 4942640 against a limit of 5998177: 1.15 in of white under every
+  page of the series. The gap is now held at the mapping's value and the
+  leftover height is shared over the rows, the remainder to the last, so the
+  group lands on the limit. headed_columns (1.18 in median) and
+  main_with_sidebar (1.16 in) have the same gap and are NOT changed.
 - **Every audit warning reaches the consultant (2026-10-09).** The return
   lists each gate that fired, the source keys it is about and one line on
   what can be done, capped at 1800 characters with a pointer to build.log
@@ -636,6 +661,27 @@ engine/text_metrics.py, brand/dwdg/mapping.yaml.
     brings the real deck's furniture with it**, and a fixture set that
     happens to avoid that furniture proves nothing about the pages that
     carry it.
+14. **The master carries another project's identity in its file properties
+    (2026-10-12, read only, NOT changed).** Every one of the 22 layout
+    templates and the master itself says `dc:creator = Pierre Supau` and
+    `dc:title = ShARE template & sample slides`, and carries nine
+    `customXml/` parts of SharePoint content-type metadata from the library
+    it came out of. Both travel into EVERY page the tool builds and into
+    every deck: the page file is a copy of brand/dwdg/layouts/<layout>.pptx
+    (build_page.resolve_template) and the deck file is a copy of
+    data_table.pptx (live_deck.TEMPLATE, make_empty_deck), and nothing
+    anywhere writes docProps or drops customXml. Measured on a page built
+    today: creator Pierre Supau, title ShARE, nine customXml parts. What
+    does NOT travel: comments (there are none anywhere), notes slides
+    (dropped since 2026-10-08), alt text (none on any slide the generator
+    builds and none on the layouts), hidden slides (none), shapes outside
+    the canvas (none), and the templates' own sample text (replaced slot by
+    slot, and unmapped shapes blanked). Alt text DOES carry real names on
+    four templates the generator cannot build - person_grid ("Photo de
+    profil de Pierre Supau", "Laurent Billes Garabedian"), logo_wall
+    (PANDROL, BPI France, Agence francaise de developpement, Invest India),
+    labeled_row_stack (Boston Dynamics) and bio_profile - so it is one
+    master session away from mattering.
 13. **A claim that reaches the footnote through a path nothing collects
     skips every gate (2026-10-09).** The r94 change gave a multi-source
     table one claim per source. They reach the footnote through
@@ -766,8 +812,8 @@ build/pp_io/<deck>/deck_settings.yaml, build/pp_io/<deck>/research/sources.yaml.
 2. **The probe page's labels** (r68_ctl): column pitch 0.53 in, labels floated
    out of the bars on leader lines. It is warned about now; **the page itself
    is not fixed.** Fixing it means fewer columns or two pages.
-3. **The tool descriptions are 46,528 bytes** (render_page alone is 22,543;
-   measured 2026-10-09).
+3. **The tool descriptions are 46,899 bytes** (render_page alone is 22,543;
+   measured 2026-10-12).
    The two largest blocks inside are FORMAT_SUMMARY (12,189 characters) and
    LAYOUT_CATALOGUE (6,018). The catalogue has already been split out into the
    `get_layout_catalogue` tool and render_page's description keeps only

@@ -698,6 +698,10 @@ def main():
         render.slots["footnote_extend"] = footnote_extend
     if footnote_shrunk:
         render.slots["footnote_shrunk"] = footnote_shrunk
+    # the series locator strip travels with the slots, like the row-stack job
+    _ss = getattr(spec, "series_strip", None)
+    if _ss and _ss.get("members"):
+        render.slots["series_strip"] = dict(_ss)
     _rs_cfg = getattr(mapping, "row_stack", None)
     if _rs_cfg:
         # the page's content size, when the spec carries one (standalone,
@@ -1360,6 +1364,59 @@ def _fill_and_finish(args, out, slots_path, chartless=False,
         print("%s is a usable input to engine/postprocess.py." % filled)
         return 3
 
+    # --- series locator strip (owner order 2026-10-12): the band above the
+    # title that shows the whole set with this page's entry highlighted.
+    # Drawn before the deliverable checks so the brand gate, the text scan
+    # and the deck QA all see the shapes. Colours are THEME ROLES, never hex:
+    # the filled cell is tx2 (the scheme's dk2, 00C259, the same role the row
+    # labels take), its text lt1, and the other entries dk1 (262626), the
+    # scheme's own dark body colour. All of it copied from the one element on
+    # the master that does this job, labeled_row_stack's slot_eyebrow_label.
+    _strip = payload.get("series_strip")
+    if _strip and _strip.get("members"):
+        from pptx import Presentation as _PrsS2
+        from pptx.dml.color import RGBColor as _RGBS
+        from pptx.enum.shapes import MSO_SHAPE as _SHP
+        from pptx.enum.text import MSO_ANCHOR as _ANC, PP_ALIGN as _ALG
+        from pptx.util import Emu as _EmuS, Pt as _PtS
+        from engine.build_table import theme_enum as _tenum
+        _cfg = _strip.get("band") or {}
+        _prs2 = _PrsS2(str(staged))
+        _sl2 = _prs2.slides[0]
+        _title = next((x for x in _sl2.shapes if x.name == "slot_title"), None)
+        if _title is None:
+            print("series strip: no slot_title on the page, nothing drawn")
+        else:
+            _mem = [str(x) for x in _strip["members"]]
+            _cur = int(_strip.get("current") or 0)
+            _left, _wide = int(_title.left), int(_title.width)
+            _top, _hi = int(_cfg.get("top_emu", 60564)), int(_cfg.get("height_emu", 178200))
+            _cell = _wide // len(_mem)
+            for _i, _name in enumerate(_mem):
+                _x = _left + _i * _cell
+                _w = (_left + _wide - _x) if _i == len(_mem) - 1 else _cell
+                _box = _sl2.shapes.add_shape(_SHP.RECTANGLE, _EmuS(_x), _EmuS(_top), _EmuS(_w), _EmuS(_hi))
+                _box.name = "series_strip_%d" % (_i + 1)
+                _box.line.fill.background()
+                _box.shadow.inherit = False
+                if _i + 1 == _cur:
+                    _box.fill.solid(); _box.fill.fore_color.theme_color = _tenum("tx2")
+                else:
+                    _box.fill.background()
+                _tf2 = _box.text_frame
+                _tf2.margin_left = _tf2.margin_right = _EmuS(45720)
+                _tf2.margin_top = _tf2.margin_bottom = 0
+                _tf2.word_wrap = False
+                _tf2.vertical_anchor = _ANC.MIDDLE
+                _pa = _tf2.paragraphs[0]; _pa.alignment = _ALG.CENTER
+                _ru = _pa.add_run(); _ru.text = _name
+                _ru.font.name = "Arial"; _ru.font.size = _PtS(12); _ru.font.bold = True
+                _ru.font.color.theme_color = _tenum("lt1" if _i + 1 == _cur else "dk1")
+            _prs2.save(str(staged))
+            print("series strip: %d entr%s above the title (%s), entry %d highlighted; cell %d EMU, "
+                  "band top %d height %d"
+                  % (len(_mem), "y" if len(_mem) == 1 else "ies", ", ".join(_mem), _cur, _cell, _top, _hi))
+
     # --- content-driven row-stack geometry (owner ruling 2026-09-07,
     # plan 1+3). Same discipline as the footnote extension: estimate ->
     # write -> read back -> report actuals. Heights come from the line
@@ -1437,30 +1494,37 @@ def _fill_and_finish(args, out, slots_path, chartless=False,
             _writes.append((_pair, _top, _h))
             _top = _top + _h + _gap
         if len(_writes) > 1:
-            # The aim (owner ruling 2026-09-15) is NOT to fill the body area:
-            # it is symmetric margins (the group starts 455011 under the title
-            # box and may end 455011 above the footer rule) and even gaps.
-            # Rows keep their content height; the leftover height widens the
-            # gaps evenly, but a gap never exceeds half the mean row height -
-            # whatever is left after that stays at the bottom. A page with
-            # little content is a sparse page; that is the content's doing,
-            # not the geometry's.
+            # Fill the body, the way the master lays this page out (owner
+            # order 2026-10-12). Measured on brand/dwdg/layouts: the four
+            # rows run 1496975 to 6352789, the gap between them is a constant
+            # 167679, and the rows themselves differ in height because their
+            # CONTENT differs. The rule until today did the opposite: rows
+            # kept their content height and the leftover widened the gaps,
+            # capped at half the mean row. plantest page 1 therefore ended at
+            # 4942640 against a limit of 5998177, leaving 1055537 EMU (1.15
+            # in) of white at the foot of every page in the series.
+            # So: the gap stays as the mapping declares it, and the LEFTOVER
+            # HEIGHT is shared out over the rows, the remainder going to the
+            # last one so the group lands exactly on the limit. Rows keep
+            # their relative sizes, so a row with more text is still the
+            # taller one. No font changes and no text changes.
             _bottom0 = _writes[-1][1] + _writes[-1][2]
-            _mean_row = sum(h for _, _, h in _writes) // len(_writes)
-            _gap_cap = max(_gap, _mean_row // 2)
             if _bottom0 < _limit:
-                _gap_eff = min(_gap_cap, _gap + (_limit - _bottom0) // (len(_writes) - 1))
-                _t = _writes[0][1]
-                _re = []
-                for _pair, _, _h in _writes:
-                    _re.append((_pair, _t, _h))
-                    _t = _t + _h + _gap_eff
+                _extra = _limit - _bottom0
+                _share, _rest = divmod(_extra, len(_writes))
+                _t, _re = _writes[0][1], []
+                for _i, (_pair, _, _h) in enumerate(_writes):
+                    _hh = _h + _share + (_rest if _i == len(_writes) - 1 else 0)
+                    _re.append((_pair, _t, _hh))
+                    _t = _t + _hh + _gap
                 _writes = _re
                 _bottom1 = _writes[-1][1] + _writes[-1][2]
-                print("row-stack: %d row(s) at content height (mean %d EMU); gaps %d -> %d EMU (cap: half the mean row, %d); group ends at %d, "
-                      "%d EMU above the limit %d (footer rule minus %d)%s"
-                      % (len(_writes), _mean_row, _gap, _gap_eff, _gap_cap, _bottom1, _limit - _bottom1, _limit,
-                         int(rsj.get("bottom_margin_emu", 455011)), "; %d master row(s) removed" % _dropped if _dropped else ""))
+                print("row-stack: %d row(s) fill the body (master arrangement): gap held at %d EMU, "
+                      "%d EMU of leftover height shared out (%d per row, %d to the last); group now ends "
+                      "at %d against the limit %d (footer rule minus %d)%s"
+                      % (len(_writes), _gap, _extra, _share, _share + _rest, _bottom1, _limit,
+                         int(rsj.get("bottom_margin_emu", 455011)),
+                         "; %d master row(s) removed" % _dropped if _dropped else ""))
         elif _dropped and _writes:
             print("row-stack: one row at content height; %d master row(s) removed" % _dropped)
         _bottom = _writes[-1][1] + _writes[-1][2] if _writes else 0

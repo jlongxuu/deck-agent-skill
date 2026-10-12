@@ -21,6 +21,14 @@
 layouts:
 
   stacked_column_with_insights:
+    # Series locator strip (owner order 2026-10-12): the band above the
+    # title where a page of a series shows the whole set with its own entry
+    # highlighted. Geometry belongs to the LAYOUT, as the footnote's does.
+    # top_emu and height_emu are copied from labeled_row_stack's own
+    # slot_eyebrow_label, the one element on the master that does this job;
+    # the left edge and the width follow the title box, so the strip lines
+    # up with the title on every layout without repeating its geometry here.
+    series_strip: {top_emu: 60564, height_emu: 178200}
     # argument shapes this layout expresses (config/argument_shapes.yaml) and
     # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
     shapes: [trend]
@@ -710,6 +718,14 @@ layouts:
   # is the PROFILE variant: same skeleton, no eyebrow strip, no case
   # furniture (tag/logos/photo), no sequence precondition.
   profile_row_stack:
+    # Series locator strip (owner order 2026-10-12): the band above the
+    # title where a page of a series shows the whole set with its own entry
+    # highlighted. Geometry belongs to the LAYOUT, as the footnote's does.
+    # top_emu and height_emu are copied from labeled_row_stack's own
+    # slot_eyebrow_label, the one element on the master that does this job;
+    # the left edge and the width follow the title box, so the strip lines
+    # up with the title on every layout without repeating its geometry here.
+    series_strip: {top_emu: 60564, height_emu: 178200}
     # argument shapes this layout expresses (config/argument_shapes.yaml) and
     # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
     shapes: [single_message_with_evidence]
@@ -866,6 +882,14 @@ layouts:
         role: sources_and_notes
 
   headed_columns:
+    # Series locator strip (owner order 2026-10-12): the band above the
+    # title where a page of a series shows the whole set with its own entry
+    # highlighted. Geometry belongs to the LAYOUT, as the footnote's does.
+    # top_emu and height_emu are copied from labeled_row_stack's own
+    # slot_eyebrow_label, the one element on the master that does this job;
+    # the left edge and the width follow the title box, so the strip lines
+    # up with the title on every layout without repeating its geometry here.
+    series_strip: {top_emu: 60564, height_emu: 178200}
     # argument shapes this layout expresses (config/argument_shapes.yaml) and
     # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
     shapes: [parallel]
@@ -1143,6 +1167,14 @@ layouts:
         role: sources_and_notes
 
   main_with_sidebar:
+    # Series locator strip (owner order 2026-10-12): the band above the
+    # title where a page of a series shows the whole set with its own entry
+    # highlighted. Geometry belongs to the LAYOUT, as the footnote's does.
+    # top_emu and height_emu are copied from labeled_row_stack's own
+    # slot_eyebrow_label, the one element on the master that does this job;
+    # the left edge and the width follow the title box, so the strip lines
+    # up with the title on every layout without repeating its geometry here.
+    series_strip: {top_emu: 60564, height_emu: 178200}
     # argument shapes this layout expresses (config/argument_shapes.yaml) and
     # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
     #
@@ -1497,6 +1529,14 @@ layouts:
   # No alias keys (BF1 rule).
 
   column_simple_with_insights:
+    # Series locator strip (owner order 2026-10-12): the band above the
+    # title where a page of a series shows the whole set with its own entry
+    # highlighted. Geometry belongs to the LAYOUT, as the footnote's does.
+    # top_emu and height_emu are copied from labeled_row_stack's own
+    # slot_eyebrow_label, the one element on the master that does this job;
+    # the left edge and the width follow the title box, so the strip lines
+    # up with the title on every layout without repeating its geometry here.
+    series_strip: {top_emu: 60564, height_emu: 178200}
     # argument shapes this layout expresses (config/argument_shapes.yaml) and
     # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
     shapes: [contrast]
@@ -1625,6 +1665,14 @@ layouts:
 # reads them; none is an override of the width model.
 
   data_table:
+    # Series locator strip (owner order 2026-10-12): the band above the
+    # title where a page of a series shows the whole set with its own entry
+    # highlighted. Geometry belongs to the LAYOUT, as the footnote's does.
+    # top_emu and height_emu are copied from labeled_row_stack's own
+    # slot_eyebrow_label, the one element on the master that does this job;
+    # the left edge and the width follow the title box, so the strip lines
+    # up with the title on every layout without repeating its geometry here.
+    series_strip: {top_emu: 60564, height_emu: 178200}
     # argument shapes this layout expresses (config/argument_shapes.yaml) and
     # what it is not for - owner ruling 2026-09-09; read by storyline.layout_candidates
     shapes: [matrix]
@@ -1839,6 +1887,14 @@ layouts:
   # programmatically.
 
   waterfall_with_insights:
+    # Series locator strip (owner order 2026-10-12): the band above the
+    # title where a page of a series shows the whole set with its own entry
+    # highlighted. Geometry belongs to the LAYOUT, as the footnote's does.
+    # top_emu and height_emu are copied from labeled_row_stack's own
+    # slot_eyebrow_label, the one element on the master that does this job;
+    # the left edge and the width follow the title box, so the strip lines
+    # up with the title on every layout without repeating its geometry here.
+    series_strip: {top_emu: 60564, height_emu: 178200}
     shapes: [bridge]
     not_for:
       - "a composition moving over time (stacked_column_with_insights)"
@@ -1904,6 +1960,14 @@ layouts:
         role: sources_and_notes
 
   combo_column_line_with_insights:
+    # Series locator strip (owner order 2026-10-12): the band above the
+    # title where a page of a series shows the whole set with its own entry
+    # highlighted. Geometry belongs to the LAYOUT, as the footnote's does.
+    # top_emu and height_emu are copied from labeled_row_stack's own
+    # slot_eyebrow_label, the one element on the master that does this job;
+    # the left edge and the width follow the title box, so the strip lines
+    # up with the title on every layout without repeating its geometry here.
+    series_strip: {top_emu: 60564, height_emu: 178200}
     shapes: [trend]
     not_for:
       - "one series across options (column_simple_with_insights)"
@@ -1970,6 +2034,14 @@ layouts:
         role: sources_and_notes
 
   chart_with_table:
+    # Series locator strip (owner order 2026-10-12): the band above the
+    # title where a page of a series shows the whole set with its own entry
+    # highlighted. Geometry belongs to the LAYOUT, as the footnote's does.
+    # top_emu and height_emu are copied from labeled_row_stack's own
+    # slot_eyebrow_label, the one element on the master that does this job;
+    # the left edge and the width follow the title box, so the strip lines
+    # up with the title on every layout without repeating its geometry here.
+    series_strip: {top_emu: 60564, height_emu: 178200}
     shapes: [trend, contrast]
     not_for:
       - "a chart with a text reading on the right (stacked_column_with_insights)"
@@ -2167,6 +2239,14 @@ layouts:
         role: sources_and_notes
 
   chart_over_cards:
+    # Series locator strip (owner order 2026-10-12): the band above the
+    # title where a page of a series shows the whole set with its own entry
+    # highlighted. Geometry belongs to the LAYOUT, as the footnote's does.
+    # top_emu and height_emu are copied from labeled_row_stack's own
+    # slot_eyebrow_label, the one element on the master that does this job;
+    # the left edge and the width follow the title box, so the strip lines
+    # up with the title on every layout without repeating its geometry here.
+    series_strip: {top_emu: 60564, height_emu: 178200}
     # Master page 22, hand-drawn by the owner 2026-09-17 (baseline sha256
     # 03ece0d0...). Read-back inventory: scratch r53/r54; every geometry
     # figure below is the master's own, in EMU.
