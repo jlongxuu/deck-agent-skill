@@ -1,6 +1,6 @@
 ---
 name: dwdg-slides
-description: Build, change and review DoWellDoGood (DWDG) consulting slides on the DWDG brand template. Use when asked to make a DWDG page or deck, to edit or extend a DWDG .pptx somebody has sent, or to review a DWDG deck before it goes to a client. Covers the brand geometry and style, the house writing rules, native PowerPoint charts and tables, the deck's sources file, and the check that runs before anything is handed over.
+description: "Build, edit and review DoWellDoGood (DWDG) slides on the DWDG brand template. Use for new pages or decks, changes to a DWDG .pptx, or a review before a deck goes to a client."
 ---
 
 # DWDG slides
