@@ -48,10 +48,55 @@ it from the template: it carries the client's own master and the pages you
 were not asked to touch. With the file, give a list of what changed, page by
 page, one line each.
 
-**Anything beyond what was asked is proposed, never done.** That includes
-shortening a sentence to make it fit. If the text the consultant gave you
-does not fit the box, say so with the measurement and the number of
-characters to cut, and offer a cut. Wait for their answer.
+**A thing the consultant names has to be found word for word.** When they
+say "rename the column Size at full capacity", search the deck for that
+exact string. If it is not there, change nothing. List the closest
+candidates with the page, the shape and the text as it actually reads, and
+ask which one they mean.
+
+    "Size at full capacity" is not in this deck. The closest are
+      p3  table_sites   column 2  "Size in 2030 full capacity"
+      p7  table_plants  column 4  "Capacity at full build"
+    Which one did you mean?
+
+Taking the nearest match is a guess. A guess that has already edited the
+file is the one kind the consultant cannot undo by reading your answer.
+
+**The consultant's wording is theirs. Never change it to make it fit.**
+Splitting one sentence into several, dropping a word, swapping a word,
+reordering the clauses and changing the case are all changes to the wording,
+and so is turning a sentence into telegraphic fragments. None of them
+happens without the consultant saying yes first.
+
+So, every time a consultant hands you a line: measure it (`recipes.md`
+section 8). If it fits, write it as it stands. If it does not fit, write
+NOTHING on the page. Report the measurement and offer two or three ways out,
+each with what it costs, and wait for their answer.
+
+    Your line needs 4 lines in a box that holds 2, about 38 characters over.
+    Three ways to land it, your call:
+      1 split it over two rows, "... " and "... "
+      2 shorten it to "... " (38 characters out)
+      3 grow the row to 1 150 000 EMU, which takes 190 000 EMU off the last
+        row of the stack
+
+This is in the skill because it happened on a real page. The consultant
+asked for this row, word for word:
+
+    OCP cathode material from its own acid is still in development with
+    Mohammed VI Polytechnic University, and a domestic battery supply chain
+    is set as a longer-term goal, with no date attached to either.
+
+What went on the page was three telegraphic fragments with "its", "is" and
+"a" taken out, and the offer to put the original back came after the edit.
+Measured afterwards, the sentence took 2 lines and 457159 EMU in a row
+9529925 EMU wide and 969045 EMU tall: it fitted with room to spare, and
+nothing had to change at all. Nobody had measured. The order runs the other
+way: measure, report, wait, then write.
+
+**Everything else beyond what was asked is proposed too, never done.** A
+cut, a reorder, a new page, a changed title, a different arrangement: say
+what you would do and why, and wait.
 
 **Say what you cannot do before you start.** `layouts.md` lists it: no
 photographs, no maps, no logos or icons, no diagram of boxes and arrows, no
@@ -84,6 +129,18 @@ Under the table, five checks, one line each:
     so what        does every title carry a judgement rather than a figure
     coverage       what the brief asked for that the set does not answer
 
+**Say where a named arrangement will leave the page empty.** When the
+consultant asks for a block in a particular place and the content will not
+fill the rest of the body band, say so in the plan, name the area it leaves,
+and offer one other arrangement. Then build what they ask for. Rearranging
+the page quietly is a change to their brief.
+
+    p3: four headed blocks down the left and the three row table in the
+    bottom right corner, as asked. That leaves the top right quarter of the
+    body band empty. Two other ways: the table at full height down the right
+    column, or the blocks across the top with the table under them. Say
+    which and I will build it.
+
 **Then stop.** Build nothing until the consultant says yes in so many words.
 A plan they have not answered is not a plan they agreed to.
 
@@ -112,9 +169,13 @@ right is an ordinary page.
 **A page fills its body band.** White at the foot of a page reads as a page
 that ran out. Size each block to its own text, then spread the slack: a row
 stack and a table share the leftover height out over their rows so they end
-on 5998177, and a free composition spreads it as the gaps between blocks. If
+on 5998177, and a free composition spreads it as the gaps between blocks,
+up to a ceiling of 455011 EMU per gap (the house gap, `geometry.md`). Slack
+past that stays as white at the foot of the band and is named in the answer
+that delivers the page. A block is never stretched from inside. If
 one block needs less than half the band and nothing sits beside it, the page
-carries one idea and the plan is wrong rather than the geometry.
+carries one idea. That is a question for the plan, and the geometry cannot
+answer it.
 
 The twelve example pages in `template.pptx` are the house's common
 arrangements and a source of exact geometry. They are a starting point.

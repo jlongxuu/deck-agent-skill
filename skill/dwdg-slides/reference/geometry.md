@@ -191,10 +191,36 @@ the band rather than to pile them at the top.
                       of two or three rows is the exception: let it stand at
                       content height and put the page's other block beside it.
     free composition  work out the height each block needs, add them up, and
-                      spread the slack as the gaps between them. If one block
-                      needs less than half the band and nothing sits beside
-                      it, the page carries one idea and the plan is wrong,
-                      not the geometry.
+                      spread the slack as the gaps BETWEEN the blocks, never
+                      inside one. A gap has a ceiling: see below.
+
+### The gap between two blocks has a ceiling of 455011 EMU
+
+455011 EMU (0.50 in) is the house gap, and it is the widest gap the brand
+itself shows. Measured twice on the master: the title box ends at 981074 and
+the body band starts at 1436085, and the body band ends at 5998177 with the
+footer rule at 6453188. Both distances are 455011.
+
+So, in a free composition:
+
+    1  size every block to its own content
+    2  stack them from 1436085 down, with a gap of 167679 between blocks
+       that belong together (the gap the master uses between the rows of its
+       own row stack, read off template.pptx page 8) and up to 455011
+       between blocks that argue separate points
+    3  if slack is still left over, LEAVE IT at the foot of the band. Do not
+       push the gaps past 455011 and do not stretch a block from inside.
+    4  say it in the answer that delivers the page: this page's content fills
+       N of the band's 4562092 EMU and the rest is white at the foot.
+
+A gap wider than 455011 reads as a hole in the page, and a block stretched
+from inside (extra space between its own paragraphs) reads as text that has
+come apart. Both are worse than white at the foot, which reads as a page
+with room to grow.
+
+If one block needs less than half the band and nothing sits beside it, the
+page carries one idea. That is a question for the plan, and the geometry
+cannot answer it.
 
 ## Measuring whether text fits
 

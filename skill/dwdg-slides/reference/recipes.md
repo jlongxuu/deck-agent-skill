@@ -199,6 +199,8 @@ for i, w in enumerate(col_widths):
 for i, h in enumerate(row_heights):
     table.rows[i].height = Emu(h)
 
+n_rows, n_cols = len(body_rows) + 1, len(headers)
+
 for ci, text in enumerate(headers):
     cell = table.cell(0, ci)
     cell.text = text
@@ -207,21 +209,71 @@ for ci, text in enumerate(headers):
     cell.margin_left = cell.margin_right = Emu(36000)
     cell.margin_top = cell.margin_bottom = Emu(36000)
     cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-    run = cell.text_frame.paragraphs[0].runs[0]
+    para = cell.text_frame.paragraphs[0]
+    para.alignment = PP_ALIGN.CENTER          # the header row is centred
+    run = para.runs[0]
     run.font.size, run.font.bold, run.font.name = Pt(11), True, "Arial"
     run.font.color.theme_color = ROLE["lt1"]
+    cell_inner_lines(cell, right=ci < n_cols - 1, bottom=True)
 
 for ri, row in enumerate(body_rows, 1):
-    for ci, text in enumerate(row):
+    for ci, fragments in enumerate(row):
         cell = table.cell(ri, ci)
-        cell.text = text
+        # a cell holds one to four telegraphic fragments, one per line,
+        # bulleted like any other body text; the row label column is plain
+        set_cell_fragments(cell, fragments, bold=(ci == 0),
+                           bullets=(ci > 0))
         cell.fill.solid()
         cell.fill.fore_color.theme_color = ROLE["lt1"]
         cell.margin_left = cell.margin_right = Emu(36000)
         cell.margin_top = cell.margin_bottom = Emu(36000)
         cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-        run = cell.text_frame.paragraphs[0].runs[0]
-        run.font.size, run.font.bold, run.font.name = Pt(11), ci == 0, "Arial"
+        cell_inner_lines(cell, right=ci < n_cols - 1, bottom=ri < n_rows - 1)
+```
+
+**The white inner lines** are what makes the cells read as blocks. Only the
+right and bottom edges carry one, and only where the cell has a neighbour,
+so the outer frame of the table stays open. python-pptx has no API for
+these, and the line elements have to sit at the head of `tcPr` in schema
+order (`lnL`, `lnR`, `lnT`, `lnB`), before the fill:
+
+```python
+def cell_inner_lines(cell, right, bottom, w=76200, role="lt1"):
+    tcPr = cell._tc.get_or_add_tcPr()
+    for which in ("lnL", "lnR", "lnT", "lnB"):
+        old = tcPr.find(A + which)
+        if old is not None:
+            tcPr.remove(old)
+    for i, which in enumerate(("lnL", "lnR", "lnT", "lnB")):
+        ln = etree.Element(A + which)
+        if (which == "lnR" and right) or (which == "lnB" and bottom):
+            ln.set("w", str(int(w)))
+            ln.set("cap", "flat")
+            fill = etree.SubElement(ln, A + "solidFill")
+            etree.SubElement(fill, A + "schemeClr").set("val", role)
+        else:
+            etree.SubElement(ln, A + "noFill")
+        tcPr.insert(i, ln)
+```
+
+**Fragments in a cell**, bulleted, one per line. `cell.text = "..."` writes
+one plain paragraph, which is right for a row label and wrong for a cell
+that carries two or three fragments:
+
+```python
+def set_cell_fragments(cell, fragments, bold=False, bullets=True, size=11):
+    if isinstance(fragments, str):
+        fragments = [fragments]
+    tf = cell.text_frame
+    tf.clear()
+    for i, text in enumerate(fragments):
+        para = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        if bullets and text:
+            set_bullet(para)
+        para.alignment = PP_ALIGN.LEFT
+        run = para.add_run()
+        run.text = text
+        run.font.size, run.font.bold, run.font.name = Pt(size), bold, "Arial"
         run.font.color.theme_color = ROLE["dk1"]
 ```
 
@@ -435,6 +487,84 @@ for i, name in enumerate(members):
     run.font.name, run.font.size, run.font.bold = "Arial", Pt(12), True
     run.font.color.theme_color = ROLE["lt1" if i + 1 == current else "dk1"]
 ```
+
+## 9b. A worked free layout: headed blocks left, a small table bottom right
+
+This is the arrangement a consultant asks for most often outside the twelve,
+and the one that goes wrong most often: the table is small, the blocks do
+not reach the foot of the band, and the slack ends up either as one huge gap
+or as air pushed between the paragraphs of a block. Neither happens here.
+
+Before you build it, say in the plan what it leaves empty and offer one
+other arrangement (SKILL.md, "Plan first"). Then build what was asked for.
+
+```python
+BODY_TOP, BODY_BOTTOM = 1436085, 5998177
+CONTENT_LEFT, CONTENT_RIGHT = 550800, 11676000
+GAP_TIGHT, GAP_MAX = 167679, 455011          # geometry.md
+
+left_w = 6400000                              # the left column
+blocks = [("Resource base", ["Largest reserves in the world",
+                             "Top tier producer"]),
+          ("Players", ["Acid plant on the coast", "Salt lines on the site"]),
+          ("Target market", ["Cathode plants in talks"]),
+          ("Constraint", ["Material from own acid still in development"])]
+
+# 1 size every block to its own content
+heights = []
+for head, items in blocks:
+    h = block_height_emu([head], "Arial", 12, left_w, bold=True)
+    h += block_height_emu(items, "Arial", 12, left_w, indent_emu=171450)
+    heights.append(h)
+
+# 2 the gap between blocks: tight, widened toward the ceiling with the slack
+n_gaps = len(blocks) - 1
+slack = (BODY_BOTTOM - BODY_TOP) - sum(heights) - GAP_TIGHT * n_gaps
+gap = GAP_TIGHT + max(0, min(GAP_MAX - GAP_TIGHT, slack // max(1, n_gaps)))
+
+# 3 anything still over stays at the foot of the band
+used = sum(heights) + gap * n_gaps
+left_over = (BODY_BOTTOM - BODY_TOP) - used
+
+top = BODY_TOP
+for (head, items), h in zip(blocks, heights):
+    box = slide.shapes.add_textbox(Emu(CONTENT_LEFT), Emu(top), Emu(left_w), Emu(h))
+    box.name = "block_%s" % head.lower().replace(" ", "_")
+    tf = box.text_frame
+    tf.clear()
+    tf.word_wrap = True
+    para = tf.paragraphs[0]
+    para.alignment = PP_ALIGN.LEFT
+    run = para.add_run()
+    run.text = head
+    run.font.size, run.font.bold, run.font.name = Pt(12), True, "Arial"
+    run.font.color.theme_color = ROLE["dk1"]
+    for item in items:
+        para = tf.add_paragraph()
+        set_bullet(para)
+        para.alignment = PP_ALIGN.LEFT
+        run = para.add_run()
+        run.text = item
+        run.font.size, run.font.name = Pt(12), "Arial"
+        run.font.color.theme_color = ROLE["dk1"]
+    top += h + gap
+
+# the table sits in the bottom right corner, its last row on the band's foot
+col_w = [1700000, 2300000]
+head_h = int(1.2 * 11 * 12700 + 2 * 36000)
+row_h = int(1.8 * 11 * 12700 + 2 * 36000)
+total = head_h + row_h * len(status_rows)
+table(slide, CONTENT_RIGHT - sum(col_w), BODY_BOTTOM - total,
+      sum(col_w), total, ["Link", "Status"], status_rows,
+      col_widths=col_w, row_heights=[head_h] + [row_h] * len(status_rows),
+      name="table_status")
+```
+
+Then say it in the answer that delivers the page:
+
+    p3 is built as you asked, blocks left and the table in the bottom right.
+    The content fills 3 180 000 EMU of the band's 4 562 092, so about
+    1 380 000 EMU (1.5 in) of white sits at the foot of the left column.
 
 ## 10. Working on a deck somebody sent
 

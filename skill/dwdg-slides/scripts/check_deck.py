@@ -373,6 +373,7 @@ class FormatBook:
 class Report:
     def __init__(self):
         self.rows = []
+        self.notes = []          # said out loud, never counted, never a FAIL
 
     def add(self, page, shape, kind, message, fix):
         row = {"page": page, "shape": shape or "-", "kind": kind,
@@ -383,6 +384,11 @@ class Report:
                 seen["times"] += 1
                 return
         self.rows.append(row)
+
+    def note(self, text):
+        """Something the consultant should know that is NOT a problem with
+        this deck: it never counts toward the total and never fails a run."""
+        self.notes.append(text)
 
     def __len__(self):
         return len(self.rows)
@@ -913,6 +919,10 @@ def check_properties(prs, report):
 
 
 # ----------------------------------------------------------------- sources.yaml
+def _norm(label):
+    return " ".join(str(label or "").split()).lower()
+
+
 class Sources:
     def __init__(self, path):
         self.path = Path(path)
@@ -956,16 +966,38 @@ class Sources:
         return records
 
     def get_by_label(self, label):
-        want = " ".join(str(label).split()).lower()
+        want = _norm(label)
         for rec in self.records:
-            if " ".join(str(rec.get("label", "")).split()).lower() == want:
+            if _norm(rec.get("label")) == want:
                 return rec
         return None
 
-    def unverified_urls(self):
-        return [r for r in self.records
-                if str(r.get("kind")) == "url"
-                and not (r.get("verified_at") and str(r.get("verified_by_words") or "").strip())]
+    @staticmethod
+    def _verified(rec):
+        return bool(rec.get("verified_at")) and bool(str(rec.get("verified_by_words") or "").strip())
+
+    def unverified_urls(self, labels=None):
+        """Url records nobody has opened.
+
+        `labels` is the set of source labels the deck's footnotes actually
+        print. A record the deck does not cite is NOT this deck's problem:
+        one sources.yaml serves a whole study and a three page extract from
+        it cites a handful of the records. Reporting the rest made a clean
+        deck read as fifteen failures (measured 2026-10-22 on a three page
+        deck against a fifteen record file).
+        """
+        out = []
+        for rec in self.records:
+            if str(rec.get("kind")) != "url" or self._verified(rec):
+                continue
+            if labels is not None and _norm(rec.get("label")) not in labels:
+                continue
+            out.append(rec)
+        return out
+
+    def uncited(self, labels):
+        """Records in the file that no footnote in this deck names."""
+        return [r for r in self.records if _norm(r.get("label")) not in labels]
 
 
 # ------------------------------------------------------------------- the main
@@ -1096,21 +1128,30 @@ def main():
         used_labels.update(check_slide(index, slide, book, report, sources))
 
     if sources and not sources.error:
-        known = {" ".join(str(r.get("label", "")).split()).lower() for r in sources.records}
+        known = {_norm(r.get("label")) for r in sources.records}
+        cited = {_norm(label) for label in used_labels}
         for label in sorted(used_labels):
-            if " ".join(label.split()).lower() not in known:
+            if _norm(label) not in known:
                 report.add(0, "sources", "sources-missing-record",
                            "the footnotes name %r and %s has no record for it"
                            % (label, Path(args.sources).name),
                            "add the record, or correct the label on the page")
-        for rec in sources.unverified_urls():
+        for rec in sources.unverified_urls(cited):
             report.add(0, "sources", "sources-unverified",
                        "nobody has opened %s (%s)" % (rec.get("key"), rec.get("url")),
                        "ask the consultant to open it and say so, then record their words "
                        "in verified_at and verified_by_words")
+        spare = sources.uncited(cited)
+        if spare:
+            report.note("%d record(s) in %s that no footnote in this deck names, "
+                        "so nothing here checks them: %s"
+                        % (len(spare), Path(args.sources).name,
+                           ", ".join(str(r.get("key")) for r in spare)))
 
     for line in report.lines():
         print(line)
+    for text in report.notes:
+        print("info %s" % text)
     kinds = {}
     for row in report.rows:
         kinds[row["kind"]] = kinds.get(row["kind"], 0) + 1
