@@ -64,14 +64,20 @@ def main():
     # 2 CJK
     path = copy("cjk")
     prs = Presentation(str(path))
-    set_first_run(shape_named(prs.slides[0], "slot_body_2"), "磷酸盐和磷酸铁锂产线在同一个厂区")
+    # The faults are written as escapes so this source file stays pure
+    # ASCII: the repository is English only, and the thing being planted
+    # here is a line of CJK on a page.
+    set_first_run(shape_named(prs.slides[0], "slot_body_2"),
+                  "\u78f7\u9178\u76d0\u548c\u78f7\u9178\u94c1\u9502"
+                  "\u4ea7\u7ebf\u5728\u540c\u4e00\u4e2a\u5382\u533a")
     prs.save(str(path))
 
     # 3 em dash
     path = copy("emdash")
     prs = Presentation(str(path))
     set_first_run(shape_named(prs.slides[0], "slot_body_3"),
-                  "Output aimed at US and European demand — the plants are built for export")
+                  "Output aimed at US and European demand \u2014 the plants "
+                  "are built for export")
     prs.save(str(path))
 
     # 4 numbered sources

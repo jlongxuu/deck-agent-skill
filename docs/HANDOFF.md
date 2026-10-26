@@ -1,5 +1,186 @@
 # dwdg-deck handover (2026-10-07)
 
+## The route decision of 2026-10-26: the skill is the main line
+
+**Read this first.** Everything after it is the handover of 2026-10-07, which
+describes the local engine. The engine still runs and the facts in those
+sections are still true of it; it is no longer the route the work goes
+through.
+
+### The decision
+
+On 2026-10-26 the owner ruled that `skill/dwdg-slides/` is the main line and
+that the local engine (`mcp/` and `engine/`) is FROZEN: the code stays, it
+still runs, and it gets no new features and no bug fixes.
+
+Three reasons, in the order they weighed:
+
+1. **The engine draws one page per master layout and fills fixed slots.** A
+   page it has no layout for cannot be built. The case that settled it was a
+   page with bullets down the left and a small table in the bottom right
+   corner: an ordinary consulting page, and the engine has no layout for it.
+   The skill composes inside the body band and builds it in one pass.
+2. **Three rounds of real use passed.** Building a deck from nothing, review
+   of a deck somebody else made, and a single named change to an existing
+   deck. Every round found things, all of them were fixed in the skill, and
+   none of them needed the engine.
+3. **Nobody will maintain the local engine.** The owner leaves on
+   2026-12-18. The engine needs a Mac with PowerPoint, think-cell, a Python
+   environment and an MCP server configured per machine. The skill is a zip
+   uploaded once to an account and needs nothing installed anywhere.
+
+### Where the skill lives and what each file does
+
+`skill/dwdg-slides/` in this repository. That folder IS the skill: it is
+zipped whole and the zip is what gets uploaded.
+
+```
+SKILL.md                     the skill itself: how the work goes, plan
+                             first, geometry, style, charts, writing,
+                             sources, review, and the check before handover
+template.pptx                the sanitised brand template: the slide master,
+                             23 slide layouts, the theme, and one example
+                             page of each of the twelve house arrangements
+assets/glyph_widths.json     advance widths of Trebuchet MS, Arial and
+                             Futura Medium, so text can be measured without
+                             shipping a licensed font file
+scripts/check_deck.py        the check that runs before anything is handed
+                             over: fit, type, colour, characters, footnote,
+                             title, page number, geometry, speaker notes,
+                             file properties, sources
+reference/geometry.md        page frames, the body band, the fixed brand
+                             furniture, the gap ceiling, how to measure text
+reference/style.md           theme colours, the type scale, tables, row
+                             labels, ratings, the locator strip
+reference/layouts.md         the twelve arrangements, when each is right,
+                             and what this skill cannot draw at all
+reference/charts.md          native PowerPoint charts: which shape for which
+                             argument, colour, labels, the chart header
+reference/writing_rules.md   the house writing rules, in full
+reference/sources.md         the sources.yaml that travels with a deck, and
+                             who may record a verification
+reference/review.md          reviewing a deck somebody else made: the three
+                             groups and what a review never does
+reference/recipes.md         tested python-pptx code for every part of a
+                             page, including a worked free layout
+reference/layouts/*.png      twelve pictures, one per example page, so the
+                             model can see what each arrangement looks like
+```
+
+The tools that BUILD the skill live outside it, in `scripts/dev/`, and none
+of them travels in the zip:
+
+```
+rebuild_skill.py             the one command: master to uploadable zip
+build_skill_template.py      cuts template.pptx out of the brand master
+scan_skill_template.py       proves the template carries no client material
+export_pages_png.py          every page of a .pptx to PNG through PowerPoint
+export_glyph_widths.py       rewrites assets/glyph_widths.json from the
+                             installed faces
+make_broken_decks.py         six copies of a deck, one fault each
+fixture_sources_scope.py     the sources scope fixture
+selftest_skill_rules.py      walks each recent rule through one example
+scan_skill_prose.py          runs the house writing rules over the skill's
+                             own prose
+```
+
+### After changing the skill text, or the brand master
+
+One command does all of it, and stops at the first thing that fails:
+
+```
+python3 scripts/dev/rebuild_skill.py
+```
+
+It sanitises the template from the master, proves the template is clean,
+re-exports the twelve example PNGs through PowerPoint, runs every
+check_deck regression, scans for CJK characters and for dashes, checks the
+description against the 200 character limit on claude.ai, and packs
+`~/Desktop/dwdg-slides.zip`, unpacking it again to diff against the tree.
+
+Pass `--skip-png` when only the text changed: step 3 is the only step that
+needs PowerPoint, and the twelve PNGs are pictures of the template's pages.
+
+A rebuild always leaves `template.pptx` looking modified in git even when
+nothing inside it changed: the zip container is written fresh and the entry
+metadata moves. Measured on 2026-10-26, all 92 parts were byte identical.
+
+Then upload the zip (next part), and VERIFY. Open a NEW conversation and
+send exactly this:
+
+```
+Use the dwdg-slides skill. What is the ceiling on the gap between two
+blocks in a free composition, and where does that number come from?
+```
+
+The current skill answers **455011 EMU**, and says the number was measured
+twice on the brand master: the title box bottom (981074) to the body band
+top (1436085), and the body band bottom (5998177) to the footer rule
+(6453188). An upload older than 2026-10-26 cannot answer it, so the answer
+doubles as the version stamp. When a newer rule is added, move this stamp
+to the newest one.
+
+### Uploading and distributing
+
+**One account.** claude.ai, Settings, Skills, upload the zip. An account
+keeps ONE skill called dwdg-slides, so delete the old one before uploading
+the new one. Deleting first also avoids two skills answering to the same
+name, where which one runs is undefined.
+
+**An organisation.** An administrator uploads the skill in the organisation
+settings and it reaches everyone in the organisation. The organisation has
+to have code execution and Skills switched on, because the skill runs
+python-pptx to build the file.
+
+**Not verified.** The exact position and wording of these controls on
+claude.ai has not been checked against the live interface while writing
+this. Treat the paths above as where to look, and expect the labels to have
+moved. What IS verified: the zip's root folder must be `dwdg-slides/`, the
+frontmatter `name` must be `dwdg-slides`, and the `description` must be at
+most 200 characters.
+
+### What the engine freeze covers
+
+**Still runs, unchanged, on the owner's machine:**
+
+- `engine/` and `mcp/`, every tool in PUBLIC_TOOLS, exactly as section s2
+  describes them.
+- The pages already built by it, and the decks on the Desktop.
+- `qa/` and the fixtures.
+
+**No longer maintained:**
+
+- No new layouts, no new tools, no bug fixes. A bug found in the engine is
+  recorded and left.
+- `~/Desktop/dwdg-deck.zip` and the double-click installer are no longer
+  distributed. A consultant who needs DWDG pages uses the skill.
+- The per-machine setup (Python environment, MCP server registration,
+  think-cell) is no longer supported.
+
+**Still the source of truth for both routes:** `brand/dwdg/master_all_layouts.pptx`
+and `brand/dwdg/mapping.yaml`. The skill's template and every geometry
+number in `reference/` are read out of them, so a brand change means a
+master session and then `rebuild_skill.py`.
+
+### Open items
+
+1. **The repository moves before 2026-12-18.** It sits under the owner's
+   personal account today and has to be transferred to the CEO or to the
+   DWDG organisation before the owner leaves. Nothing else in this handover
+   matters if the repository goes with the person.
+2. **think-cell charts to native charts needs the CEO's decision.** Pages
+   the engine built carry think-cell objects; pages the skill builds carry
+   native PowerPoint charts. They do not look identical, and a deck that
+   mixes the two shows it. Whether the older decks get rebuilt is the CEO's
+   call to make, and the technical side is ready either way.
+3. **Sources are verified by a consultant before anything reaches a
+   client.** The skill records a verification only in the consultant's own
+   words and never on its own reading. `check_deck.py --sources` lists
+   every url nobody has opened. A deck going to a client with that list
+   non-empty is a deck going out unchecked.
+
+---
+
 Replaces the handover of 2026-09-16. That file is not in the repository (the
 whole tree was searched; nothing is named handoff or handover), so the sections
 here were rebuilt from the list the owner gave, and every fact was read fresh
@@ -51,6 +232,9 @@ Read the original: PUBLIC_TOOLS in mcp/server.py; the ROADMAP in full.
 
 ## s1 What the system is
 
+> This section describes the LOCAL ENGINE, which is frozen. See the
+> route decision at the top of this file.
+
 One pipeline, turning a `page_intent` (YAML saying what the page has to say)
 into a DWDG-branded PowerPoint page:
 
@@ -96,6 +280,9 @@ The modules in one line each:
 ---
 
 ## s2 How a consultant uses it
+
+> This section describes the LOCAL ENGINE, which is frozen. A consultant
+> today uses the skill. See the route decision at the top of this file.
 
 **The 20 public tools** (PUBLIC_TOOLS in mcp/server.py, read directly). It was
 17 until 2026-10-07, when the deck plan added two, and 19 until 2026-10-09,
@@ -316,6 +503,10 @@ engine/live_deck.refresh_toc and page_intent.NOT_CHOOSABLE.
 
 ## s4 What can be produced
 
+> This is what the ENGINE can produce. The skill's own catalogue is
+> `skill/dwdg-slides/reference/layouts.md`. See the route decision at the
+> top of this file.
+
 The catalogue below is generated from the mapping by `python3 engine/layout_catalogue.py`, pasted as it comes:
 
 ```
@@ -527,6 +718,10 @@ engine/text_metrics.py, brand/dwdg/mapping.yaml.
 
 ## s6 The traps (every one of them measured)
 
+> These traps are the ENGINE's, and the engine is frozen. Several of them
+> (shared tags, the think-cell rebuild) have no counterpart on the skill
+> route. See the route decision at the top of this file.
+
 1. **What actually corrupted the file on 2026-09-07 was SHARED TAGS, not
    "tags plus oleObject".** The early judgement named both. Read directly: the
    parts a think-cell chart page owns alone are its slide.xml, its chart.xml,
@@ -714,6 +909,9 @@ engine/text_metrics.py, brand/dwdg/mapping.yaml.
 
 ## s7 The live examples
 
+> These decks were built by the ENGINE, which is frozen. See the route
+> decision at the top of this file.
+
 ### wp_part2 (~/Desktop/wp_part2.pptx)
 
 - **33 slides**, of which **18 were built by the tools** (8 to 18, 20, 21, 23,
@@ -808,6 +1006,9 @@ build/pp_io/<deck>/deck_settings.yaml, build/pp_io/<deck>/research/sources.yaml.
 
 ## s9 Open items
 
+> These are the ENGINE's open items, carried for the record. The live open
+> items are in the route decision at the top of this file.
+
 1. **The six master-session items** (listed in s3).
 2. **The probe page's labels** (r68_ctl): column pitch 0.53 in, labels floated
    out of the bars on leader lines. It is warned about now; **the page itself
@@ -855,6 +1056,9 @@ build/pp_io/<deck>/deck_settings.yaml, build/pp_io/<deck>/research/sources.yaml.
 ---
 
 ## s10 Where things live
+
+> This map predates the skill. `skill/dwdg-slides/` is listed in the route
+> decision at the top of this file.
 
 ```
 brand/dwdg/

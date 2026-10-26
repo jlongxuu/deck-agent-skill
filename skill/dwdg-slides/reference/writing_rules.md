@@ -24,9 +24,10 @@ figure, so this one is entirely on you.
     write   The moat is the in-plant position.
     avoid   The moat is the in-plant position, not the processing technology.
 
-**No vague quantifiers.** significant, substantial, considerable, robust,
-various, a number of, far above, well below, vast majority and their kin are
-refused. Give the figure or leave the comparison off the page.
+**No vague quantifiers.** "significant", "substantial", "considerable",
+"robust", "various", "a number of", "far above", "well below", "vast
+majority" and their kin are refused. Give the figure, or leave the
+comparison off the page.
 
 **No dashes.** No em dash, no en dash, anywhere on a page or in a note. Use
 a comma, a colon, or two sentences.
@@ -38,10 +39,10 @@ sentence.
 **No dangling quantifier.** "as roughly", "of about", "at around" with
 nothing after it is the stump of a deleted figure. Rewrite the sentence.
 
-**No invented acronyms.** Expand on first use. If a term is long, use fewer
-words rather than initials. These are used as they are, with no expansion:
-EU, UK, US, USA, EV, BEV, PHEV, OEM, LFP, NMC, GWh, TWh, kWh, MW, GW, BESS,
-CAM, R&D, CEO, IP, ROI, CO2.
+**No invented acronyms.** Expand on first use. If a term is long, cut it to
+fewer words and leave initials alone. These are used as they are, with no
+expansion: EU, UK, US, USA, EV, BEV, PHEV, OEM, LFP, NMC, GWh, TWh, kWh, MW,
+GW, BESS, CAM, R&D, CEO, IP, ROI, CO2.
 
 **Write for an intelligent reader outside the industry who reads once.** If
 a sentence needs a second pass, cut it or split it. Compress by removing

@@ -509,11 +509,11 @@ def text_frame_height_pt(shape, slide, book, in_footer):
     need = total + (tIns + bIns) / EMU_PER_PT
     have = shape.height / EMU_PER_PT
     # Half a line of slack: PowerPoint does not clip, it lets the last line
-    # hang out of the box, and the master itself ships one-line boxes the
-    # height of the cap rather than of the line (slot_subhead is 16.4 pt for
-    # a 14 pt line). A page that runs a whole line over is still reported,
-    # and a box that lands on what is under it is reported by the overlap
-    # check rather than here.
+    # hang out of the box, and the master itself ships one-line boxes at the
+    # height of the cap, leaving the line's descender outside (slot_subhead
+    # is 16.4 pt for a 14 pt line). A page that runs a whole line over is
+    # still reported, and a box that lands on what is under it belongs to
+    # the overlap check, which reports it there.
     slack = max(1.0, 0.5 * biggest_pitch)
     return need, have + slack, ("measured" if measured else "a face this table does not carry")
 

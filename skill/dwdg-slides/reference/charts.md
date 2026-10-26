@@ -51,11 +51,11 @@ the point of the page. Write the theme role, never a hex value.
     legend          off
     chart title     off inside the chart; the page's chart header carries it
 
-**Label the series directly rather than with a legend.** A legend makes the
-reader look twice. With two or three series, put the series name in a text
-box at the left of its row of columns, or at the end of its line, in the
-series colour. Only when direct labelling will not fit does a legend go on,
-at the bottom, 10 pt.
+**Label the series directly on the chart.** A legend makes the reader look
+twice. With two or three series, put the series name in a text box at the
+left of its row of columns, or at the end of its line, in the series colour.
+Only when direct labelling will not fit does a legend go on, at the bottom,
+10 pt.
 
 ## The chart header
 
@@ -95,9 +95,8 @@ the percent sign.
 ## The rail beside a chart
 
 The rail carries what the reader cannot take from the chart: why the figures
-move, what it means for the client, the scope and the confidence of the
-numbers. It never repeats a figure or a category name the chart already
-prints.
+move, what it means for the client, what the figures cover and how firm they
+are. It never repeats a figure or a category name the chart already prints.
 
     write    Passenger cars lose share as the smaller segments grow faster
     avoid    Passenger cars grow from 226 GWh to 504 GWh

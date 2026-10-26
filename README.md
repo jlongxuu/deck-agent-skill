@@ -1,5 +1,12 @@
 # DWDG Deck Agent
 
+**The main line is `skill/dwdg-slides/`.** Since 2026-10-26 DWDG pages are
+built by that Claude skill, which needs nothing installed on anybody's
+machine. The engine described below (`engine/` and `mcp/`) is FROZEN: it
+still runs, and it gets no new features and no bug fixes. Read the route
+decision at the top of [docs/HANDOFF.md](docs/HANDOFF.md) before you do
+anything with this repository.
+
 **New here? Open START HERE.txt.**
 
 Compiles structured research claims into think-cell slides.

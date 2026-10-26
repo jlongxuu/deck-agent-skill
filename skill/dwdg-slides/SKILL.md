@@ -126,7 +126,7 @@ Under the table, five checks, one line each:
     contradiction  does any page contradict another, or an earlier deck
     order          does each page need the one before it
     evidence gap   which claims have no source behind them yet
-    so what        does every title carry a judgement rather than a figure
+    so what        does every title state a judgement the figures support
     coverage       what the brief asked for that the set does not answer
 
 **Say where a named arrangement will leave the page empty.** When the
@@ -235,7 +235,8 @@ The rules that catch the most pages:
     every figure cites its source, and the source is in the footnote
     a value is only ever a number the material states
     say what a thing is; never "X, not Y", "rather than", "instead of"
-    no vague quantifiers: significant, substantial, various, vast majority
+    no vague quantifiers: "significant", "substantial", "various",
+                          "a number of", "vast majority"
     no em dash, no en dash, anywhere
     open with the finding, never with "overall" or "the key takeaway"
     units print as abbreviations next to a figure: 50%, 200 GWh, EUR 1.2bn

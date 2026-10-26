@@ -1,5 +1,11 @@
 dwdg-deck - how to install it
 
+NOTE, 2026-10-26: these installation steps are no longer the way to get DWDG
+pages. The main line is now the dwdg-slides skill, which an administrator
+uploads once and which needs nothing installed on your Mac. The installer
+below belongs to the frozen local engine and is no longer distributed. See
+the first section of docs/HANDOFF.md.
+
 1. Double-click the zip file you received.
 2. Drag the dwdg-deck folder into your Home folder
    (in Finder: Go menu, then Home).

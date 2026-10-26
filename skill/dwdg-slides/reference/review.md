@@ -61,7 +61,7 @@ Visible to a careful reader, embarrassing, fixable in minutes.
 
     a dash where the house writes a comma or two sentences
     a title of two sentences, or one running to three lines
-    a subhead that judges rather than names
+    a subhead that judges where it should name
     a source numbered in the footnote, or a raised number with no note
     a colour outside the theme, a font outside the brand faces
     text under 11 pt in the body

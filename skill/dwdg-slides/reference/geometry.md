@@ -68,9 +68,9 @@ Set its four text insets to 0 as well: the layout leaves 45720 top and
 bottom, and a two line footnote in a 252569 box then hangs below the page.
 
 The box has no autofit, so text that does not fit runs off the bottom of the
-page rather than shrinking. Two lines is the ceiling: roughly 200 characters
-a line, 400 in the box. A page whose sources and notes do not fit in 400
-characters is two pages.
+page and never shrinks to meet it. Two lines is the ceiling: roughly 200
+characters a line, 400 in the box. A page whose sources and notes do not fit
+in 400 characters is two pages.
 
 ## Common arrangements
 
@@ -179,8 +179,8 @@ belongs to the page, the same on every arrangement:
 ## Filling the body band
 
 A page fills its body band. White space at the foot of a page reads as a
-page that ran out, and the house arrangement is to spread the blocks over
-the band rather than to pile them at the top.
+page that ran out, and the house arrangement spreads the blocks over the
+whole band and never piles them at the top.
 
     a stack of rows   size each row to its own text, then share the leftover
                       height out over the rows, the remainder to the last, so
