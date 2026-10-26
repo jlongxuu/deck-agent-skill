@@ -139,6 +139,24 @@ The table is a native PowerPoint table, built at the size its content needs.
 A cell holds one to four telegraphic fragments: no subject, no articles, no
 closing punctuation.
 
+**Bullets in a cell, and which columns are centred** (house rule of
+2026-10-26; the frozen engine bullets every data cell and left aligns them
+all, and the brand master carries no real table, so this one is a decision
+and not a reading):
+
+    one fragment in the cell    no bullet. A bullet in front of a single
+                                value is a list of one, and "-48%" with a
+                                bullet in front of it reads as debris
+    two or more fragments       one bullet each, as anywhere else
+    the row label column        no bullet, left aligned, bold
+    the header row              no bullet, CENTRED
+    a column of numbers         CENTRED, header and cells together. A column
+                                is a number column when every one of its
+                                body cells is a figure: digits with an
+                                optional sign, decimal point, thousands
+                                space, and a trailing %, pt or unit
+    every other column          left aligned
+
 Column headers are nouns. No question words: "Scope", "Players and timing",
 "Difficulty", never "What it is" or "Who and by when". A status label is one
 word or one noun phrase.

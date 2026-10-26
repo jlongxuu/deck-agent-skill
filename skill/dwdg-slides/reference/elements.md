@@ -150,8 +150,12 @@ part of the plan.
                  only where the cell has a neighbour, so the outer frame
                  stays open and the cells read as blocks
     cell margin  36000, middle anchored
-    fragments    one to four telegraphic fragments per cell, one per line,
-                 bulleted in every column but the row label column
+    fragments    one to four telegraphic fragments per cell, one per line.
+                 A cell with ONE fragment carries no bullet; a cell with two
+                 or more carries one per fragment. The row label column
+                 never carries a bullet
+    alignment    header row centred; a column whose body cells are all
+                 figures centred with it; every other column left
     widths       minimum column 900000, row label column at most 35 percent
     ratings      strong / partial / none as a colour block with a legend
 
@@ -207,6 +211,10 @@ One box under the footer rule. The sources line first, then the notes line.
              matching number at the spot the note is about
 
 A raised number on a DWDG page means a note. Sources are never raised.
+
+A marker never sits straight after a digit: it reads as an exponent. Move it
+to the next content word within four tokens, never past a sentence end
+(`writing_rules.md`).
 
 ### Section statement and cover
 

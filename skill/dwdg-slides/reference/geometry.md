@@ -195,13 +195,16 @@ whole band and never piles them at the top.
 about how much white a DWDG page carries, so move it here and in
 `scripts/check_deck.py` together when the judgement changes.
 
-How the number was reached. Every example page of the brand master was
-measured under the rule below. Six were left out and why is on the record:
-two whose body is a live think-cell object with no shapes in the file to
-measure (the Gantt and the agenda), three that are air by design (the cover,
-the section divider, the logo wall), and one whose body is the table region
-rectangle the builder deletes. The remaining 16, the pages the brand drew
-and meant to be full, came out:
+How the number was reached. The sample is the FULL brand master,
+`brand/dwdg/master_all_layouts.pptx`, which carries 22 example pages. Every
+one of them was measured under the rule below, and six were left out with
+the reason on the record: two whose body is a live think-cell object with
+no shapes in the file to measure (the Gantt and the agenda), three that are
+air by design (the cover, the section divider, the logo wall), and one whose
+body is the table region rectangle the builder deletes. The skill's own
+`template.pptx` carries 12 of those 22 pages, so the figures below come from
+the brand master and never from the template alone. The remaining 16, the
+pages the brand drew and meant to be full, came out:
 
     min 57%   p25 82%   median 89%   max 99%
 

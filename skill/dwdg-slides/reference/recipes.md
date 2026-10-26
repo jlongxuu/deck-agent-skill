@@ -8,7 +8,7 @@ next session find the parts of a page.
 Imports used throughout:
 
 ```python
-import copy, shutil
+import copy, re, shutil
 from lxml import etree
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
@@ -259,17 +259,20 @@ for ci, text in enumerate(headers):
     para = cell.text_frame.paragraphs[0]
     para.alignment = PP_ALIGN.CENTER          # the header row is centred
     run = para.runs[0]
+    # (the header of a figure column is centred like every other header)
     run.font.size, run.font.bold, run.font.name = Pt(SIZE), True, "Arial"
     run.font.color.theme_color = ROLE["lt1"]
     cell_inner_lines(cell, right=ci < n_cols - 1, bottom=True)
 
+numeric = [is_number_column(body_rows, ci) for ci in range(n_cols)]
+
 for ri, row in enumerate(body_rows, 1):
     for ci, fragments in enumerate(row):
         cell = table.cell(ri, ci)
-        # a cell holds one to four telegraphic fragments, one per line,
-        # bulleted like any other body text; the row label column is plain
+        # one fragment, no bullet; two or more, one each. A column of
+        # figures is centred, header and cells together
         set_cell_fragments(cell, fragments, SIZE, bold=(ci == 0),
-                           bullets=(ci > 0))
+                           centre=numeric[ci])
         cell.fill.solid()
         cell.fill.fore_color.theme_color = ROLE["lt1"]
         cell.margin_left = cell.margin_right = Emu(36000)
@@ -308,16 +311,32 @@ one plain paragraph, which is right for a row label and wrong for a cell
 that carries two or three fragments:
 
 ```python
-def set_cell_fragments(cell, fragments, size, bold=False, bullets=True):
+FIGURE = re.compile(r"^[+-]?[\d\u00a0 ,.]*\d\s*(%|pt|bn|M|k|Mt|kt|GWh|MWh|"
+                    r"kWh|TWh|km|m2)?$")
+
+
+def is_number_column(body_rows, ci):
+    """True when every body cell of this column is a figure."""
+    cells = [row[ci] for row in body_rows if ci < len(row)]
+    flat = []
+    for cell in cells:
+        flat += [cell] if isinstance(cell, str) else list(cell)
+    return bool(flat) and all(FIGURE.match(str(x).strip()) for x in flat)
+
+
+def set_cell_fragments(cell, fragments, size, bold=False, centre=False):
+    """One fragment per line. A cell holding ONE fragment carries no bullet:
+    a bullet in front of a single value is a list of one."""
     if isinstance(fragments, str):
         fragments = [fragments]
+    fragments = [f for f in fragments if str(f).strip()]
     tf = cell.text_frame
     tf.clear()
     for i, text in enumerate(fragments):
         para = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-        if bullets and text:
+        if len(fragments) > 1:
             set_bullet(para)
-        para.alignment = PP_ALIGN.LEFT
+        para.alignment = PP_ALIGN.CENTER if centre else PP_ALIGN.LEFT
         run = para.add_run()
         run.text = text
         run.font.size, run.font.bold, run.font.name = Pt(size), bold, "Arial"
@@ -350,7 +369,14 @@ chart.font.color.theme_color = ROLE["dk1"]
 
 plot = chart.plots[0]
 plot.has_data_labels = True
-plot.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+labels = plot.data_labels
+labels.position = XL_LABEL_POSITION.OUTSIDE_END
+labels.number_format = "0.0"            # "0" for whole numbers
+labels.number_format_is_linked = False
+labels.font.name = "Arial"
+labels.font.size = Pt(SIZE)
+labels.font.bold = True
+labels.font.color.theme_color = ROLE["dk1"]
 
 chart.value_axis.visible = False
 chart.value_axis.has_major_gridlines = False
@@ -361,24 +387,28 @@ axis.major_tick_mark = XL_TICK_MARK.NONE
 axis.minor_tick_mark = XL_TICK_MARK.NONE
 ```
 
-**The label text is written out, never left to a number format.** PowerPoint
-renders a number format in the machine's locale, so `0.0` prints "7,2" on a
-French install and the deck goes out with commas in it. Writing the text
-fixes the decimal point and fixes the house's rounding at the same time.
+**That is the whole label.** The four lines above carry the brand look and
+the label still follows the data: change a value in PowerPoint and the
+figure over the column changes with it.
+
+**Never do this:**
 
 ```python
+# WRONG: the text is frozen and stops matching its own column
 for point, value in zip(chart.plots[0].series[0].points, (7.2, 6.6, 9.2)):
-    tf = point.data_label.text_frame
-    tf.text = "%.1f" % value
-    run = tf.paragraphs[0].runs[0]
-    run.font.size, run.font.bold, run.font.name = Pt(SIZE), True, "Arial"
-    run.font.color.theme_color = ROLE["dk1"]
+    point.data_label.text_frame.text = "%.1f" % value
 ```
 
-The cost is exact and you need to know it: a written label does NOT follow
-an edit to the chart's data. If a consultant changes a number in PowerPoint,
-the column moves and the label stays. Say so when you hand the page over,
-and rewrite the labels from the data whenever the data changes.
+A typed label was what this file said to do until 2026-10-26, because
+PowerPoint prints `0.0` as "7,2" on a machine whose region is France. The
+locale prefixes `[$-409]` and `[$-en-US]` were both tried and neither
+overrides it. But that separator belongs to the READER's PowerPoint: the
+same file shows "7.2" in London. Typing the text forces a point on a French
+reader and freezes the figure as well.
+
+Type a label ONLY when it has to say something the number is not, such as a
+value and a share in one label. Then say in the answer that delivers the
+page that those labels will not follow an edit.
 
 **The series colour is a theme role**, which python-pptx does not expose:
 
@@ -466,15 +496,66 @@ notes = tf.add_paragraph()
 plain(notes, "Notes: 1. The figures cover the three countries in scope.")
 ```
 
-A raised number on the page, pointing at note 1:
+A raised number on the page, pointing at note 1. Never append it blindly:
+a marker straight after a digit reads as an exponent, so work out where it
+lands first (`writing_rules.md`).
 
 ```python
-run = body.text_frame.paragraphs[1].add_run()
-run.text = "1"
-run.font.size, run.font.bold, run.font.name = Pt(SIZE), False, "Arial"
-run.font.color.theme_color = ROLE["dk1"]
-run._r.get_or_add_rPr().set("baseline", "30000")
+STOPWORDS = {"of", "the", "an", "to", "in", "on", "at", "and", "or", "by",
+             "for", "per", "vs"}
+
+
+def marker_split(text):
+    """Where a note marker goes in `text`: (before, after).
+
+    The marker goes at the end unless the text ends in a digit, and then it
+    moves to the next content word. Copied from the engine's rule of
+    2026-09-07: two letters or more, not a stopword, inside four tokens,
+    never past a sentence end, landing before any trailing punctuation.
+    """
+    if not text.rstrip() or not text.rstrip()[-1].isdigit():
+        return text, ""
+    # the marker would sit on a digit, so look for somewhere to defer it to
+    bound = re.search(r"[.!?](\s|$)", text)
+    limit = bound.start() + 1 if bound else len(text)
+    for count, m in enumerate(re.finditer(r"\S+", text), 1):
+        if m.end() > limit or count > 4:
+            break
+        token = m.group(0)
+        core = token.rstrip(".,;:!?)")
+        if re.search(r"[A-Za-z]{2,}", token) and core.lower() not in STOPWORDS:
+            cut = m.start() + len(core)
+            return text[:cut], text[cut:]
+    return None, None          # nowhere to land: rewrite the sentence
+
+
+def write_with_marker(para, text, number, size, role="dk1"):
+    before, after = marker_split(text)
+    if before is None:
+        raise ValueError("note marker would sit on a digit in %r and there is "
+                         "no content word to defer it to within four tokens. "
+                         "Rewrite the line, or put the note somewhere else on "
+                         "the page." % text)
+    plain = para.add_run()
+    plain.text = before
+    plain.font.size, plain.font.bold, plain.font.name = Pt(size), False, "Arial"
+    plain.font.color.theme_color = ROLE[role]
+
+    mark = para.add_run()
+    mark.text = str(number)
+    mark.font.size, mark.font.bold, mark.font.name = Pt(size), False, "Arial"
+    mark.font.color.theme_color = ROLE[role]
+    mark._r.get_or_add_rPr().set("baseline", "30000")
+
+    if after:
+        tail = para.add_run()
+        tail.text = after
+        tail.font.size, tail.font.bold, tail.font.name = Pt(size), False, "Arial"
+        tail.font.color.theme_color = ROLE[role]
 ```
+
+The same split works in a table cell: a cell ending in a figure gets its
+marker on the row label or on a word of the cell, never on the figure.
 
 ## 8. Measuring before you write
 

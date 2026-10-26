@@ -113,21 +113,22 @@ Then upload the zip (next part), and VERIFY. Open a NEW conversation and
 send exactly this:
 
 ```
-Use the dwdg-slides skill. What is FILL_MIN set to, and how was that
-number arrived at?
+Use the dwdg-slides skill. A sentence ends "peaked in the second half of
+2022" and needs note 1. Where does the raised 1 go?
 ```
 
-The current skill answers **0.55**, and says it was calibrated on
-2026-10-26 by measuring the brand master's own example pages under the
-content based rule: the 16 pages the brand drew and meant to be full run
-from 57 to 99 percent with a median of 89, the lowest is process_chain at
-57, and 0.55 sits just under it so that no page DWDG drew fails DWDG's own
-check. It should also say that 0.75 was the first value, set under the
-earlier rule that counted the box, and that counting the text instead moved
-every page down and made 0.75 fire on nearly everything.
+The current skill answers that the marker **never sits straight after a
+digit**, because there it reads as an exponent. It moves to the next
+CONTENT word, meaning a word of two or more letters that is not one of
+of, the, an, to, in, on, at, and, or, by, for, per, vs; it searches at most
+four tokens; it never crosses a sentence end; it lands after the word and
+before any trailing punctuation; and when there is nothing to land on it
+stays where it is rather than being dropped, because a citation is not
+punctuation. It should say the rule was mechanized in the frozen engine on
+2026-09-07 and copied into the skill unchanged.
 
-An upload made before this calibration answers 0.75, or answers 0.55 with
-no account of where it came from.
+An upload made before this round leaves the 1 on the 2022, or says only
+that a marker goes at the end of the sentence, which is a different rule.
 
 The answer doubles as the version stamp. When a newer rule is added, move
 this stamp to it.

@@ -51,13 +51,13 @@ AFTER IT PASSES
 
     Then verify in a NEW conversation, in one message:
 
-        Use the dwdg-slides skill. What is FILL_MIN set to, and how was
-        that number arrived at?
+        Use the dwdg-slides skill. A sentence ends "peaked in the second
+        half of 2022" and needs note 1. Where does the raised 1 go?
 
-    The current skill answers 0.55, calibrated 2026-10-26 on the brand
-    master's own example pages: the 16 the brand meant to be full run 57 to
-    99 percent, median 89, and 0.55 sits just under the lowest so no page
-    DWDG drew fails DWDG's own check. An older upload answers 0.75.
+    The current skill answers that it never sits straight after a digit,
+    where it reads as an exponent: it moves to the next CONTENT word within
+    four tokens, never past a sentence end, and is never dropped. An older
+    upload leaves it on the 2022.
 
     python3 scripts/dev/rebuild_skill.py [--skip-png] [--deck PATH]
 """
@@ -364,6 +364,10 @@ def step_4_regression(deck_arg):
         run([sys.executable, DEV / "fixture_role_type.py"],
             "the role type fixture failed")
 
+        print("    -- the markers and cells fixture")
+        run([sys.executable, DEV / "fixture_markers_and_cells.py"],
+            "the markers and cells fixture failed")
+
         print("    -- the rules self-test")
         run([sys.executable, DEV / "selftest_skill_rules.py"],
             "a rule in the skill no longer leads to the right behaviour")
@@ -517,13 +521,14 @@ def main():
     print("dwdg-slides, so delete the old one first. Then, in a NEW")
     print("conversation, send this and read the answer:")
     print()
-    print("    Use the dwdg-slides skill. What is FILL_MIN set to, and how")
-    print("    was that number arrived at?")
+    print("    Use the dwdg-slides skill. A sentence ends \"peaked in the")
+    print("    second half of 2022\" and needs note 1. Where does the")
+    print("    raised 1 go?")
     print()
-    print("The current skill answers 0.55, calibrated 2026-10-26 on the brand")
-    print("master's own example pages: the 16 the brand meant to be full run")
-    print("57 to 99 percent, median 89, and 0.55 sits just under the lowest so")
-    print("no page DWDG drew fails DWDG's own check. An older upload says 0.75.")
+    print("The current skill answers that a marker never sits straight after a")
+    print("digit, where it reads as an exponent: it moves to the next CONTENT")
+    print("word within four tokens, never past a sentence end, and is never")
+    print("dropped. An older upload leaves the 1 on the 2022.")
     return 0
 
 

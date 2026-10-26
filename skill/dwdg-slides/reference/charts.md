@@ -44,12 +44,56 @@ the point of the page. Write the theme role, never a hex value.
 
 ## Labels and the axes
 
-    data labels     on, at the value, no decimals unless the page needs one
+    data labels     NATIVE labels, on, outside the end of the column, with
+                    a number format. Never literal text
     value axis      off: the labels carry the numbers
-    category axis   on, 12 pt, dk1
+    category axis   on, the content size, dk1
     gridlines       off
     legend          off
     chart title     off inside the chart; the page's chart header carries it
+
+### The labels are native, and they follow the data
+
+A native data label is drawn by PowerPoint from the series value. Edit the
+data and the label moves with it. That is the whole reason a chart carries
+its own data: the consultant can change a number and the page stays true.
+
+Set the brand look on the label collection, which carries all of it:
+
+    face, size, weight, colour   data_labels.font
+    where it sits                data_labels.position
+    how the figure prints        data_labels.number_format, with
+                                 number_format_is_linked = False
+
+**Never write label text yourself.** A label whose text is typed in is
+frozen: the column moves on the next edit and the number under it does not,
+and nothing warns the reader. Until 2026-10-26 this skill told you to type
+the text, for a reason that turned out to be wrong, and a real page went out
+with "3.3" typed over a value of 3.31.
+
+That reason was the decimal separator. On a machine whose region is France,
+PowerPoint prints 3.3 as "3,3", and the format code cannot override it: the
+locale prefixes `[$-409]` and `[$-en-US]` were both tried on 2026-10-26 and
+PowerPoint for Mac rendered a comma for all of them. The separator belongs
+to the READER's PowerPoint. A reader in London opens the same file and sees
+"3.3". Typing the text forces a point on a
+reader whose own region uses a comma, and breaks on the next data edit as
+well. The file carries the number; each reader's PowerPoint prints it their
+way, and that is correct.
+
+**The one case where a label is still typed in:** when the label has to say
+something the number is not. A think-cell page's "0.4(5%)" is a value and a
+share in one label, and a native column chart has no number format that
+produces it. When a page needs that, type the label, and say in the answer
+that delivers the page that those labels are frozen and will not follow an
+edit. Rounding is NOT such a case: `0.0` rounds, and so does `0`.
+
+Number formats worth knowing:
+
+    0        a whole number, which is what the house prints most often
+    0.0      one decimal
+    0%       a share already stored as a fraction
+    #,##0    a thousands separator, which also follows the reader's region
 
 **Label the series directly on the chart.** A legend makes the reader look
 twice. With two or three series, put the series name in a text box at the

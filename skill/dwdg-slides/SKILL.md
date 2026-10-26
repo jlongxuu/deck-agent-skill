@@ -283,10 +283,12 @@ PowerPoint charts, built from the page's own data.
               the series colour at 40 percent.
     labels    data labels on, value axis off, gridlines off, legend off.
               Label the series directly in its own colour.
-    numbers   write the label TEXT yourself. A number format prints in the
-              machine's locale, so "7.2" comes out as "7,2" on some
-              installs. A written label does not follow a data edit; say so
-              when you hand the page over.
+    numbers   NATIVE data labels with a number format, never typed text.
+              A typed label is frozen and stops matching its column on the
+              next edit. The decimal separator follows the READER's region,
+              which is correct and is not a reason to type the text. Type a
+              label only when it has to say something the number is not,
+              and then say so when you hand the page over.
     header    two lines above the chart: the chart's title at 14 pt bold,
               the unit's full name at 12 pt regular.
     narrow    under about 0.6 in of column pitch the labels collide. Say so

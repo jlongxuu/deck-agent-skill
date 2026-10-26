@@ -114,12 +114,16 @@ BAND = BODY_BOTTOM - BODY_TOP      # 4562092
 # How much of the body band a page's content has to cover.
 #
 # CALIBRATED 2026-10-26 against the brand master's own example pages, under
-# the content based rule (a block counts for the height its text needs). The
-# 16 pages the brand drew and meant to be full run from 57 to 99 percent,
-# median 89. The lowest is process_chain at 57, a boxes and arrows page with
-# deliberate air. 0.55 sits just under that, so no page DWDG drew ever fails
-# DWDG's own check, with two points of margin for the difference between
-# this wrap model and PowerPoint's own.
+# the content based rule (a block counts for the height its text needs).
+# The sample is the FULL brand master, brand/dwdg/master_all_layouts.pptx,
+# which carries 22 example pages: 16 were counted and 6 left out. The
+# skill's own template.pptx carries 12 of those pages, so the calibration
+# was never a reading of the template alone. The 16 pages the brand drew
+# and meant to be full run from 57 to 99 percent, median 89. The lowest
+# is process_chain at 57, a boxes and arrows page with deliberate air.
+# 0.55 sits just under that, so no page DWDG drew ever fails DWDG's own
+# check, with two points of margin for the difference between this wrap
+# model and PowerPoint's own.
 #
 # The first value was 0.75, set the same day under the OLD rule, which
 # counted the box. Counting text instead moved every page down, and 0.75
@@ -872,6 +876,120 @@ def check_footnote(page, slide, report, sources=None):
     return labels
 
 
+def _marker_runs(frame):
+    """(preceding text, marker text) for every raised run of a frame."""
+    out = []
+    for para in frame.paragraphs:
+        tail = ""
+        for run in para.runs:
+            rPr = run._r.find(A_NS + "rPr")
+            raised = (rPr is not None and rPr.get("baseline") not in (None, "0")
+                      and int(rPr.get("baseline") or 0) > 0)
+            if raised and run.text.strip():
+                out.append((tail, run.text.strip()))
+            for i, ch in enumerate(run.text):
+                if ch in SUPERSCRIPT_DIGITS:
+                    out.append((tail + run.text[:i], SUPERSCRIPT_MAP[ch]))
+            if run.text:
+                tail += run.text
+    return out
+
+
+def check_marker_after_digit(page, slide, report):
+    """A note marker straight after a digit reads as an exponent.
+
+    Owner hard rule, mechanized in the engine on 2026-09-07
+    (engine/resolve.defer_digit_adjacent_markers, engine/qa_numfmt).
+    """
+    for name, shape in iter_shapes(slide.shapes):
+        if is_footnote_shape(name, shape):
+            continue
+        frames = []
+        try:
+            if shape.has_table:
+                for ri, row in enumerate(shape.table.rows):
+                    for ci, cell in enumerate(row.cells):
+                        frames.append(("%s r%dc%d" % (name, ri + 1, ci + 1),
+                                       cell.text_frame))
+        except Exception:  # noqa: BLE001
+            pass
+        if not frames:
+            try:
+                if not shape.has_text_frame:
+                    continue
+            except Exception:  # noqa: BLE001
+                continue
+            frames = [(name, shape.text_frame)]
+        for where, frame in frames:
+            for tail, mark in _marker_runs(frame):
+                if tail.rstrip()[-1:].isdigit():
+                    report.add(page, where, "marker-after-digit",
+                               "the note marker %s sits straight after a digit "
+                               "and reads as an exponent (%r)"
+                               % (mark, tail.rstrip()[-14:] + "^" + mark),
+                               "move the marker to the next content word "
+                               "within four tokens, never past a sentence "
+                               "end, or rewrite the line so a word follows "
+                               "the figure")
+
+
+def _cell_bullets(cell):
+    """(paragraphs with text, how many of them carry a bullet)."""
+    withtext, bulleted = 0, 0
+    for para in cell.text_frame.paragraphs:
+        if not "".join(r.text for r in para.runs).strip():
+            continue
+        withtext += 1
+        pPr = para._p.find(A_NS + "pPr")
+        if pPr is not None and pPr.find(A_NS + "buChar") is not None:
+            bulleted += 1
+    return withtext, bulleted
+
+
+def check_table_bullets(page, slide, report):
+    """A cell holding one fragment carries no bullet: a bullet in front of a
+    single value is a list of one (house rule 2026-10-26)."""
+    for name, shape in iter_shapes(slide.shapes):
+        try:
+            if not shape.has_table:
+                continue
+        except Exception:  # noqa: BLE001
+            continue
+        for ri, row in enumerate(shape.table.rows):
+            if ri == 0:
+                continue
+            for ci, cell in enumerate(row.cells):
+                withtext, bulleted = _cell_bullets(cell)
+                if withtext == 1 and bulleted:
+                    report.add(page, "%s r%dc%d" % (name, ri + 1, ci + 1),
+                               "table-bullet-single",
+                               "the cell holds one fragment (%r) and carries "
+                               "a bullet" % cell.text.strip()[:30],
+                               "a cell with one fragment carries no bullet; "
+                               "two or more carry one each")
+
+
+def check_chart_labels(page, slide, report):
+    """Data labels are native and follow the data. A label whose text is
+    typed in is frozen and stops matching its own column."""
+    for name, shape in iter_shapes(slide.shapes):
+        try:
+            if not shape.has_chart:
+                continue
+        except Exception:  # noqa: BLE001
+            continue
+        xml = shape.chart._chartSpace.xml
+        typed = len(re.findall(r"<c:dLbl>(?:(?!</c:dLbl>).)*?<c:rich>", xml, re.S))
+        if typed:
+            report.add(page, name, "chart-label-typed",
+                       "%d data label(s) carry text typed into the chart "
+                       "instead of a number format" % typed,
+                       "set data_labels.number_format and let PowerPoint "
+                       "draw the figure, so the label follows the data. Type "
+                       "a label only when it must say something the number "
+                       "is not, and say so at handover")
+
+
 def check_title(page, slide, book, report):
     title = None
     for name, shape in iter_shapes(slide.shapes):
@@ -1462,6 +1580,9 @@ def check_slide(page, slide, book, report, sources):
     labels = check_footnote(page, slide, report, sources)
     check_tables(page, slide, book, report)
     check_notes(page, slide, report)
+    check_marker_after_digit(page, slide, report)
+    check_table_bullets(page, slide, report)
+    check_chart_labels(page, slide, report)
     check_role_type(page, slide, book, report)
     check_content_size(page, slide, book, report)
     check_fill(page, slide, book, report)

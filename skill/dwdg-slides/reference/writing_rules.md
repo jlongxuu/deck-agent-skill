@@ -163,6 +163,38 @@ A note is never a place to put a source. "Figures from the 2026 annual
 report" is a source and belongs in the sources line. If the page reads
 correctly without the note, cut the note.
 
+### A raised number never sits straight after a digit
+
+"peaked in the second half of 2022" with the marker on the 2 reads as two
+thousand and twenty two SQUARED. Owner hard rule, mechanized in the engine
+on 2026-09-07 and copied here unchanged:
+
+**When the character before the marker is a digit, the marker moves to the
+next CONTENT word.** A content word has two or more letters and is not one
+of these stopwords:
+
+    of, the, an, to, in, on, at, and, or, by, for, per, vs
+
+    search      the next four tokens, no further
+    boundary    never past a sentence end, which is [.!?] followed by a
+                space or the end of the text
+    landing     after the word, before any trailing . , ; : ! ? or )
+    nothing     when no content word is within reach, the marker STAYS
+      to land   where it is and the page comes back for a rewrite. The
+      on        marker is never dropped: a citation is not punctuation.
+
+    avoid   Household gas prices peaked in the second half of 2022[1]
+    write   Household gas prices peaked in the second half of 2022, led by
+            wholesale[1] markets
+    write   Household gas prices peaked in 2022 and fell back[1] in 2023
+
+A 2026-09-10 rewrite of this rule let the marker land on function words
+("4 to[1] 20") and was reverted the same day. The stopword list is why.
+
+`scripts/check_deck.py` reports a marker that sits straight after a digit.
+Rewriting the sentence so a content word follows the figure is the fix; the
+alternative is to move the note to a different spot on the page.
+
 The footnote box holds about two lines, 400 characters. Sources and their
 links are never shortened. If the notes do not fit, the page is two pages.
 
