@@ -1123,8 +1123,12 @@ def _needs_label(series, idx):
     cannot see the words that asked for it."""
     if series["kind"] not in LINE_PLOTS:
         return True
-    drawn = sorted(series["values"])
-    return idx in (drawn[0], drawn[-1]) if drawn else False
+    # series["values"] is keyed by POINT NUMBER, so sorting it gives the
+    # point numbers that carry data and never the data itself. The ends of
+    # a line are its first and last POINT, wherever the high and the low
+    # happen to fall.
+    points = sorted(series["values"].keys())
+    return idx in (points[0], points[-1]) if points else False
 
 
 def _series_renders_values(ser, chartspace):
