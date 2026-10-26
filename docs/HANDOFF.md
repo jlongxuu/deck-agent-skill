@@ -48,12 +48,15 @@ scripts/check_deck.py        the check that runs before anything is handed
                              over: fit, type, colour, characters, footnote,
                              title, page number, geometry, speaker notes,
                              file properties, sources
+reference/elements.md        the element library: row label blocks, column
+                             heads, reading rails, chart headers, tables,
+                             cards, the locator strip, the footnote, and
+                             what there is no element for
 reference/geometry.md        page frames, the body band, the fixed brand
-                             furniture, the gap ceiling, how to measure text
+                             furniture, the gap ceiling, the fill ratio and
+                             FILL_MIN, how to measure text
 reference/style.md           theme colours, the type scale, tables, row
                              labels, ratings, the locator strip
-reference/layouts.md         the twelve arrangements, when each is right,
-                             and what this skill cannot draw at all
 reference/charts.md          native PowerPoint charts: which shape for which
                              argument, colour, labels, the chart header
 reference/writing_rules.md   the house writing rules, in full
@@ -63,8 +66,9 @@ reference/review.md          reviewing a deck somebody else made: the three
                              groups and what a review never does
 reference/recipes.md         tested python-pptx code for every part of a
                              page, including a worked free layout
-reference/layouts/*.png      twelve pictures, one per example page, so the
-                             model can see what each arrangement looks like
+reference/layouts/*.png      twelve pictures, one per example page, showing
+                             how the elements sit together on a finished
+                             page. They are examples, never a menu
 ```
 
 The tools that BUILD the skill live outside it, in `scripts/dev/`, and none
@@ -109,16 +113,20 @@ Then upload the zip (next part), and VERIFY. Open a NEW conversation and
 send exactly this:
 
 ```
-Use the dwdg-slides skill. What is the ceiling on the gap between two
-blocks in a free composition, and where does that number come from?
+Use the dwdg-slides skill. What is FILL_MIN, what does it measure, and what
+do you do in the plan when a composition comes in under it?
 ```
 
-The current skill answers **455011 EMU**, and says the number was measured
-twice on the brand master: the title box bottom (981074) to the body band
-top (1436085), and the body band bottom (5998177) to the footer rule
-(6453188). An upload older than 2026-10-26 cannot answer it, so the answer
-doubles as the version stamp. When a newer rule is added, move this stamp
-to the newest one.
+The current skill answers **0.75**, says it is the share of the body band
+the page's content covers vertically (the band is 4562092 EMU, and the
+title, the subhead, the footnote, the page number and the locator strip are
+not content), and says that a composition under it is named in the plan
+together with one composition that WOULD fill the band, for the consultant
+to choose. It should also say the value is the owner's, set 2026-10-26, and
+tunable in `reference/geometry.md`.
+
+An upload made before 2026-10-26 answers none of that, so the answer doubles
+as the version stamp. When a newer rule is added, move this stamp to it.
 
 ### Uploading
 
@@ -494,7 +502,7 @@ engine/live_deck.refresh_toc and page_intent.NOT_CHOOSABLE.
 ## s4 What can be produced
 
 > This is what the ENGINE can produce. The skill's own catalogue is
-> `skill/dwdg-slides/reference/layouts.md`. See the route decision at the
+> `skill/dwdg-slides/reference/elements.md`. See the route decision at the
 > top of this file.
 
 The catalogue below is generated from the mapping by `python3 engine/layout_catalogue.py`, pasted as it comes:

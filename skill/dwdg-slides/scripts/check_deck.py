@@ -79,6 +79,19 @@ CONTENT_LEFT = 550800
 CONTENT_RIGHT = 11676000
 TITLE_TOP = 349199
 TITLE_BOTTOM = 981074
+BODY_TOP = 1436085
+BODY_BOTTOM = 5998177
+BAND = BODY_BOTTOM - BODY_TOP      # 4562092
+
+# How much of the body band a page's content has to cover. Owner's starting
+# value, set 2026-10-26, and tunable: it is a judgement about how much white
+# a DWDG page carries. reference/geometry.md carries the same number and the
+# definition; change both together.
+FILL_MIN = 0.75
+
+# Layouts whose pages are MEANT to be mostly empty: a cover and a section
+# divider carry a statement and air, and measuring their fill says nothing.
+SPARSE_LAYOUTS = ("cover", "contrast")
 # the brand decoration on the left edge of a body page, and the foot band
 KEEP_OUT = [
     ("the footer band (rule, logo, copyright, page number)", 0, FOOTER_RULE_EMU, SLIDE_W, SLIDE_H),
@@ -373,6 +386,7 @@ class FormatBook:
 class Report:
     def __init__(self):
         self.rows = []
+        self.warnings = []       # said out loud, counted apart, never a FAIL
         self.notes = []          # said out loud, never counted, never a FAIL
 
     def add(self, page, shape, kind, message, fix):
@@ -384,6 +398,20 @@ class Report:
                 seen["times"] += 1
                 return
         self.rows.append(row)
+
+    def warn(self, page, shape, kind, message, fix):
+        """Something a person should look at that does not refuse the page.
+        It prints, it is counted on its own line, and it never fails a run."""
+        self.warnings.append({"page": page, "shape": shape or "-", "kind": kind,
+                              "message": message, "fix": fix})
+
+    def warning_lines(self):
+        out = []
+        for row in sorted(self.warnings, key=lambda r: (r["page"], r["kind"])):
+            out.append("warn p%-3d %-21s %-24s %s  FIX: %s"
+                       % (row["page"], row["shape"][:21], row["kind"],
+                          row["message"], row["fix"]))
+        return out
 
     def note(self, text):
         """Something the consultant should know that is NOT a problem with
@@ -668,27 +696,46 @@ def _carries_ink(shape):
     return False
 
 
+def _raised_runs(name, frame, out):
+    for para in frame.paragraphs:
+        for run in para.runs:
+            rPr = run._r.find(A_NS + "rPr")
+            raised = rPr is not None and rPr.get("baseline") not in (None, "0") \
+                and int(rPr.get("baseline") or 0) > 0
+            if raised and run.text.strip():
+                out.append((name, run.text.strip()))
+            for ch in run.text:
+                if ch in SUPERSCRIPT_DIGITS:
+                    out.append((name, SUPERSCRIPT_MAP[ch]))
+
+
 def page_superscripts(slide):
-    """Every raised number on the page, with the shape it sits in."""
+    """Every raised number on the page, with the shape it sits in.
+
+    Table cells are walked too: a note marker on a table cell is where the
+    note rule most often puts one, and a table shape carries no text frame
+    of its own, so a walk over text frames alone reports the note as having
+    no mark and asks for a correct note to be deleted.
+    """
     out = []
     for name, shape in iter_shapes(slide.shapes):
+        if name == "slot_footnote" or is_footnote_shape(name, shape):
+            continue
+        try:
+            if shape.has_table:
+                for ri, row in enumerate(shape.table.rows):
+                    for ci, cell in enumerate(row.cells):
+                        _raised_runs("%s r%dc%d" % (name, ri + 1, ci + 1),
+                                     cell.text_frame, out)
+                continue
+        except Exception:  # noqa: BLE001
+            pass
         try:
             if not shape.has_text_frame:
                 continue
         except Exception:  # noqa: BLE001
             continue
-        if name == "slot_footnote":
-            continue
-        for para in shape.text_frame.paragraphs:
-            for run in para.runs:
-                rPr = run._r.find(A_NS + "rPr")
-                raised = rPr is not None and rPr.get("baseline") not in (None, "0") \
-                    and int(rPr.get("baseline") or 0) > 0
-                if raised and run.text.strip():
-                    out.append((name, run.text.strip()))
-                for ch in run.text:
-                    if ch in SUPERSCRIPT_DIGITS:
-                        out.append((name, SUPERSCRIPT_MAP[ch]))
+        _raised_runs(name, shape.text_frame, out)
     return out
 
 
@@ -1035,6 +1082,81 @@ def check_tables(page, slide, book, report):
                                            "PowerPoint breaks inside the word otherwise")
 
 
+def is_page_furniture(name, shape):
+    """Everything that is NOT the page's argument: the title, the subhead,
+    the footnote, the page number, the locator strip, the brand furniture."""
+    lowered = (name or "").lower()
+    if lowered.startswith(("slot_title", "slot_subhead", "series_strip")):
+        return True
+    if is_furniture(name, shape) or is_footnote_shape(name, shape):
+        return True
+    try:
+        if shape.is_placeholder:
+            kind = str(shape.placeholder_format.type)
+            if any(k in kind for k in ("TITLE", "SUBTITLE", "SLIDE_NUMBER",
+                                       "FOOTER", "DATE")):
+                return True
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
+def fill_of(slide):
+    """(fill ratio, bottom gap, number of content shapes) for one page.
+
+    The ratio is the share of the body band covered VERTICALLY by at least
+    one content shape. Covered, never spanned: two blocks with a hole
+    between them cover their own heights and nothing in the hole, which is
+    the point of measuring it at all.
+    """
+    spans = []
+    lowest = None
+    for name, shape in iter_shapes(slide.shapes):
+        if "/" in name:                     # a member of a group
+            continue
+        if shape.top is None or shape.height is None:
+            continue
+        if is_page_furniture(name, shape) or not _carries_ink(shape):
+            continue
+        top = max(BODY_TOP, int(shape.top))
+        bottom = min(BODY_BOTTOM, int(shape.top) + int(shape.height))
+        if bottom <= top:
+            continue
+        spans.append((top, bottom))
+        lowest = bottom if lowest is None else max(lowest, bottom)
+    if not spans:
+        return None, None, 0
+    spans.sort()
+    covered, reach = 0, None
+    for top, bottom in spans:
+        if reach is None or top > reach:
+            covered += bottom - top
+            reach = bottom
+        elif bottom > reach:
+            covered += bottom - reach
+            reach = bottom
+    return covered / float(BAND), BODY_BOTTOM - lowest, len(spans)
+
+
+def check_fill(page, slide, report):
+    layout = (slide.slide_layout.name or "").lower()
+    if any(word in layout for word in SPARSE_LAYOUTS):
+        return
+    ratio, gap, count = fill_of(slide)
+    if ratio is None:
+        return
+    if ratio >= FILL_MIN:
+        return
+    report.warn(page, "body", "fill-ratio",
+                "the content covers %.0f%% of the body band, under the %.0f%% "
+                "floor, and the lowest block ends %d EMU (%.2f in) above the "
+                "band's foot" % (ratio * 100, FILL_MIN * 100, gap,
+                                 gap / float(EMU_PER_IN)),
+                "carry the same words in fewer, wider blocks, or add a chart "
+                "or a table the sources already support, or merge this page "
+                "with another. The consultant chooses")
+
+
 def check_slide(page, slide, book, report, sources):
     shapes = list(iter_shapes(slide.shapes))
     for name, shape in shapes:
@@ -1085,6 +1207,7 @@ def check_slide(page, slide, book, report, sources):
     labels = check_footnote(page, slide, report, sources)
     check_tables(page, slide, book, report)
     check_notes(page, slide, report)
+    check_fill(page, slide, report)
     return labels
 
 
@@ -1150,15 +1273,17 @@ def main():
 
     for line in report.lines():
         print(line)
+    for line in report.warning_lines():
+        print(line)
     for text in report.notes:
         print("info %s" % text)
     kinds = {}
     for row in report.rows:
         kinds[row["kind"]] = kinds.get(row["kind"], 0) + 1
     summary = ", ".join("%s %d" % (k, v) for k, v in sorted(kinds.items()))
-    print("%s  %d page(s), %d problem(s)%s"
+    print("%s  %d page(s), %d problem(s), %d warning(s)%s"
           % ("PASS" if not report.rows else "FAIL", pages, len(report),
-             (": " + summary) if summary else ""))
+             len(report.warnings), (": " + summary) if summary else ""))
     return 0 if not report.rows else 1
 
 

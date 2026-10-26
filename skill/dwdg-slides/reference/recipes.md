@@ -165,14 +165,24 @@ label.shadow.inherit = False
 label.fill.solid()
 label.fill.fore_color.theme_color = ROLE["tx2"]
 label.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+label.text_frame.margin_left = label.text_frame.margin_right = Emu(91425)
+label.text_frame.margin_top = label.text_frame.margin_bottom = Emu(45700)
 set_text(label, ["Row label"], size=14, bold=True, color="lt1",
          align=PP_ALIGN.LEFT)
+for para in label.text_frame.paragraphs:
+    para.line_spacing = 0.9          # style.md: the label sets 90 percent
 
 body = slide.shapes.add_textbox(Emu(2146075), Emu(top), Emu(7786500), Emu(height))
 body.name = "slot_body_1"
 body.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+body.text_frame.margin_left = body.text_frame.margin_right = Emu(91425)
+body.text_frame.margin_top = body.text_frame.margin_bottom = Emu(45700)
 set_text(body, ["First fragment", "Second fragment"], bullets=True)
 ```
+
+The insets are 91425 and 45700 on BOTH boxes, and the label carries 90
+percent line spacing. python-pptx writes neither on its own, and a label
+left at the defaults sits a visible step away from the body beside it.
 
 Size each row to its own text (count the lines with the width table, section
 8), then share the leftover height out so the stack ends on 5998177, the
@@ -456,6 +466,36 @@ def lines(text, face, size_pt, box_width_emu, bold=False, inset_emu=91440):
 
 A line of text is `lines * 1.2 * size_pt` points tall, and the title box
 takes two lines at 22 pt bold Trebuchet MS.
+
+### Estimating the fill ratio before you build
+
+The plan quotes a fill ratio and the built page is measured again, so both
+numbers have to be worked out the same way: the EMU of the body band your
+blocks cover, over 4562092. Covered, never spanned, so gaps count for
+nothing.
+
+```python
+BODY_TOP, BODY_BOTTOM = 1436085, 5998177
+BAND = BODY_BOTTOM - BODY_TOP            # 4562092
+
+def block_height_emu(paragraphs, face, size_pt, box_width_emu, bold=False,
+                     inset_emu=91440, indent_emu=0, top_bottom_inset=45700):
+    total = 0
+    for text in paragraphs:
+        n = lines(text, face, size_pt, box_width_emu, bold, inset_emu,
+                  indent_emu) if text else 1
+        total += n * 1.2 * size_pt * 12700
+    return int(total + 2 * top_bottom_inset)
+
+def fill_estimate(block_heights):
+    return sum(block_heights) / float(BAND)
+```
+
+Work it out for the composition you mean to use AND for the one you would
+fall back to, and put both in the plan when the first comes in under
+FILL_MIN. Measured on the heat pump page: three column heads with rules
+estimated 41 percent, the same words as three full width row label blocks
+estimated 93 percent, and the built page measured 93 percent.
 
 ## 9. The series locator strip
 

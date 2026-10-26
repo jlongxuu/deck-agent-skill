@@ -72,16 +72,20 @@ page and never shrinks to meet it. Two lines is the ceiling: roughly 200
 characters a line, 400 in the box. A page whose sources and notes do not fit
 in 400 characters is two pages.
 
-## Common arrangements
+## Element frames on the example pages
 
-These twelve are the arrangements the brand master draws, and `template.pptx`
-carries one example page of each with the shapes in place. They are a
-starting point, never a cage: inside the body band you may put a text block,
-a table, a card, a chart or a group of them wherever the argument needs them.
-What you may not do is move the title, the footer rule, the logo, the
-copyright or the page number, or cover them.
+The frames below are where the brand master puts each element on its own
+example pages. They are measurements of ELEMENTS, and reading them is how you
+place the same element on a page of your own. They are not a list of page
+layouts to choose from: `elements.md` is the library, and what goes on a page
+comes from the content.
 
-### chart on the left, reading rail on the right (pages 1, 6, 9, 10)
+Inside the body band you may put a text block, a table, a card, a chart or a
+group of them wherever the argument needs them. What you may not do is move
+the title, the footer rule, the logo, the copyright or the page number, or
+cover them.
+
+### chart and reading rail (example pages 1, 6, 9, 10)
 
 What the master draws, with a one line chart header:
 
@@ -101,7 +105,7 @@ the two bodies down to clear it:
 The rail holds about 20 lines of 45 characters: three entries of a bold head
 and two to four bullets.
 
-### chart across the top, cards under it (page 12)
+### chart header, chart and cards (example page 12)
 
     chart header   565200, 1404000, 11113200 x 486000
     chart area     482600, 1903413, 11241088 x 2622550
@@ -111,13 +115,13 @@ and two to four bullets.
 Four cards is what the master draws. Two or three take the same frame
 (left 565200, total width 11113200) with a gutter of 301200.
 
-### chart on the left two thirds, table on the right third (page 11)
+### chart and a table beside it (example page 11)
 
     chart header   564147, 1197864, 7405200 x 208053
     chart area     about 398463, 1941513, 6764337 x 4232275
     table region   7640638, 1527681, 3912025 x 4554825
 
-### one table across the body (page 7)
+### a table across the body (example page 7)
 
     table region   550862, 1100000, 11089450 x 5253000
     table top      1436085 when the page has a subhead
@@ -126,7 +130,7 @@ Four cards is what the master draws. Two or three take the same frame
     minimum column width  900000
     the row label column takes at most 35 percent of the table width
 
-### columns side by side, a header over each (page 3)
+### column heads and their rules (example page 3)
 
 The master draws three. The frame is 548640 to 11640312; the master's own
 columns sit at
@@ -138,23 +142,26 @@ columns sit at
 For two or three columns of your own, divide the frame evenly with a gutter
 of 301440 and put head and body at the same left edge.
 
-### stacked rows, a coloured label left of each (page 8)
+### row label blocks (example page 8)
 
     label column   605873, 1403400 wide
     body column    2146075, running to at most 11676000
-    first row top  1496975 with no subhead, 1799610 with one
+    first row top  the body band top: 1436085 with a subhead, 1197864 without
+                   (the master's own page starts at 1496975 and an engine
+                   built page at 1799610, both with their subhead lower than
+                   the layout puts one; the band is the rule)
     gap between rows  167679
 
 Rows differ in height because their content differs. Size each row to its own
 text, then share the leftover height out over the rows so the stack ends on
 5998177; the remainder goes to the last row. Never shrink the font to fit.
 
-### body on the left, a narrow sidebar on the right (page 5)
+### sidebar block (example page 5)
 
     body      550863, 1513305, 8314842 x 4723984
     sidebar   9281786, 976477, 2585080 x 5260811, filled, 12 pt
 
-### section divider (page 4) and cover (page 2)
+### section statement and cover (example pages 4 and 2)
 
 These two hang on their own slide layouts ("Contrast 4" and "Cover"), which
 carry the art. Take the layout and fill the placeholders; draw nothing else.
@@ -181,6 +188,38 @@ belongs to the page, the same on every arrangement:
 A page fills its body band. White space at the foot of a page reads as a
 page that ran out, and the house arrangement spreads the blocks over the
 whole band and never piles them at the top.
+
+### The fill ratio, and the threshold
+
+**FILL_MIN = 0.75.** Owner's starting value, set 2026-10-26, and tunable:
+it is a judgement about how much white a DWDG page carries, so move it here
+and nowhere else when the judgement changes.
+
+The fill ratio is how much of the body band the page's content covers,
+vertically:
+
+    band height        5998177 - 1436085 = 4562092 EMU
+    content            every shape of the page's argument: text blocks,
+                       row labels, columns, charts, tables, cards, rails
+    NOT content        the title, the subhead, the footnote, the page
+                       number, the locator strip, and the brand furniture
+    fill ratio         the EMU of the band covered by at least one content
+                       shape, divided by 4562092
+
+Covered, never spanned: two blocks with a hole between them cover their own
+heights and nothing in the hole, which is the point. At plan time the
+estimate is the same sum done on paper, the heights of the blocks you intend
+to draw over 4562092.
+
+Two numbers describe a page, and both are reported when it is handed over:
+
+    fill ratio         the figure above, as a percentage
+    bottom gap         5998177 minus the lowest bottom edge of any content
+                       shape, in EMU and in inches
+
+A page under FILL_MIN is a page whose content did not ask for the shape it
+was given. `SKILL.md` says what to do about it at plan time, and
+`scripts/check_deck.py` reports it as a warning on a built page.
 
     a stack of rows   size each row to its own text, then share the leftover
                       height out over the rows, the remainder to the last, so

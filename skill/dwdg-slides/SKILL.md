@@ -16,12 +16,13 @@ Work with `python-pptx`. You need nothing else installed.
 ## Files in this skill
 
     template.pptx            the brand template: the slide master, 23 slide
-                             layouts, the theme, and one example page of each
-                             of the twelve house arrangements
-    reference/layouts/*.png  what each example page looks like
-    reference/geometry.md    page frames, the body band, every fixed element
+                             layouts, the theme, and twelve example pages
+                             showing how the elements sit together
+    reference/layouts/*.png  a picture of each example page
+    reference/elements.md    the element library, and what there is no
+                             element for
+    reference/geometry.md    page frames, the body band, the fill ratio
     reference/style.md       theme colours, type scale, tables, ratings
-    reference/layouts.md     the twelve arrangements, and what cannot be drawn
     reference/charts.md      native charts: which shape, which colour, labels
     reference/writing_rules.md  the house writing rules, in full
     reference/sources.md     the sources.yaml that travels with a deck
@@ -30,12 +31,12 @@ Work with `python-pptx`. You need nothing else installed.
     scripts/check_deck.py    the check that runs before anything is handed over
     assets/glyph_widths.json advance widths of the brand faces, for measuring
 
-**When to read what.** Read `writing_rules.md` before you write a word of
-page copy. Read `geometry.md` and `recipes.md` before you write code. Read
-`style.md` when you choose a colour, a size or a table format. Read
-`charts.md` before you add a chart, `layouts.md` when you pick an
-arrangement or have to say that something cannot be drawn, `sources.md` when
-a figure needs a source, and `review.md` when the job is to review.
+**When to read what.** Read `elements.md` before you decide what a page is
+made of, and `writing_rules.md` before you write a word of page copy. Read
+`geometry.md` and `recipes.md` before you write code. Read `style.md` when
+you choose a colour, a size or a table format, `charts.md` before you add a
+chart, `sources.md` when a figure needs a source, and `review.md` when the
+job is to review.
 
 ## How the work goes
 
@@ -98,7 +99,7 @@ way: measure, report, wait, then write.
 cut, a reorder, a new page, a changed title, a different arrangement: say
 what you would do and why, and wait.
 
-**Say what you cannot do before you start.** `layouts.md` lists it: no
+**Say what you cannot do before you start.** `elements.md` lists it: no
 photographs, no maps, no logos or icons, no diagram of boxes and arrows, no
 think-cell object. Name the one the request needs, offer the nearest thing
 the house does carry, and give the trade-off in one line.
@@ -108,14 +109,22 @@ the house does carry, and give the trade-off in one line.
 For a single page, build it. For two pages or more, put a plan in the
 conversation BEFORE anything is built: a table with one row per page.
 
-| # | Claim | Why it is here | Argument shape | Arrangement | Same set? | Evidence and source | Gap |
-|---|-------|----------------|----------------|-------------|-----------|---------------------|-----|
+| # | Claim | Why it is here | Content | Composition | Same set? | Evidence and source | Gap |
+|---|-------|----------------|---------|-------------|-----------|---------------------|-----|
 
     Claim            the page's conclusion, as the title will read
     Why it is here   what this page does that the one before it did not
-    Argument shape   trend, contrast, matrix, bridge, parallel,
-                     single message with evidence
-    Arrangement      which of the twelve, or what you will compose
+    Content          WHAT the information is and HOW MUCH of it. The shape of
+                     the argument, in the house's nine words: parallel,
+                     contrast, causal chain, ranking, matrix, trend, sequence,
+                     bridge, single message with evidence. Then the weight:
+                     how many blocks, roughly how many lines in each, and
+                     whether there is a chart or a table.
+    Composition      HOW it sits in the body band, said in elements
+                     (`elements.md`), and the fill ratio you estimate.
+                     "one full width table, 6 rows, fill about 95%"
+                     "four headed blocks left, a chart right, fill about 90%"
+                     "three column heads with rules, fill about 55%"
     Same set?        whether the page belongs to a series that shares its
                      row labels and carries the locator strip
     Evidence         the figures the page rests on, with the source key
@@ -129,17 +138,46 @@ Under the table, five checks, one line each:
     so what        does every title state a judgement the figures support
     coverage       what the brief asked for that the set does not answer
 
-**Say where a named arrangement will leave the page empty.** When the
-consultant asks for a block in a particular place and the content will not
-fill the rest of the body band, say so in the plan, name the area it leaves,
-and offer one other arrangement. Then build what they ask for. Rearranging
-the page quietly is a change to their brief.
+### The composition comes out of the content
 
-    p3: four headed blocks down the left and the three row table in the
-    bottom right corner, as asked. That leaves the top right quarter of the
-    body band empty. Two other ways: the table at full height down the right
-    column, or the blocks across the top with the table under them. Say
-    which and I will build it.
+**1 Content first, composition second.** Work out what the information IS
+and how much of it there is, then choose the elements that carry it. One
+argument shape has several compositions: a parallel argument of three strands
+is three column heads with rules, OR three full width row label blocks, OR
+three headed blocks down the left with a chart beside them. What decides is
+the WEIGHT. Three strands of two short lines each in three columns reach
+halfway down the band and stop; the same three strands as full width rows
+fill it.
+
+**2 Estimate the fill ratio, and say it when it is low.** The fill ratio is
+the share of the body band your content will cover, and FILL_MIN is 0.75
+(`geometry.md`, owner's value of 2026-10-26). Estimate it in the plan: add
+up the heights of the blocks you intend to draw and divide by 4562092.
+
+When the estimate comes in under FILL_MIN, say so in the plan AND offer one
+composition that would fill the band. The four that usually do it:
+
+    fewer columns carrying more each
+    the same strands as full width row label blocks
+    a chart or a table that the sources already support, added as evidence
+    this page's content merged with another page
+
+The consultant chooses. Never quietly swap the composition yourself.
+
+    p1: parallel, three drivers, about four lines each, no chart.
+        Three column heads with rules fills about 55% of the band and leaves
+        the bottom 2.2 in empty. Three full width row label blocks fills
+        about 92% with the same words. Or keep three columns and add the
+        sales chart from EHPA, which fills the foot. Which do you want?
+
+**3 A composition the consultant names is built as named, and measured all
+the same.** Do as they ask. Report the fill ratio anyway, and when it is
+under FILL_MIN offer the alternative in the same breath. Then build theirs.
+
+**4 Measure again on the built page.** After the page exists, compute the
+fill ratio from the real geometry and report it per page when you hand over.
+When the built figure is more than 15 percentage points off the estimate,
+say why.
 
 **Then stop.** Build nothing until the consultant says yes in so many words.
 A plan they have not answered is not a plan they agreed to.
@@ -172,15 +210,20 @@ stack and a table share the leftover height out over their rows so they end
 on 5998177, and a free composition spreads it as the gaps between blocks,
 up to a ceiling of 455011 EMU per gap (the house gap, `geometry.md`). Slack
 past that stays as white at the foot of the band and is named in the answer
-that delivers the page. A block is never stretched from inside. If
-one block needs less than half the band and nothing sits beside it, the page
-carries one idea. That is a question for the plan, and the geometry cannot
-answer it.
+that delivers the page. A block is never stretched from inside.
 
-The twelve example pages in `template.pptx` are the house's common
-arrangements and a source of exact geometry. They are a starting point.
-Compose freely inside the body band; keep the frame, the style and the
-writing rules.
+The fill ratio measures this: the share of the body band the content covers,
+with FILL_MIN at 0.75. It is estimated in the plan, measured again on the
+built page, reported per page at handover, and warned about by
+`check_deck.py`.
+
+**A page is made of elements, never picked off a list.** `elements.md` is the
+library: row label blocks, column heads with their rules, reading rails,
+chart headers, tables, cards, the locator strip, the footnote. The twelve
+example pages in `template.pptx` show how those elements sit together on a
+finished page and give their exact frames. They are pictures. A page that
+copies one because it appeared on a list is the mistake this skill was
+written to stop; the content is what decides.
 
 ## Style
 

@@ -221,8 +221,14 @@ def case_gaps():
           "headed blocks left, a small table bottom right" in rec
           and "GAP_TIGHT, GAP_MAX" in rec)
     skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-    check("SKILL.md asks for the empty area to be named in the plan",
-          "will leave the page empty" in skill)
+    check("SKILL.md asks for a low fill to be named in the plan with an "
+          "alternative that fills",
+          "say so in the plan AND offer one" in skill and "FILL_MIN" in skill)
+    check("SKILL.md builds a composition the consultant names and measures "
+          "it all the same",
+          "is built as named, and measured all" in skill)
+    check("SKILL.md asks for the fill ratio again on the built page",
+          "Measure again on the built page" in skill)
 
 
 # ============================ appearance: inner lines, cell fragments, centred header

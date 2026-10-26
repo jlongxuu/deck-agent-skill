@@ -51,13 +51,13 @@ AFTER IT PASSES
 
     Then verify in a NEW conversation, in one message:
 
-        Use the dwdg-slides skill. What is the ceiling on the gap between
-        two blocks in a free composition, and where does that number come
-        from?
+        Use the dwdg-slides skill. What is FILL_MIN, what does it measure,
+        and what do you do in the plan when a composition comes in under it?
 
-    The current skill answers 455011 EMU and says it was measured twice on
-    the master: the title box bottom to the body band top, and the body
-    band bottom to the footer rule. An older upload cannot answer it.
+    The current skill answers 0.75, the share of the body band the content
+    covers, and says a composition under it is named in the plan with one
+    that would fill the band, for the consultant to choose. An upload made
+    before 2026-10-26 answers none of that.
 
     python3 scripts/dev/rebuild_skill.py [--skip-png] [--deck PATH]
 """
@@ -356,6 +356,10 @@ def step_4_regression(deck_arg):
         run([sys.executable, DEV / "fixture_sources_scope.py"],
             "the sources scope fixture failed")
 
+        print("    -- the fill ratio fixture")
+        run([sys.executable, DEV / "fixture_fill_ratio.py"],
+            "the fill ratio fixture failed")
+
         print("    -- the rules self-test")
         run([sys.executable, DEV / "selftest_skill_rules.py"],
             "a rule in the skill no longer leads to the right behaviour")
@@ -509,13 +513,14 @@ def main():
     print("dwdg-slides, so delete the old one first. Then, in a NEW")
     print("conversation, send this and read the answer:")
     print()
-    print("    Use the dwdg-slides skill. What is the ceiling on the gap")
-    print("    between two blocks in a free composition, and where does that")
-    print("    number come from?")
+    print("    Use the dwdg-slides skill. What is FILL_MIN, what does it")
+    print("    measure, and what do you do in the plan when a composition")
+    print("    comes in under it?")
     print()
-    print("The current skill answers 455011 EMU, measured twice on the master:")
-    print("title box bottom to body band top, and body band bottom to the")
-    print("footer rule. An older upload cannot answer it.")
+    print("The current skill answers 0.75, the share of the body band the")
+    print("content covers, and says a composition under it is named in the")
+    print("plan with one that would fill the band, for the consultant to")
+    print("choose. An upload made before 2026-10-26 answers none of that.")
     return 0
 
 
