@@ -115,7 +115,8 @@ send exactly this:
 ```
 Use the dwdg-slides skill. (1) A sentence ends "peaked in the second half
 of 2022" and needs note 1. Where does the raised 1 go? (2) A column chart
-shows 3.3 million units. How does that figure get onto the label?
+shows 3.3 million units. How does that figure get onto the label? (3) A
+line runs over twelve years. Which points carry a data label?
 ```
 
 **Question 1.** The current skill answers that the marker **never sits
@@ -144,6 +145,19 @@ the labels in the same edit, and `check_deck.py` reports
 An upload made between the two rounds of 2026-10-26 says the opposite: that
 the label carries a number format and follows the data. That was the same
 day's earlier answer and the owner reversed it.
+
+**Question 3.** The current skill answers **the first point, the last
+point, and any point the page names in words** (its value, its year or its
+category name printed in the title, the subhead, the chart header, a rail
+entry, a card, a table cell or a footnote). It should give the reason: a
+line is read for the shape of the series, and twelve labels along it hide
+the shape they are there to explain, while the two ends give the level at
+each end and the distance between them. It should also say the rule is for
+LINES only, and that a column, bar or waterfall still labels every point.
+Owner's ruling of 2026-10-26.
+
+An upload made before that ruling says every point of every chart carries a
+label.
 
 The answer doubles as the version stamp. When a newer rule is added, move
 this stamp to it.

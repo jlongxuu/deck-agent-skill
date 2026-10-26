@@ -81,7 +81,9 @@ happens without the consultant saying yes first.
 So, every time a consultant hands you a line: measure it (`recipes.md`
 section 8). If it fits, write it as it stands. If it does not fit, write
 NOTHING on the page. Report the measurement and offer two or three ways out,
-each with what it costs, and wait for their answer.
+each with what it costs, and wait for their answer. A consultant who has
+confirmed WHICH shape you meant has answered that question and no other: the
+fit is a second question, so report it and wait again before writing.
 
     Your line needs 4 lines in a box that holds 2, about 38 characters over.
     Three ways to land it, your call:
@@ -291,7 +293,10 @@ PowerPoint charts, built from the page's own data.
               decreases accent6, start and end columns tx2. A forecast is
               the series colour at 40 percent.
     labels    data labels on, value axis off, gridlines off, legend off.
-              Label the series directly in its own colour.
+              Label the series directly in its own colour. A column, bar
+              or waterfall labels EVERY point; a LINE labels the first
+              point, the last point, and any point the page names in
+              words (owner's ruling of 2026-10-26).
     numbers   NATIVE data labels with the figure WRITTEN IN, never a
               number format. A figure PowerPoint renders goes through the
               REGION of whoever opens the file, and the client's PDF is

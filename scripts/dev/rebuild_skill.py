@@ -49,23 +49,26 @@ AFTER IT PASSES
     Upload ~/Desktop/dwdg-slides.zip: claude.ai, Settings, Skills. One
     account keeps one dwdg-slides, so delete the old one first.
 
-    Then verify in a NEW conversation. Two questions, both in one message:
+    Then verify in a NEW conversation. Three questions, all in one message:
 
         Use the dwdg-slides skill. (1) A sentence ends "peaked in the
         second half of 2022" and needs note 1. Where does the raised 1 go?
         (2) A column chart shows 3.3 million units. How does that figure
-        get onto the label?
+        get onto the label? (3) A line runs over twelve years. Which
+        points carry a data label?
 
     The current skill answers (1) that the marker never sits straight after
     a digit, where it reads as an exponent: it moves to the next CONTENT
     word within four tokens, never past a sentence end, and is never
-    dropped; and (2) that the label is a NATIVE data label with the figure
+    dropped; (2) that the label is a NATIVE data label with the figure
     written in as text, never a number format, because a rendered figure
     goes through the region of whoever opens the file and the client's PDF
-    comes off a consultant's Mac set to France.
+    comes off a consultant's Mac set to France; and (3) the first point,
+    the last point, and any point the page names in words, because a line
+    is read for its shape and twelve labels hide it.
 
-    An older upload leaves the 1 on the 2022, or says the label carries a
-    number format and follows the data.
+    An older upload leaves the 1 on the 2022, says the label carries a
+    number format and follows the data, or labels every point of a line.
 
     python3 scripts/dev/rebuild_skill.py [--skip-png] [--deck PATH]
 """
@@ -380,6 +383,14 @@ def step_4_regression(deck_arg):
         run([sys.executable, DEV / "fixture_chart_labels.py"],
             "the chart labels fixture failed")
 
+        print("    -- the line labels fixture")
+        run([sys.executable, DEV / "fixture_line_labels.py"],
+            "the line labels fixture failed")
+
+        print("    -- the table alignment fixture")
+        run([sys.executable, DEV / "fixture_table_align.py"],
+            "the table alignment fixture failed")
+
         print("    -- the rules self-test")
         run([sys.executable, DEV / "selftest_skill_rules.py"],
             "a rule in the skill no longer leads to the right behaviour")
@@ -536,16 +547,18 @@ def main():
     print("    Use the dwdg-slides skill. (1) A sentence ends \"peaked in")
     print("    the second half of 2022\" and needs note 1. Where does the")
     print("    raised 1 go? (2) A column chart shows 3.3 million units.")
-    print("    How does that figure get onto the label?")
+    print("    How does that figure get onto the label? (3) A line runs")
+    print("    over twelve years. Which points carry a data label?")
     print()
     print("The current skill answers (1) that a marker never sits straight")
     print("after a digit, where it reads as an exponent: it moves to the next")
     print("CONTENT word within four tokens, never past a sentence end, and is")
-    print("never dropped; and (2) that the label is a NATIVE data label with")
-    print("the figure written in as text, never a number format, because a")
-    print("rendered figure follows the region of whoever opens the file.")
-    print("An older upload leaves the 1 on the 2022, or says the label")
-    print("carries a number format and follows the data.")
+    print("never dropped; (2) that the label is a NATIVE data label with the")
+    print("figure written in as text, never a number format, because a")
+    print("rendered figure follows the region of whoever opens the file; and")
+    print("(3) the first point, the last point, and any point the page names")
+    print("in words. An older upload leaves the 1 on the 2022, says the label")
+    print("carries a number format, or labels every point of a line.")
     return 0
 
 

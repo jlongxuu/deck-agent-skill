@@ -973,6 +973,89 @@ def check_table_bullets(page, slide, report):
                                "two or more carry one each")
 
 
+TABLE_FIGURE = re.compile(r"^[+-]?[\d  ,.]*\d\s*"
+                          r"(%|pt|bn|M|k|Mt|kt|GWh|MWh|kWh|TWh|km|m2)?$")
+
+
+def _cell_fragments(cell):
+    """The cell's lines with any note marker left out: a raised number on a
+    DWDG page is a note, never part of the figure it sits on."""
+    out = []
+    for para in cell.text_frame.paragraphs:
+        text = ""
+        for run in para.runs:
+            rPr = run._r.find(A_NS + "rPr")
+            if rPr is not None and rPr.get("baseline") not in (None, "0"):
+                continue
+            text += run.text
+        if text.strip():
+            out.append(text.strip())
+    return out
+
+
+def _is_number_column(table, ci):
+    """Every body cell of this column is a figure. The same rule as
+    is_number_column in recipes.md, read off the file instead of the data."""
+    frags = []
+    for ri in range(1, len(table.rows)):
+        frags += _cell_fragments(table.cell(ri, ci))
+    return bool(frags) and all(TABLE_FIGURE.match(f) for f in frags)
+
+
+def _alignments(cell):
+    """What the cell's own text paragraphs are aligned to. None is an
+    alignment nobody set, which PowerPoint draws left."""
+    seen = []
+    for para in cell.text_frame.paragraphs:
+        if not "".join(r.text for r in para.runs).strip():
+            continue
+        seen.append(para.alignment)
+    return seen
+
+
+def _align_name(value):
+    if value is None:
+        return "left (inherited, nobody set it)"
+    return str(value).split(" ")[0].split(".")[-1].lower()
+
+
+def check_table_align(page, slide, report):
+    """style.md: the header row is centred, a column whose body cells are all
+    figures is centred with its header, and every other column is left."""
+    from pptx.enum.text import PP_ALIGN
+    for name, shape in iter_shapes(slide.shapes):
+        try:
+            if not shape.has_table:
+                continue
+        except Exception:  # noqa: BLE001
+            continue
+        table = shape.table
+        n_cols = len(table.columns)
+        for ci in range(n_cols):
+            numeric = _is_number_column(table, ci)
+            head = _alignments(table.cell(0, ci))
+            body = []
+            for ri in range(1, len(table.rows)):
+                body += _alignments(table.cell(ri, ci))
+            want_body = PP_ALIGN.CENTER if numeric else PP_ALIGN.LEFT
+            bad_head = [a for a in head if a != PP_ALIGN.CENTER]
+            bad_body = [a for a in body if a != want_body]
+            if not bad_head and not bad_body:
+                continue
+            kind = ("a column of figures" if numeric
+                    else "a column of text" if ci else "the row label column")
+            found = []
+            if bad_head:
+                found.append("its header is %s" % _align_name(bad_head[0]))
+            if bad_body:
+                found.append("its cells are %s" % _align_name(bad_body[0]))
+            want = ("centred, header and cells together" if numeric
+                    else "centred in the header row and left in the cells")
+            report.add(page, "%s c%d" % (name, ci + 1), "table-align",
+                       "%s, and %s" % (kind, " and ".join(found)),
+                       "style.md: %s is %s" % (kind, want))
+
+
 CHART_NS = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
 
 
@@ -1021,10 +1104,27 @@ def _chart_series(chartspace):
                          rich.iter("{http://schemas.openxmlformats.org/"
                                    "drawingml/2006/main}t")]
                 written[idx] = "".join(parts).strip()
+        plot = ser.getparent()
+        kind = plot.tag.split("}")[-1] if plot is not None else ""
         out.append({"name": name, "cats": cats, "values": values,
-                    "written": written, "deleted": deleted,
+                    "written": written, "deleted": deleted, "kind": kind,
                     "rendered": _series_renders_values(ser, chartspace)})
     return out
+
+
+LINE_PLOTS = ("lineChart", "line3DChart")
+
+
+def _needs_label(series, idx):
+    """Which points carry a label (charts.md, owner's ruling 2026-10-26).
+    Every point of a column, bar, waterfall, area or scatter. On a LINE the
+    two ends only: the points between are the line's own job, and a label
+    the page asked for in the middle is never reported, because the check
+    cannot see the words that asked for it."""
+    if series["kind"] not in LINE_PLOTS:
+        return True
+    drawn = sorted(series["values"])
+    return idx in (drawn[0], drawn[-1]) if drawn else False
 
 
 def _series_renders_values(ser, chartspace):
@@ -1120,6 +1220,15 @@ def check_chart_labels(page, slide, report):
                                    "rewrite the label as %r, in the same "
                                    "edit as the data" %
                                    _expected_label(value, decimals, pct, text))
+                elif idx in series["deleted"]:
+                    if _needs_label(series, idx):
+                        report.add(page, name, "chart-label-missing",
+                                   "%s: the label on this point is switched "
+                                   "off, and a line carries a label at each "
+                                   "end" % tag,
+                                   "write the figure into a label on this "
+                                   "point, the way recipes.md section 6c "
+                                   "does")
                 elif series["rendered"]:
                     report.add(page, name, "chart-number-localised",
                                "%s: the figure is left to PowerPoint, which "
@@ -1128,13 +1237,17 @@ def check_chart_labels(page, slide, report):
                                "write the figure into the label: "
                                "point.data_label.text_frame.text = fmt % "
                                "value, and drop the number format")
-                else:
+                elif _needs_label(series, idx):
+                    end = (" This is an end of the line, and a line carries "
+                           "a label at each end." if series["kind"] in
+                           LINE_PLOTS else "")
                     report.add(page, name, "chart-label-missing",
                                "%s: the point carries no label and the house "
                                "keeps the value axis off, so nothing on the "
-                               "page says what it is" % tag,
+                               "page says what it is.%s" % (tag, end),
                                "write the figure into a label on this point, "
-                               "the way recipes.md section 6 does")
+                               "the way recipes.md section %s does" %
+                               ("6c" if series["kind"] in LINE_PLOTS else "6"))
 
 
 def _trim(value):
@@ -1735,6 +1848,7 @@ def check_slide(page, slide, book, report, sources):
     check_notes(page, slide, report)
     check_marker_after_digit(page, slide, report)
     check_table_bullets(page, slide, report)
+    check_table_align(page, slide, report)
     check_chart_labels(page, slide, report)
     check_role_type(page, slide, book, report)
     check_content_size(page, slide, book, report)

@@ -474,6 +474,71 @@ never before. Then run `check_deck.py` on the file: a label left behind is
 reported as `chart-label-mismatch`, naming the page, the series, the point,
 what the label says and what the data holds.
 
+## 6c. A line, where only some points carry a label
+
+A line is read for its shape, so it carries a label at the FIRST point, at
+the LAST point, and at any point the page talks about in words
+(`charts.md`). The others carry none.
+
+Do NOT set `plot.has_data_labels = True` on a line. That turns the figure
+on at every point and PowerPoint then renders the ones you did not write.
+Write a label on the points you want and leave the rest alone:
+
+```python
+CATS = ["2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024"]
+VALUES = (4.1, 4.4, 4.9, 5.2, 4.8, 6.1, 6.6, 7.0)
+FMT = "%.1f"
+
+data = CategoryChartData()
+data.categories = CATS
+data.add_series("Installed base", VALUES)
+frame = slide.shapes.add_chart(XL_CHART_TYPE.LINE, Emu(x), Emu(y),
+                              Emu(cx), Emu(cy), data)
+chart = frame.chart
+chart.has_legend = False
+chart.has_title = False
+chart.value_axis.visible = False
+chart.value_axis.has_major_gridlines = False
+
+# the two ends, plus any year the title or the rail names in words
+spoken = [CATS.index("2021")]            # the rail says "the 2021 trough"
+marked = sorted({0, len(VALUES) - 1, *spoken})
+
+series = chart.plots[0].series[0]
+for idx in marked:
+    point = series.points[idx]
+    label = point.data_label
+    label.position = XL_LABEL_POSITION.ABOVE
+    tf = label.text_frame
+    tf.text = FMT % VALUES[idx]
+    run = tf.paragraphs[0].runs[0]
+    run.font.name = "Arial"
+    run.font.size = Pt(SIZE)
+    run.font.bold = True
+    run.font.color.theme_color = ROLE["dk1"]
+```
+
+`ABOVE` is the position for a line, where `OUTSIDE_END` is the position for
+a column. The line's own colour is a theme role on its `a:ln`:
+
+```python
+def line_theme_colour(series, role, width=28575):
+    ser = series._element
+    for old in ser.findall(C + "spPr"):
+        ser.remove(old)
+    spPr = etree.Element(C + "spPr")
+    ln = etree.SubElement(spPr, A + "ln")
+    ln.set("w", str(width))
+    fill = etree.SubElement(ln, A + "solidFill")
+    etree.SubElement(fill, A + "schemeClr").set("val", role)
+    ser.find(C + "tx").addnext(spPr)
+```
+
+Measured on 2026-10-26: an eight point line written this way prints exactly
+two labels, and `check_deck.py` reports nothing. Switching a middle label
+off with a `c:delete` after turning the plot's labels on renders the same
+page; it is more XML for the same picture, and the check accepts both.
+
 **The series colour is a theme role**, which python-pptx does not expose:
 
 ```python

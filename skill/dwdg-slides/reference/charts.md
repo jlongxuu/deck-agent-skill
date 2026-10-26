@@ -45,7 +45,10 @@ the point of the page. Write the theme role, never a hex value.
 ## Labels and the axes
 
     data labels     NATIVE labels, on, outside the end of the column, with
-                    the figure WRITTEN IN. Never a number format
+                    the figure WRITTEN IN. Never a number format. Every
+                    point on a column or bar or waterfall; on a LINE, the
+                    first point, the last point and the ones the page talks
+                    about
     value axis      off: the labels carry the numbers
     category axis   on, the content size, dk1, categories written as text
     gridlines       off
@@ -97,6 +100,32 @@ thousands separator.
 The figure itself is still rounded and punctuated by `style.md`'s number
 rules; writing the text in changes who prints the figure, never how it is
 written. `recipes.md` carries the format strings.
+
+### Which points carry a label
+
+Owner's ruling of 2026-10-26.
+
+    column, bar, waterfall, area, scatter   EVERY point
+    line                                    the FIRST point, the LAST
+                                            point, and any point the page
+                                            talks about
+
+A line exists because the shape of a series is the argument, and twenty
+labels along it hide the shape they are there to explain. The two ends give
+a reader the level at each end and the distance between them, which is what
+a line is read for. Everything in between is the line's own job.
+
+**A point the page talks about** means a point whose VALUE, whose YEAR or
+whose CATEGORY NAME is printed in words somewhere else on the same page:
+the title, the subhead, the chart header, a reading rail entry, a card, a
+table cell or a footnote. A rail that says "the 2021 trough" names 2021, so
+2021 carries a label. A rail that says "the trough in the middle years"
+names nothing, so nothing extra is labelled.
+
+The check knows the chart's own type, so a line with the two ends labelled
+reports nothing, and a middle label is never a problem: a point the page
+talks about is a label the check cannot see a reason for, and the house
+would rather carry that than report a page that is right.
 
 **Label the series directly on the chart.** A legend makes the reader look
 twice. With two or three series, put the series name in a text box at the
