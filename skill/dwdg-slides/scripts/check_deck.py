@@ -22,6 +22,10 @@ What it reads:
   geometry    nothing off the slide, nothing on the brand furniture, nothing
               overlapping anything else
   notes       speaker notes inherited from a layout template, and TODO words
+  charts      every data label carries its figure as written text and
+              matches the chart's own data, every point has one, and no
+              figure is left for PowerPoint to render through the region
+              of whoever opens the file
   properties  the file properties are no longer the template's
   sources     with --sources: every source the footnotes name is in the file,
               and every url nobody has verified is listed
@@ -969,25 +973,174 @@ def check_table_bullets(page, slide, report):
                                "two or more carry one each")
 
 
+CHART_NS = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
+
+
+def _chart_series(chartspace):
+    """Every series of every plot: its name, its cached values, its written
+    labels and whether the plot asks PowerPoint to render the figure."""
+    out = []
+    for ser in chartspace.iter(CHART_NS + "ser"):
+        name = ""
+        tx = ser.find(CHART_NS + "tx")
+        if tx is not None:
+            for v in tx.iter(CHART_NS + "v"):
+                name = (v.text or "").strip()
+                break
+        cats = {}
+        cat = ser.find(CHART_NS + "cat")
+        if cat is not None:
+            for pt in cat.iter(CHART_NS + "pt"):
+                v = pt.find(CHART_NS + "v")
+                cats[int(pt.get("idx", "0"))] = (v.text or "").strip() if v is not None else ""
+        values = {}
+        val = ser.find(CHART_NS + "val")
+        if val is not None:
+            for pt in val.iter(CHART_NS + "pt"):
+                v = pt.find(CHART_NS + "v")
+                text = (v.text or "").strip() if v is not None else ""
+                try:
+                    values[int(pt.get("idx", "0"))] = float(text)
+                except ValueError:
+                    continue
+        written, deleted = {}, set()
+        dlbls = ser.find(CHART_NS + "dLbls")
+        if dlbls is not None:
+            for dlbl in dlbls.findall(CHART_NS + "dLbl"):
+                idx_el = dlbl.find(CHART_NS + "idx")
+                if idx_el is None:
+                    continue
+                idx = int(idx_el.get("val", "0"))
+                if dlbl.find(CHART_NS + "delete") is not None:
+                    deleted.add(idx)
+                    continue
+                rich = dlbl.find(".//" + CHART_NS + "rich")
+                if rich is None:
+                    continue
+                parts = [t.text or "" for t in
+                         rich.iter("{http://schemas.openxmlformats.org/"
+                                   "drawingml/2006/main}t")]
+                written[idx] = "".join(parts).strip()
+        out.append({"name": name, "cats": cats, "values": values,
+                    "written": written, "deleted": deleted,
+                    "rendered": _series_renders_values(ser, chartspace)})
+    return out
+
+
+def _series_renders_values(ser, chartspace):
+    """True when PowerPoint is asked to print the value itself, which it
+    does through the region of whoever opens the file."""
+    for holder in (ser, ser.getparent()):
+        if holder is None:
+            continue
+        dlbls = holder.find(CHART_NS + "dLbls")
+        if dlbls is None:
+            continue
+        show = dlbls.find(CHART_NS + "showVal")
+        if show is not None and show.get("val") in ("1", "true"):
+            return True
+    return False
+
+
+def _value_axis_shown(chartspace):
+    for ax in chartspace.iter(CHART_NS + "valAx"):
+        delete = ax.find(CHART_NS + "delete")
+        if delete is None or delete.get("val") in ("0", "false"):
+            return True
+    return False
+
+
+def _label_number(text):
+    """The figure a written label shows: its value, how many decimals it
+    prints, and whether it is a percentage. None when it is not a figure."""
+    core = text.strip().replace(" ", "").replace(" ", "")
+    pct = core.endswith("%")
+    if pct:
+        core = core[:-1]
+    core = core.replace(",", "")
+    if not core or not re.fullmatch(r"[+-]?\d*\.?\d+", core):
+        return None
+    decimals = len(core.split(".")[1]) if "." in core else 0
+    return float(core), decimals, pct
+
+
+def _label_matches(shown, decimals, pct, value):
+    """The label against the chart's own cached value, at the rounding the
+    label itself prints. A percentage label matches a share held either way."""
+    for candidate in ([value, value * 100.0] if pct else [value]):
+        if round(candidate, decimals) == round(shown, decimals):
+            return True
+    return False
+
+
+def _expected_label(value, decimals, pct, sample):
+    body = ("%+." + str(decimals) + "f") if sample.strip().startswith("+") \
+        else ("%." + str(decimals) + "f")
+    figure = value * 100.0 if pct and abs(value) <= 1 else value
+    out = body % figure
+    return out + "%" if pct else out
+
+
 def check_chart_labels(page, slide, report):
-    """Data labels are native and follow the data. A label whose text is
-    typed in is frozen and stops matching its own column."""
+    """House rule of 2026-10-26: a data label is a native label with the
+    figure WRITTEN IN, so no figure on the page is left to the region
+    settings of whoever opens the file. The cost is that a written label
+    does not follow the data, and these three checks are what carries it."""
     for name, shape in iter_shapes(slide.shapes):
         try:
             if not shape.has_chart:
                 continue
         except Exception:  # noqa: BLE001
             continue
-        xml = shape.chart._chartSpace.xml
-        typed = len(re.findall(r"<c:dLbl>(?:(?!</c:dLbl>).)*?<c:rich>", xml, re.S))
-        if typed:
-            report.add(page, name, "chart-label-typed",
-                       "%d data label(s) carry text typed into the chart "
-                       "instead of a number format" % typed,
-                       "set data_labels.number_format and let PowerPoint "
-                       "draw the figure, so the label follows the data. Type "
-                       "a label only when it must say something the number "
-                       "is not, and say so at handover")
+        space = shape.chart._chartSpace
+        if _value_axis_shown(space):
+            report.add(page, name, "chart-number-localised",
+                       "the value axis is shown, so PowerPoint prints its "
+                       "ticks through the region of whoever opens the file",
+                       "the house keeps the value axis off and lets the "
+                       "labels carry the numbers: chart.value_axis.visible "
+                       "= False")
+        for series in _chart_series(space):
+            label_of = series["written"]
+            for idx in sorted(series["values"]):
+                value = series["values"][idx]
+                where = series["cats"].get(idx) or ("point %d" % (idx + 1))
+                tag = "%s, %s" % (series["name"] or "the series", where)
+                if idx in label_of:
+                    text = label_of[idx]
+                    parsed = _label_number(text)
+                    if parsed is None:
+                        continue
+                    shown, decimals, pct = parsed
+                    if not _label_matches(shown, decimals, pct, value):
+                        report.add(page, name, "chart-label-mismatch",
+                                   "%s: the label says %r and the chart's "
+                                   "data holds %s" % (tag, text,
+                                                      _trim(value)),
+                                   "rewrite the label as %r, in the same "
+                                   "edit as the data" %
+                                   _expected_label(value, decimals, pct, text))
+                elif series["rendered"]:
+                    report.add(page, name, "chart-number-localised",
+                               "%s: the figure is left to PowerPoint, which "
+                               "prints it through the region of whoever "
+                               "opens the file" % tag,
+                               "write the figure into the label: "
+                               "point.data_label.text_frame.text = fmt % "
+                               "value, and drop the number format")
+                else:
+                    report.add(page, name, "chart-label-missing",
+                               "%s: the point carries no label and the house "
+                               "keeps the value axis off, so nothing on the "
+                               "page says what it is" % tag,
+                               "write the figure into a label on this point, "
+                               "the way recipes.md section 6 does")
+
+
+def _trim(value):
+    text = "%.4f" % value
+    text = text.rstrip("0").rstrip(".")
+    return text or "0"
 
 
 def check_title(page, slide, book, report):

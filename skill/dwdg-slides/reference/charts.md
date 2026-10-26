@@ -45,55 +45,58 @@ the point of the page. Write the theme role, never a hex value.
 ## Labels and the axes
 
     data labels     NATIVE labels, on, outside the end of the column, with
-                    a number format. Never literal text
+                    the figure WRITTEN IN. Never a number format
     value axis      off: the labels carry the numbers
-    category axis   on, the content size, dk1
+    category axis   on, the content size, dk1, categories written as text
     gridlines       off
     legend          off
     chart title     off inside the chart; the page's chart header carries it
 
-### The labels are native, and they follow the data
+### The label is a native label with the figure written in
 
-A native data label is drawn by PowerPoint from the series value. Edit the
-data and the label moves with it. That is the whole reason a chart carries
-its own data: the consultant can change a number and the page stays true.
+Owner's ruling of 2026-10-26. A data label is a NATIVE PowerPoint data
+label, so it belongs to its own column and moves when the column moves.
+Its TEXT is written in. A number format is never used.
 
-Set the brand look on the label collection, which carries all of it:
+    the label object      native, point.data_label, position OUTSIDE_END
+    the figure            written as text into the label
+    face, size, colour    on the run, Arial, the content size, bold, dk1
+    number format         none. Never data_labels.number_format
 
-    face, size, weight, colour   data_labels.font
-    where it sits                data_labels.position
-    how the figure prints        data_labels.number_format, with
-                                 number_format_is_linked = False
-
-**Never write label text yourself.** A label whose text is typed in is
-frozen: the column moves on the next edit and the number under it does not,
-and nothing warns the reader. Until 2026-10-26 this skill told you to type
-the text, for a reason that turned out to be wrong, and a real page went out
-with "3.3" typed over a value of 3.31.
-
-That reason was the decimal separator. On a machine whose region is France,
-PowerPoint prints 3.3 as "3,3", and the format code cannot override it: the
+**Why the figure is written in.** A figure PowerPoint renders itself goes
+through the REGION of the machine that opens the file. DWDG sits in Paris,
+a consultant's Mac is usually set to France, and the PDF a client receives
+is exported from that Mac. So an English page about European heat pumps
+prints "3,3" where it means "3.3", and `#,##0.0` prints "3 300,5". The
 locale prefixes `[$-409]` and `[$-en-US]` were both tried on 2026-10-26 and
-PowerPoint for Mac rendered a comma for all of them. The separator belongs
-to the READER's PowerPoint. A reader in London opens the same file and sees
-"3.3". Typing the text forces a point on a
-reader whose own region uses a comma, and breaks on the next data edit as
-well. The file carries the number; each reader's PowerPoint prints it their
-way, and that is correct.
+PowerPoint for Mac honoured neither. A delivered page that prints the
+wrong decimal mark is worse than a label that needs rewriting by hand, and
+that is the trade the house has taken.
 
-**The one case where a label is still typed in:** when the label has to say
-something the number is not. A think-cell page's "0.4(5%)" is a value and a
-share in one label, and a native column chart has no number format that
-produces it. When a page needs that, type the label, and say in the answer
-that delivers the page that those labels are frozen and will not follow an
-edit. Rounding is NOT such a case: `0.0` rounds, and so does `0`.
+Measured on 2026-10-26 on a France region Mac: a native data label with its
+text written in prints **3.3** in the PNG and in the PDF, and still sits
+over its own column when the column's value changes.
 
-Number formats worth knowing:
+**The price, which the consultant pays and the check catches.** A written
+label does not follow the data. Change a value and the label keeps the old
+figure. So a data edit and its labels are ONE edit, and `check_deck.py`
+compares every label against the chart's own data cache: a label that no
+longer matches its point is reported as `chart-label-mismatch`, a point
+with no label as `chart-label-missing`, and a figure still left to
+PowerPoint as `chart-number-localised`.
 
-    0        a whole number, which is what the house prints most often
-    0.0      one decimal
-    0%       a share already stored as a fraction
-    #,##0    a thousands separator, which also follows the reader's region
+**Nothing else in the chart may be a rendered number.** The value axis is
+off in this house already, which is what keeps the axis ticks out of the
+reader's region. Keep the line that turns it off: an axis with no line
+about it defaults to visible. Categories are written as text, so a
+year prints as the string it is. A legend carries series names, never
+figures, and is off. Measured the same day: a visible value axis renders
+its ticks through the region as soon as the format carries a decimal or a
+thousands separator.
+
+The figure itself is still rounded and punctuated by `style.md`'s number
+rules; writing the text in changes who prints the figure, never how it is
+written. `recipes.md` carries the format strings.
 
 **Label the series directly on the chart.** A legend makes the reader look
 twice. With two or three series, put the series name in a text box at the

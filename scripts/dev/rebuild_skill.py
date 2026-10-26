@@ -49,15 +49,23 @@ AFTER IT PASSES
     Upload ~/Desktop/dwdg-slides.zip: claude.ai, Settings, Skills. One
     account keeps one dwdg-slides, so delete the old one first.
 
-    Then verify in a NEW conversation, in one message:
+    Then verify in a NEW conversation. Two questions, both in one message:
 
-        Use the dwdg-slides skill. A sentence ends "peaked in the second
-        half of 2022" and needs note 1. Where does the raised 1 go?
+        Use the dwdg-slides skill. (1) A sentence ends "peaked in the
+        second half of 2022" and needs note 1. Where does the raised 1 go?
+        (2) A column chart shows 3.3 million units. How does that figure
+        get onto the label?
 
-    The current skill answers that it never sits straight after a digit,
-    where it reads as an exponent: it moves to the next CONTENT word within
-    four tokens, never past a sentence end, and is never dropped. An older
-    upload leaves it on the 2022.
+    The current skill answers (1) that the marker never sits straight after
+    a digit, where it reads as an exponent: it moves to the next CONTENT
+    word within four tokens, never past a sentence end, and is never
+    dropped; and (2) that the label is a NATIVE data label with the figure
+    written in as text, never a number format, because a rendered figure
+    goes through the region of whoever opens the file and the client's PDF
+    comes off a consultant's Mac set to France.
+
+    An older upload leaves the 1 on the 2022, or says the label carries a
+    number format and follows the data.
 
     python3 scripts/dev/rebuild_skill.py [--skip-png] [--deck PATH]
 """
@@ -368,6 +376,10 @@ def step_4_regression(deck_arg):
         run([sys.executable, DEV / "fixture_markers_and_cells.py"],
             "the markers and cells fixture failed")
 
+        print("    -- the chart labels fixture")
+        run([sys.executable, DEV / "fixture_chart_labels.py"],
+            "the chart labels fixture failed")
+
         print("    -- the rules self-test")
         run([sys.executable, DEV / "selftest_skill_rules.py"],
             "a rule in the skill no longer leads to the right behaviour")
@@ -521,14 +533,19 @@ def main():
     print("dwdg-slides, so delete the old one first. Then, in a NEW")
     print("conversation, send this and read the answer:")
     print()
-    print("    Use the dwdg-slides skill. A sentence ends \"peaked in the")
-    print("    second half of 2022\" and needs note 1. Where does the")
-    print("    raised 1 go?")
+    print("    Use the dwdg-slides skill. (1) A sentence ends \"peaked in")
+    print("    the second half of 2022\" and needs note 1. Where does the")
+    print("    raised 1 go? (2) A column chart shows 3.3 million units.")
+    print("    How does that figure get onto the label?")
     print()
-    print("The current skill answers that a marker never sits straight after a")
-    print("digit, where it reads as an exponent: it moves to the next CONTENT")
-    print("word within four tokens, never past a sentence end, and is never")
-    print("dropped. An older upload leaves the 1 on the 2022.")
+    print("The current skill answers (1) that a marker never sits straight")
+    print("after a digit, where it reads as an exponent: it moves to the next")
+    print("CONTENT word within four tokens, never past a sentence end, and is")
+    print("never dropped; and (2) that the label is a NATIVE data label with")
+    print("the figure written in as text, never a number format, because a")
+    print("rendered figure follows the region of whoever opens the file.")
+    print("An older upload leaves the 1 on the 2022, or says the label")
+    print("carries a number format and follows the data.")
     return 0
 
 

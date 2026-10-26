@@ -354,9 +354,12 @@ Put the legend in a text box under the table at 8 pt.
 ## 6. A native chart
 
 ```python
+VALUES = (7.2, 6.6, 9.2)
+FMT = "%.1f"                            # see the number format table below
+
 data = CategoryChartData()
-data.categories = ["2023", "2024", "2025"]
-data.add_series("Scrap production", (7.2, 6.6, 9.2))
+data.categories = ["2023", "2024", "2025"]   # STRINGS, see below
+data.add_series("Scrap production", VALUES)
 frame = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED,
                                Emu(x), Emu(y), Emu(cx), Emu(cy), data)
 frame.name = "chart_main"
@@ -371,15 +374,15 @@ plot = chart.plots[0]
 plot.has_data_labels = True
 labels = plot.data_labels
 labels.position = XL_LABEL_POSITION.OUTSIDE_END
-labels.number_format = "0.0"            # "0" for whole numbers
-labels.number_format_is_linked = False
 labels.font.name = "Arial"
 labels.font.size = Pt(SIZE)
 labels.font.bold = True
 labels.font.color.theme_color = ROLE["dk1"]
 
-chart.value_axis.visible = False
-chart.value_axis.has_major_gridlines = False
+write_labels(chart.plots[0].series[0], VALUES, FMT, SIZE)
+
+chart.value_axis.visible = False         # house: the labels carry the
+chart.value_axis.has_major_gridlines = False   # numbers. Keep this line
 axis = chart.category_axis
 axis.has_major_gridlines = False
 axis.format.line.fill.background()
@@ -387,28 +390,89 @@ axis.major_tick_mark = XL_TICK_MARK.NONE
 axis.minor_tick_mark = XL_TICK_MARK.NONE
 ```
 
-**That is the whole label.** The four lines above carry the brand look and
-the label still follows the data: change a value in PowerPoint and the
-figure over the column changes with it.
+`write_labels` puts the TEXT on each native data label:
+
+```python
+def write_labels(series, values, fmt, size):
+    """Each point's own data label, with the figure written in.
+
+    The label is a native data label, so it sits over its own column and
+    moves when the column does. Its TEXT is written here, so PowerPoint
+    never renders the figure through the reader's region settings."""
+    for point, value in zip(series.points, values):
+        label = point.data_label
+        label.position = XL_LABEL_POSITION.OUTSIDE_END
+        frame = label.text_frame
+        frame.text = fmt % value
+        run = frame.paragraphs[0].runs[0]
+        run.font.name = "Arial"
+        run.font.size = Pt(size)
+        run.font.bold = True
+        run.font.color.theme_color = ROLE["dk1"]
+```
+
+**Why the text is written in** (house rule of 2026-10-26). A label PowerPoint
+renders itself goes through the REGION of whoever opens the file. DWDG sits
+in Paris, a consultant's Mac is usually set to France, and the PDF a client
+receives is exported from that Mac, so an English page prints "3,3" and
+`#,##0.0` prints "3 300,5". The locale prefixes `[$-409]` and `[$-en-US]`
+were both tried on 2026-10-26 and neither overrides it. Measured the same
+day on a France region Mac: a native label with the text written in prints
+"3.3" in both the PNG and the PDF, and it still sits over its own column.
 
 **Never do this:**
 
 ```python
-# WRONG: the text is frozen and stops matching its own column
-for point, value in zip(chart.plots[0].series[0].points, (7.2, 6.6, 9.2)):
-    point.data_label.text_frame.text = "%.1f" % value
+# WRONG: a text box ALONGSIDE the chart, which the column walks away from
+box = slide.shapes.add_textbox(Emu(x), Emu(y), Emu(cx), Emu(cy))
+box.text_frame.text = "7.2"
+
+# WRONG: the figure left to the reader's region
+labels.number_format = "0.0"
+labels.number_format_is_linked = False
 ```
 
-A typed label was what this file said to do until 2026-10-26, because
-PowerPoint prints `0.0` as "7,2" on a machine whose region is France. The
-locale prefixes `[$-409]` and `[$-en-US]` were both tried and neither
-overrides it. But that separator belongs to the READER's PowerPoint: the
-same file shows "7.2" in London. Typing the text forces a point on a French
-reader and freezes the figure as well.
+The price of a written label is that it does NOT follow the data. Change a
+value and the label keeps the old figure, so **rewrite the labels in the
+same edit** and run `check_deck.py`, which compares every label against the
+chart's own data and reports `chart-label-mismatch`.
 
-Type a label ONLY when it has to say something the number is not, such as a
-value and a share in one label. Then say in the answer that delivers the
-page that those labels will not follow an edit.
+**The format strings.** Pick one and use it for every point of the series.
+The unit itself belongs in the chart header, never on the label, which is
+`style.md`'s rule and is unchanged by any of this:
+
+    "%.0f"          a whole number, what the house prints most often
+    "%.1f"          one decimal
+    "%.0f%%"        a share already held as a percentage
+    "{:,.0f}"       a thousands separator, written with str.format
+    "%+.0f%%"       a change, where the sign is the point
+
+A thousands separator is written as a comma here because the page is in
+English. Write it once, in the label text, and every reader sees the same
+page.
+
+## 6b. Changing a chart's data
+
+A data edit and its labels are ONE edit. Doing half of it leaves a page
+whose figures contradict its own columns.
+
+```python
+from pptx.chart.data import CategoryChartData
+
+NEW = (7.2, 6.6, 9.8)                   # 2025 revised
+
+data = CategoryChartData()
+data.categories = ["2023", "2024", "2025"]
+data.add_series("Scrap production", NEW)
+chart.replace_data(data)                # the columns move
+
+write_labels(chart.plots[0].series[0], NEW, FMT, SIZE)   # the labels follow
+```
+
+`replace_data` drops the per point labels, so `write_labels` runs after it,
+never before. Then run `check_deck.py` on the file: a label left behind is
+reported as `chart-label-mismatch`, naming the page, the series, the point,
+what the label says and what the data holds.
 
 **The series colour is a theme role**, which python-pptx does not expose:
 

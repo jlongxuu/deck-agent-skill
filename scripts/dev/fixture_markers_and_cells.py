@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fixture: the three rules added on 2026-10-26, each with its right form
+"""Fixture: two of the rules added on 2026-10-26, each with its right form
 beside its wrong one so the check is shown to tell them apart.
 
   page 1   a note marker straight after a digit, and the same note deferred
@@ -7,8 +7,8 @@ beside its wrong one so the check is shown to tell them apart.
   page 2   a table whose figure column carries a bullet in front of a single
            value, and a column of two fragments that correctly carries one
            bullet each
-  page 3   a chart whose data labels are typed in
-  page 4   the same chart with native labels and a number format
+
+The chart label rules have their own fixture, fixture_chart_labels.py.
 
     python3 scripts/dev/fixture_markers_and_cells.py
 """
@@ -24,7 +24,6 @@ SKILL = REPO / "skill/dwdg-slides"
 CHECK = SKILL / "scripts/check_deck.py"
 
 A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
-C = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
 P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 RID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 BODY_TOP = 1436085
@@ -113,53 +112,6 @@ def _page(prs, title_text, with_note=False):
     return slide
 
 
-def _chart(slide, typed):
-    from lxml import etree
-    from pptx.chart.data import CategoryChartData
-    from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_TICK_MARK
-    from pptx.util import Emu, Pt
-    data = CategoryChartData()
-    data.categories = ["2022", "2023", "2024"]
-    data.add_series("Sales", (3.3, 3.2, 2.6))
-    frame = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED,
-                                   Emu(550863), Emu(1890000),
-                                   Emu(6115050), Emu(3200000), data)
-    frame.name = "chart_main"
-    chart = frame.chart
-    chart.has_legend = False
-    chart.has_title = False
-    chart.font.name = "Arial"
-    chart.font.size = Pt(SIZE)
-    chart.font.color.theme_color = _role("dk1")
-    plot = chart.plots[0]
-    plot.has_data_labels = True
-    labels = plot.data_labels
-    labels.position = XL_LABEL_POSITION.OUTSIDE_END
-    labels.number_format = "0.0"
-    labels.number_format_is_linked = False
-    labels.font.name = "Arial"
-    labels.font.size = Pt(SIZE)
-    labels.font.bold = True
-    labels.font.color.theme_color = _role("dk1")
-    chart.value_axis.visible = False
-    chart.value_axis.has_major_gridlines = False
-    axis = chart.category_axis
-    axis.has_major_gridlines = False
-    axis.format.line.fill.background()
-    axis.major_tick_mark = XL_TICK_MARK.NONE
-    axis.minor_tick_mark = XL_TICK_MARK.NONE
-    ser = chart.plots[0].series[0]._element
-    for old in ser.findall(C + "spPr"):
-        ser.remove(old)
-    spPr = etree.Element(C + "spPr")
-    fill = etree.SubElement(spPr, A + "solidFill")
-    etree.SubElement(fill, A + "schemeClr").set("val", "tx2")
-    ser.find(C + "tx").addnext(spPr)
-    if typed:
-        for point, value in zip(chart.plots[0].series[0].points, (3.3, 3.2, 2.6)):
-            point.data_label.text_frame.text = "%.1f" % value
-
-
 def build(path):
     from pptx import Presentation
     from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
@@ -240,10 +192,6 @@ def build(path):
                 para.alignment = PP_ALIGN.CENTER if ci == 1 else PP_ALIGN.LEFT
                 _run(para, text, bold=(ci == 0))
 
-    # page 3 and 4: typed labels, then native ones
-    _chart(_page(prs, "This chart has its labels typed in"), typed=True)
-    _chart(_page(prs, "This chart lets PowerPoint draw the labels"), typed=False)
-
     cp = prs.core_properties
     cp.title = "Markers and cells fixture"
     cp.author = "DoWellDoGood"
@@ -278,11 +226,9 @@ def main():
                          "cells), got %d" % len(hits("table-bullet-single")))
         elif any("r2c3" in l or "r3c1" in l for l in hits("table-bullet-single")):
             fails.append("a correct cell was reported")
-        if len(hits("chart-label-typed")) != 1:
-            fails.append("expected 1 chart-label-typed, got %d"
-                         % len(hits("chart-label-typed")))
-        elif not hits("chart-label-typed")[0].startswith("p3 "):
-            fails.append("the typed label problem is not on page 3")
+        if any("chart-" in l for l in lines):
+            fails.append("a chart problem was reported and this fixture "
+                         "carries no chart")
 
         print()
         for line in fails:

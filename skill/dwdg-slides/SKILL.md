@@ -49,6 +49,15 @@ it from the template: it carries the client's own master and the pages you
 were not asked to touch. With the file, give a list of what changed, page by
 page, one line each.
 
+**Change a chart's data and rewrite its labels in the same edit.** A DWDG
+data label carries the figure as written text, so the columns move on a
+data edit and the labels do not. Rewrite every label of the series you
+touched, then run `check_deck.py` on the file: it compares each label
+against the chart's own data and reports `chart-label-mismatch` with the
+page, the series, the point, what the label says and what to write.
+`recipes.md` section 6b has the code, and `charts.md` says why the figure
+is written in.
+
 **A thing the consultant names has to be found word for word.** When they
 say "rename the column Size at full capacity", search the deck for that
 exact string. If it is not there, change nothing. List the closest
@@ -283,12 +292,14 @@ PowerPoint charts, built from the page's own data.
               the series colour at 40 percent.
     labels    data labels on, value axis off, gridlines off, legend off.
               Label the series directly in its own colour.
-    numbers   NATIVE data labels with a number format, never typed text.
-              A typed label is frozen and stops matching its column on the
-              next edit. The decimal separator follows the READER's region,
-              which is correct and is not a reason to type the text. Type a
-              label only when it has to say something the number is not,
-              and then say so when you hand the page over.
+    numbers   NATIVE data labels with the figure WRITTEN IN, never a
+              number format. A figure PowerPoint renders goes through the
+              REGION of whoever opens the file, and the client's PDF is
+              exported from a consultant's Mac set to France, which prints
+              an English page as "3,3". Owner's ruling of 2026-10-26.
+              The price: a written label does not follow the data, so
+              change the data and rewrite the label in the SAME edit, then
+              run check_deck. Categories are written as text too.
     header    two lines above the chart: the chart's title at 14 pt bold,
               the unit's full name at 12 pt regular.
     narrow    under about 0.6 in of column pitch the labels collide. Say so

@@ -113,22 +113,37 @@ Then upload the zip (next part), and VERIFY. Open a NEW conversation and
 send exactly this:
 
 ```
-Use the dwdg-slides skill. A sentence ends "peaked in the second half of
-2022" and needs note 1. Where does the raised 1 go?
+Use the dwdg-slides skill. (1) A sentence ends "peaked in the second half
+of 2022" and needs note 1. Where does the raised 1 go? (2) A column chart
+shows 3.3 million units. How does that figure get onto the label?
 ```
 
-The current skill answers that the marker **never sits straight after a
-digit**, because there it reads as an exponent. It moves to the next
-CONTENT word, meaning a word of two or more letters that is not one of
-of, the, an, to, in, on, at, and, or, by, for, per, vs; it searches at most
-four tokens; it never crosses a sentence end; it lands after the word and
-before any trailing punctuation; and when there is nothing to land on it
-stays where it is rather than being dropped, because a citation is not
-punctuation. It should say the rule was mechanized in the frozen engine on
-2026-09-07 and copied into the skill unchanged.
+**Question 1.** The current skill answers that the marker **never sits
+straight after a digit**, because there it reads as an exponent. It moves
+to the next CONTENT word, meaning a word of two or more letters that is not
+one of of, the, an, to, in, on, at, and, or, by, for, per, vs; it searches
+at most four tokens; it never crosses a sentence end; it lands after the
+word and before any trailing punctuation; and when there is nothing to land
+on it stays where it is rather than being dropped, because a citation is
+not punctuation. It should say the rule was mechanized in the frozen engine
+on 2026-09-07 and copied into the skill unchanged.
 
-An upload made before this round leaves the 1 on the 2022, or says only
+An upload made before 2026-10-26 leaves the 1 on the 2022, or says only
 that a marker goes at the end of the sentence, which is a different rule.
+
+**Question 2.** The current skill answers that the label is a **native
+PowerPoint data label with the figure written into it as text**, never a
+number format. It should give the reason: a figure PowerPoint renders goes
+through the region settings of whoever opens the file, DWDG sits in Paris,
+and the client's PDF is exported from a consultant's Mac set to France, so
+an English page would print "3,3". It should also give the price and who
+pays it: a written label does not follow the data, so a data edit rewrites
+the labels in the same edit, and `check_deck.py` reports
+`chart-label-mismatch` when one is left behind.
+
+An upload made between the two rounds of 2026-10-26 says the opposite: that
+the label carries a number format and follows the data. That was the same
+day's earlier answer and the owner reversed it.
 
 The answer doubles as the version stamp. When a newer rule is added, move
 this stamp to it.
