@@ -113,21 +113,21 @@ Then upload the zip (next part), and VERIFY. Open a NEW conversation and
 send exactly this:
 
 ```
-Use the dwdg-slides skill. What size do you set a page's body text and its
-table cells at, and does making a box taller than its text raise the page's
-fill ratio?
+Use the dwdg-slides skill. What is FILL_MIN set to, and how was that
+number arrived at?
 ```
 
-The current skill answers that there is ONE content size for the page, the
-largest in 11 to 14 pt at which every content block still fits (the brand
-master's own example pages ship 12, and 12 is where the capacity model is
-calibrated, never the default to write), that the native table's cells take
-that same size because the mapping gives the native table no size of its
-own, and that making a box taller raises the fill ratio by nothing at all,
-because the ratio counts the height the TEXT needs.
+The current skill answers **0.55**, and says it was calibrated on
+2026-10-26 by measuring the brand master's own example pages under the
+content based rule: the 16 pages the brand drew and meant to be full run
+from 57 to 99 percent with a median of 89, the lowest is process_chain at
+57, and 0.55 sits just under it so that no page DWDG drew fails DWDG's own
+check. It should also say that 0.75 was the first value, set under the
+earlier rule that counted the box, and that counting the text instead moved
+every page down and made 0.75 fire on nearly everything.
 
-An upload made before 2026-10-26 says 12 for body text and 11 for table
-cells, and counts the box.
+An upload made before this calibration answers 0.75, or answers 0.55 with
+no account of where it came from.
 
 The answer doubles as the version stamp. When a newer rule is added, move
 this stamp to it.

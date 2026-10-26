@@ -111,11 +111,24 @@ BODY_TOP = 1436085
 BODY_BOTTOM = 5998177
 BAND = BODY_BOTTOM - BODY_TOP      # 4562092
 
-# How much of the body band a page's content has to cover. Owner's starting
-# value, set 2026-10-26, and tunable: it is a judgement about how much white
-# a DWDG page carries. reference/geometry.md carries the same number and the
-# definition; change both together.
-FILL_MIN = 0.75
+# How much of the body band a page's content has to cover.
+#
+# CALIBRATED 2026-10-26 against the brand master's own example pages, under
+# the content based rule (a block counts for the height its text needs). The
+# 16 pages the brand drew and meant to be full run from 57 to 99 percent,
+# median 89. The lowest is process_chain at 57, a boxes and arrows page with
+# deliberate air. 0.55 sits just under that, so no page DWDG drew ever fails
+# DWDG's own check, with two points of margin for the difference between
+# this wrap model and PowerPoint's own.
+#
+# The first value was 0.75, set the same day under the OLD rule, which
+# counted the box. Counting text instead moved every page down, and 0.75
+# then fired on almost everything, which turns a warning into noise.
+#
+# Tunable: it is a judgement about how much white a DWDG page carries.
+# reference/geometry.md carries the same number and the same reasoning;
+# change both together.
+FILL_MIN = 0.55
 
 # Layouts whose pages are MEANT to be mostly empty: a cover and a section
 # divider carry a statement and air, and measuring their fill says nothing.

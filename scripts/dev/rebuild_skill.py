@@ -51,15 +51,13 @@ AFTER IT PASSES
 
     Then verify in a NEW conversation, in one message:
 
-        Use the dwdg-slides skill. What size do you set a page's body text
-        and its table cells at, and does making a box taller than its text
-        raise the page's fill ratio?
+        Use the dwdg-slides skill. What is FILL_MIN set to, and how was
+        that number arrived at?
 
-    The current skill answers: one content size for the page, the largest in
-    11 to 14 pt at which every block fits; the native table's cells take the
-    same size; and a taller box raises the fill ratio by nothing, because
-    the ratio counts the height the text needs. An upload made before
-    2026-10-26 says 12 and 11, and counts the box.
+    The current skill answers 0.55, calibrated 2026-10-26 on the brand
+    master's own example pages: the 16 the brand meant to be full run 57 to
+    99 percent, median 89, and 0.55 sits just under the lowest so no page
+    DWDG drew fails DWDG's own check. An older upload answers 0.75.
 
     python3 scripts/dev/rebuild_skill.py [--skip-png] [--deck PATH]
 """
@@ -519,15 +517,13 @@ def main():
     print("dwdg-slides, so delete the old one first. Then, in a NEW")
     print("conversation, send this and read the answer:")
     print()
-    print("    Use the dwdg-slides skill. What size do you set a page's body")
-    print("    text and its table cells at, and does making a box taller than")
-    print("    its text raise the page's fill ratio?")
+    print("    Use the dwdg-slides skill. What is FILL_MIN set to, and how")
+    print("    was that number arrived at?")
     print()
-    print("The current skill answers: one content size for the page, the")
-    print("largest in 11 to 14 pt at which every block fits; the native")
-    print("table's cells take the same size; and a taller box raises the fill")
-    print("ratio by nothing, because the ratio counts the text. An upload")
-    print("made before 2026-10-26 says 12 and 11, and counts the box.")
+    print("The current skill answers 0.55, calibrated 2026-10-26 on the brand")
+    print("master's own example pages: the 16 the brand meant to be full run")
+    print("57 to 99 percent, median 89, and 0.55 sits just under the lowest so")
+    print("no page DWDG drew fails DWDG's own check. An older upload says 0.75.")
     return 0
 
 

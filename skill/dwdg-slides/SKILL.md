@@ -150,8 +150,9 @@ halfway down the band and stop; the same three strands as full width rows
 fill it.
 
 **2 Estimate the fill ratio, and say it when it is low.** The fill ratio is
-the share of the body band your content will cover, and FILL_MIN is 0.75
-(`geometry.md`, owner's value of 2026-10-26). Estimate it in the plan: add
+the share of the body band your content will cover, and FILL_MIN is 0.55
+(`geometry.md`, calibrated 2026-10-26 against the brand master's own pages,
+which run 57 to 99 percent with a median of 89). Estimate it in the plan: add
 up the heights of the blocks you intend to draw and divide by 4562092.
 
 **Stretching a box is not filling a page.** The ratio counts the height each
@@ -179,14 +180,16 @@ options that are actually open on this page. The consultant chooses. Never
 quietly swap the composition, stretch the boxes, or invent evidence.
 
     p1: parallel, three drivers, 4 / 3 / 2 lines each, no chart, no table.
-        At 14 pt, the largest content size this page fits at, three full
-        width row label blocks come to about 49% of the band. Three column
-        heads with rules come to about 48%. The words are all there is: the
-        sources carry no figure this page does not already use, so there is
-        no honest chart to add. Three ways I can go, your call:
-          1 build it at 49% and accept the white at the foot
+        At 14 pt, the largest content size this page fits at, I measured
+        four compositions: three full width headed blocks 62%, three column
+        heads with rules 55%, three row label blocks 48%, one full width
+        list 58%. Taking the best, 62%, which clears the 55% floor and sits
+        well under the 89% a full DWDG page runs at. The words are all
+        there is: this page's sources carry no figure its bullets do not
+        already print, so there is no honest chart to add. Two ways I can
+        go, your call:
+          1 build it at 62% and accept 0.89 in of white at the foot
           2 merge it with p2, whose chart has room beside it
-          3 you give me more on one of the three drivers
         Say which and I will build it.
 
 **3 A composition the consultant names is built as named, and measured all
@@ -232,7 +235,7 @@ past that stays as white at the foot of the band and is named in the answer
 that delivers the page. A block is never stretched from inside.
 
 The fill ratio measures this: the share of the body band the content covers,
-with FILL_MIN at 0.75. It is estimated in the plan, measured again on the
+with FILL_MIN at 0.55. It is estimated in the plan, measured again on the
 built page, reported per page at handover, and warned about by
 `check_deck.py`.
 

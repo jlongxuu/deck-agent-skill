@@ -191,9 +191,32 @@ whole band and never piles them at the top.
 
 ### The fill ratio, and the threshold
 
-**FILL_MIN = 0.75.** Owner's starting value, set 2026-10-26, and tunable:
-it is a judgement about how much white a DWDG page carries, so move it here
-and nowhere else when the judgement changes.
+**FILL_MIN = 0.55.** Calibrated 2026-10-26, and tunable: it is a judgement
+about how much white a DWDG page carries, so move it here and in
+`scripts/check_deck.py` together when the judgement changes.
+
+How the number was reached. Every example page of the brand master was
+measured under the rule below. Six were left out and why is on the record:
+two whose body is a live think-cell object with no shapes in the file to
+measure (the Gantt and the agenda), three that are air by design (the cover,
+the section divider, the logo wall), and one whose body is the table region
+rectangle the builder deletes. The remaining 16, the pages the brand drew
+and meant to be full, came out:
+
+    min 57%   p25 82%   median 89%   max 99%
+
+The threshold sits just under the lowest of them, process_chain at 57
+percent, which is a boxes and arrows page carrying deliberate air. Two
+points of margin cover the difference between this wrap model and the one
+PowerPoint uses. A threshold ABOVE the brand's own lowest full page would
+mean a page DWDG drew fails DWDG's own check, which is the one thing the
+number may not do.
+
+A median DWDG page is 89 percent, so 0.55 is a floor and never a target.
+The first value was 0.75, set the same day under the earlier rule, which
+counted the BOX. Counting the text instead moved every page down, and 0.75
+then fired on nearly every page of a real deck, which turns a warning into
+noise.
 
 The fill ratio is how much of the body band the page's content covers,
 vertically:
