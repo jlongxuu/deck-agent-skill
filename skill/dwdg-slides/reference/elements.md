@@ -9,6 +9,13 @@ Each element below says what it is, when it carries the argument, and the
 geometry and style that make it DWDG. Every number was read off the brand
 master and is repeated from `geometry.md` and `style.md`; nothing here is new.
 
+**"The content size"** below means the page's one content size: the largest
+in 11 to 14 pt at which every content block on the page still fits its box
+(`style.md`). A few sizes are declared and never move: the title at 22, the
+subhead and the column head and the rail header and the card head at 14, the
+chart header's second line and the sidebar at 12, the footnote and a rating
+legend at 8.
+
 ## The elements
 
 ### Title
@@ -41,8 +48,9 @@ A bold head on one line and two to four bulleted fragments under it. The
 workhorse: it carries one strand of an argument, and several of them side by
 side or stacked carry a parallel argument.
 
-    head     12 to 14 pt bold Arial, dk1, no bullet
-    body     12 pt Arial, dk1, bulleted in tx2, marL 171450, indent -171450
+    head     the content size, bold Arial, dk1, no bullet
+    body     the content size, Arial, dk1, bulleted in tx2,
+             marL 171450, indent -171450
     gap      167679 between blocks that belong together, up to 455011
              between blocks that argue separate points
 
@@ -54,7 +62,7 @@ A head over a column of body text, with a thin line under it running the
 width of the column. Use when two or three strands sit side by side and each
 one reads top to bottom on its own.
 
-    head         304800 tall, 14 pt bold, tx2
+    head         304800 tall, 14 pt bold, tx2 (a declared size)
     rule         a LINE under the head, the column's width less its inset,
                  about 261910 under the head's bottom edge
     body         starts about 276800 under the rule
@@ -73,11 +81,11 @@ A filled rectangle on the left naming the row, with the row's content beside
 it. Use when the same set of labels repeats down a page, or across a series
 of pages: the labels become the spine a reader navigates by.
 
-    label    605873, 1403400 wide, fill tx2, text lt1, 12 to 14 pt bold,
-             LEFT aligned, middle anchored, 90 percent line spacing,
+    label    605873, 1403400 wide, fill tx2, text lt1, the content size,
+             bold, LEFT aligned, middle anchored, 90 percent line spacing,
              insets 91425 / 45700
-    body     2146075, running to at most 11676000, bulleted, 12 pt,
-             middle anchored, insets 91425 / 45700
+    body     2146075, running to at most 11676000, bulleted, the content
+             size, middle anchored, insets 91425 / 45700
     first    the body band top, 1436085 with a subhead and 1197864 without
     gap      167679 between rows
 
@@ -101,7 +109,7 @@ figures move, what they mean for the client, the scope and how firm they are.
 Two to four entries, each a headed text block.
 
     header   6910386, 1197864, 4011614 x 208053, 14 pt bold
-    body     6910386, 1890000, 4011614 x 3600986, 12 pt
+    body     6910386, 1890000, 4011614 x 3600986, the content size
     holds    about 20 lines of 45 characters, three entries in practice
     rule     never repeats a figure or a category name the chart prints
 
@@ -136,8 +144,8 @@ part of the plan.
 
     region       550862, 1436085, 11089450, down to 5998177
     beside a chart   7640638, 1527681, 3912025 x 4554825
-    header row   fill tx2, text lt1, bold, CENTRED, 11 pt
-    body cell    dk1 on lt1, 11 pt, the row label column bold
+    header row   fill tx2, text lt1, bold, CENTRED, the content size
+    body cell    dk1 on lt1, the content size, row label column bold
     dividers     76200 EMU in lt1 on the right and bottom edges only, and
                  only where the cell has a neighbour, so the outer frame
                  stays open and the cells read as blocks
@@ -159,7 +167,7 @@ for separate readings of one chart above them.
     heads    565200 / 3416400 / 6271200 / 9126000, 2552400 x 453600
     bodies   same x, 2552400 x 824400
     head     fill tx2, 14 pt bold lt1, CENTRED, middle anchored
-    body     12 pt dk1, left aligned
+    body     the content size, dk1, left aligned
     frame    left 565200, total width 11113200, gutter 301200
 
 ### Sidebar block
@@ -168,7 +176,7 @@ A filled block down the right of a text page, holding a short list beside the
 main argument.
 
     frame    9281786, 976477, 2585080 x 5260811
-    style    fill lt2, text dk1, 12 pt
+    style    fill lt2, text dk1, 12 pt (a declared size)
 
 ### Series locator strip
 

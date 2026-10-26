@@ -154,21 +154,40 @@ the share of the body band your content will cover, and FILL_MIN is 0.75
 (`geometry.md`, owner's value of 2026-10-26). Estimate it in the plan: add
 up the heights of the blocks you intend to draw and divide by 4562092.
 
-When the estimate comes in under FILL_MIN, say so in the plan AND offer one
-composition that would fill the band. The four that usually do it:
+**Stretching a box is not filling a page.** The ratio counts the height each
+block's TEXT needs, never the box drawn around it, so making a row taller
+moves the number not at all. Neither does setting the type larger than the
+content band allows. What actually fills a page:
 
-    fewer columns carrying more each
-    the same strands as full width row label blocks
-    a chart or a table that the sources already support, added as evidence
-    this page's content merged with another page
+    fewer columns carrying more each, or the same strands as full width
+      row label blocks, which gives every line the width to say more
+    the page's content size raised to the largest that still fits: a page
+      set at 12 when 14 would have fitted is a page that looks half empty
+      for no reason (`style.md`)
+    a chart or a table the SOURCES ALREADY SUPPORT, added as evidence. No
+      figure goes on a page to fill it: if the sources do not carry one,
+      this option is not available and you say so
+    this page's content merged with the page next to it
 
-The consultant chooses. Never quietly swap the composition yourself.
+And when none of those applies, the honest answer is the fourth thing you
+may offer: **accept the white and say so in the plan.** A page with three
+short strands and no further evidence is a short page. Saying that is
+better than inflating it.
 
-    p1: parallel, three drivers, about four lines each, no chart.
-        Three column heads with rules fills about 55% of the band and leaves
-        the bottom 2.2 in empty. Three full width row label blocks fills
-        about 92% with the same words. Or keep three columns and add the
-        sales chart from EHPA, which fills the foot. Which do you want?
+When the estimate comes in under FILL_MIN, say so in the plan AND offer the
+options that are actually open on this page. The consultant chooses. Never
+quietly swap the composition, stretch the boxes, or invent evidence.
+
+    p1: parallel, three drivers, 4 / 3 / 2 lines each, no chart, no table.
+        At 14 pt, the largest content size this page fits at, three full
+        width row label blocks come to about 49% of the band. Three column
+        heads with rules come to about 48%. The words are all there is: the
+        sources carry no figure this page does not already use, so there is
+        no honest chart to add. Three ways I can go, your call:
+          1 build it at 49% and accept the white at the foot
+          2 merge it with p2, whose chart has room beside it
+          3 you give me more on one of the three drivers
+        Say which and I will build it.
 
 **3 A composition the consultant names is built as named, and measured all
 the same.** Do as they ask. Report the fill ratio anyway, and when it is

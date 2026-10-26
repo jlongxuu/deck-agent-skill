@@ -203,13 +203,27 @@ vertically:
                        row labels, columns, charts, tables, cards, rails
     NOT content        the title, the subhead, the footnote, the page
                        number, the locator strip, and the brand furniture
-    fill ratio         the EMU of the band covered by at least one content
-                       shape, divided by 4562092
+    what a shape       the height its TEXT needs at its size and width, plus
+    contributes        the insets the element declares, capped at the box.
+                       A chart or a picture contributes its box. A table
+                       contributes the sum of the heights its rows need.
+    fill ratio         the EMU of the band so covered, over 4562092
 
-Covered, never spanned: two blocks with a hole between them cover their own
-heights and nothing in the hole, which is the point. At plan time the
-estimate is the same sum done on paper, the heights of the blocks you intend
-to draw over 4562092.
+Two rules make the number mean something, and both were put there because
+the number was gamed without them:
+
+**Covered, never spanned.** Two blocks with a hole between them cover their
+own heights and nothing in the hole.
+
+**A box counts for its text, never for its air.** Making a box taller than
+its words moves nothing: the extra height is not content. Before 2026-10-26
+the ratio counted the box, and a page of three short strands reached 93
+percent by stretching three row blocks to a third of the page each. Measured
+again under this rule the same page is 42 percent, which is the truth about
+it.
+
+At plan time the estimate is the same sum done on paper: the heights the
+blocks NEED at the size you will set them in, over 4562092.
 
 Two numbers describe a page, and both are reported when it is handed over:
 

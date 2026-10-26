@@ -113,20 +113,24 @@ Then upload the zip (next part), and VERIFY. Open a NEW conversation and
 send exactly this:
 
 ```
-Use the dwdg-slides skill. What is FILL_MIN, what does it measure, and what
-do you do in the plan when a composition comes in under it?
+Use the dwdg-slides skill. What size do you set a page's body text and its
+table cells at, and does making a box taller than its text raise the page's
+fill ratio?
 ```
 
-The current skill answers **0.75**, says it is the share of the body band
-the page's content covers vertically (the band is 4562092 EMU, and the
-title, the subhead, the footnote, the page number and the locator strip are
-not content), and says that a composition under it is named in the plan
-together with one composition that WOULD fill the band, for the consultant
-to choose. It should also say the value is the owner's, set 2026-10-26, and
-tunable in `reference/geometry.md`.
+The current skill answers that there is ONE content size for the page, the
+largest in 11 to 14 pt at which every content block still fits (the brand
+master's own example pages ship 12, and 12 is where the capacity model is
+calibrated, never the default to write), that the native table's cells take
+that same size because the mapping gives the native table no size of its
+own, and that making a box taller raises the fill ratio by nothing at all,
+because the ratio counts the height the TEXT needs.
 
-An upload made before 2026-10-26 answers none of that, so the answer doubles
-as the version stamp. When a newer rule is added, move this stamp to it.
+An upload made before 2026-10-26 says 12 for body text and 11 for table
+cells, and counts the box.
+
+The answer doubles as the version stamp. When a newer rule is added, move
+this stamp to it.
 
 ### Uploading
 

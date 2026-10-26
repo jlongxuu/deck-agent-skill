@@ -61,27 +61,45 @@ There is no red anywhere in this pipeline. A bad thing is grey.
     Arial          everything else, and the theme's minor font
     Futura Medium  the theme's major font, for anything that asks for +mj-lt
 
+**Declared sizes.** These are fixed by the master or by
+`brand/dwdg/mapping.yaml` and never move:
+
     what                     size   weight
     page title                22    bold, tx2, 90 percent line spacing
+                                    (master txStyles titleStyle)
     cover title               36    bold, tx2
     cover subtitle            20    regular
-    section statement         22    regular
-    subhead under the title   14    bold, dk1
-    chart header, line one    14    bold
+    section statement         22    regular (mapping role_bands)
+    subhead under the title   14    bold, tx1 (the layout's own placeholder)
+    chart header, line one    14    bold   (mapping font_sizes [14, 12])
     chart header, line two    12    regular (the unit's full name)
-    rail header               14    bold
-    column header             14    bold, tx2
-    body text                 12    regular, dk1 (11 to 14 is the band)
-    table header              11    bold
-    table cell                11    regular
-    row label block           12 to 14  bold, lt1
-    card head                 14    bold, lt1, centred
-    footnote                   8    regular
-    rating legend              8    regular
+    sidebar block             12    (mapping font_size 12)
+    footnote                   8    regular (the layout's own placeholder)
+    rating legend              8    regular (mapping footer_roles)
 
-Body text runs 11 to 14 pt and nothing on a page goes under 11 except the
-footnote and a rating legend, which are 8. A box whose text does not fit is
-shortened; the size is never dropped to make room.
+**The content size: ONE size for the page, the largest that fits.** Every
+other text on the page takes it: body text, row labels, row bodies, column
+heads and bodies, rail headers and rail entries, card heads and card bodies,
+table headers and table cells.
+
+    the band          11 to 14 pt (mapping typography content_pt)
+    the rule          take the LARGEST size in the band at which every
+                      content block still fits its box. Start at 14 and come
+                      down a point at a time; 11 is the floor.
+    one page one size  all the content blocks on a page share it, so nothing
+                      on the page reads as a different rank by accident
+    the floor          when the copy does not fit at 11, the copy is too
+                      long. Shorten it, or split the page. The size is
+                      never dropped under 11 to make room.
+
+The brand master's own example pages ship 12, and that is where the capacity
+model is calibrated; 12 is NOT the default to write. A page whose content
+fits at 14 is set at 14, and a page set at 12 when 14 would have fitted is
+a page that looks half empty for no reason. `recipes.md` has the helper that
+picks the size.
+
+Nothing on a page goes under 11 except the footnote and a rating legend,
+which are 8.
 
 Line spacing is 1.0 for body text. Paragraph spacing: 0 before and after
 inside a block, one empty paragraph between entries of a rail.

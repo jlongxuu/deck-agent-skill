@@ -221,9 +221,16 @@ def case_gaps():
           "headed blocks left, a small table bottom right" in rec
           and "GAP_TIGHT, GAP_MAX" in rec)
     skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-    check("SKILL.md asks for a low fill to be named in the plan with an "
-          "alternative that fills",
-          "say so in the plan AND offer one" in skill and "FILL_MIN" in skill)
+    check("SKILL.md asks for a low fill to be named in the plan with the "
+          "options that are open",
+          "say so in the plan AND offer the" in skill and "FILL_MIN" in skill)
+    check("SKILL.md says stretching a box is not filling a page",
+          "Stretching a box is not filling a page" in skill)
+    check("SKILL.md allows accepting the white when nothing honest fills it",
+          "accept the white and say so in the plan" in skill)
+    check("SKILL.md forbids inventing evidence to fill a page",
+          "No\nfigure goes on a page to fill it" in skill
+          or "figure goes on a page to fill it" in skill)
     check("SKILL.md builds a composition the consultant names and measures "
           "it all the same",
           "is built as named, and measured all" in skill)

@@ -3,14 +3,16 @@
 
 Two pages built from the template, same words, two compositions:
 
-  page 1   three column heads with rules and three short bodies, the shape
-           a model reaches for when it treats the twelve example pages as a
-           menu. The bodies stop about halfway down the band.
-  page 2   the same three strands as full width row label blocks, sized to
-           their text and filled out to 5998177.
+  page 1   three short strands in three columns, the shape a model reaches
+           for when it treats the twelve example pages as a menu. The
+           bodies stop about halfway down the band.
+  page 2   enough content, in full width headed blocks at the page's
+           content size, to cover the band honestly.
 
-Asserts exactly one fill-ratio warning, on page 1, and that the warning
-never turns the run into a FAIL.
+The ratio counts the height each block's TEXT needs, so page 2 earns its
+figure by carrying more words, never by being drawn taller. Asserts exactly
+one fill-ratio warning, on page 1, and that the warning never turns the run
+into a FAIL.
 
     python3 scripts/dev/fixture_fill_ratio.py
 """
@@ -34,19 +36,33 @@ BODY_TOP, BODY_BOTTOM = 1436085, 5998177
 CONTENT_LEFT, CONTENT_RIGHT = 550800, 11676000
 ROW_GAP = 167679
 
-STRANDS = [
+# page 1: short strands, the kind that leave a three column page half empty
+THIN = [
+    ("Energy prices", ["Wholesale gas fell back", "Electricity stayed dear"]),
+    ("Support schemes", ["Grant rules paused", "Buyers waited"]),
+    ("Household finances", ["Rates slowed new build", "Spending tightened"]),
+]
+
+# page 2: the same three heads carrying enough to cover the band
+FULL = [
     ("Energy prices",
-     ["Wholesale gas fell back from the 2022 peak",
-      "Electricity stayed dear against gas in several markets",
-      "The running cost case weakened where the ratio widened"]),
+     ["Wholesale gas fell back from the 2022 peak across the northwest markets",
+      "Electricity stayed dear against gas in several markets through the year",
+      "The running cost case weakened wherever the price ratio widened again",
+      "Network charges and levies moved the retail ratio further than wholesale",
+      "The payback a household was quoted in 2022 no longer held in 2024"]),
     ("Support schemes",
-     ["Grant rules changed or paused in four markets",
-      "Buyers waited for the next scheme rather than ordering",
-      "Installers cut stock ahead of the change"]),
+     ["Grant rules changed or paused in four markets inside eighteen months",
+      "Buyers waited for the next scheme instead of ordering under the old one",
+      "Installers cut stock ahead of the change and were slow to rebuild it",
+      "Applications bunched at the deadlines and emptied in between",
+      "Confidence recovered slowly even where the money came back"]),
     ("Household finances",
-     ["Higher rates slowed new build and renovation",
-      "Cost of living pushed out discretionary spend",
-      "Replacement demand held up better than new build"]),
+     ["Higher rates slowed new build and the renovation that goes with it",
+      "Cost of living pushed discretionary spending out of the year",
+      "Replacement demand held up better than new build in every market",
+      "Credit for a heat pump competed with credit for everything else",
+      "The decision moved from an upgrade to a repair in many households"]),
 ]
 
 
@@ -71,7 +87,8 @@ def _bullet(para):
     etree.SubElement(pPr, A + "buChar").set("char", "•")
 
 
-def _write(shape, paragraphs, size=12, bold=False, role="dk1", bullets=False):
+def _write(shape, paragraphs, size, bold=False, role="dk1", bullets=False,
+           bold_first=False):
     from pptx.enum.text import PP_ALIGN
     from pptx.util import Pt
     tf = shape.text_frame
@@ -79,13 +96,42 @@ def _write(shape, paragraphs, size=12, bold=False, role="dk1", bullets=False):
     tf.clear()
     for i, text in enumerate(paragraphs):
         para = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-        if bullets and text:
+        if bullets and text and not (bold_first and i == 0):
             _bullet(para)
         para.alignment = PP_ALIGN.LEFT
         run = para.add_run()
         run.text = text
-        run.font.size, run.font.bold, run.font.name = Pt(size), bold, "Arial"
+        run.font.size = Pt(size)
+        run.font.bold = (i == 0) if bold_first else bold
+        run.font.name = "Arial"
         run.font.color.theme_color = _theme(role)
+
+
+def _needed(paragraphs, size, width_emu, inset=91440, indent=171450,
+            top_bottom=45700):
+    """The height this text needs, the way check_deck measures it."""
+    import json
+    glyphs = json.loads((SKILL / "assets/glyph_widths.json").read_text())
+    face = glyphs["faces"]["Arial|regular"]
+    adv, dflt = face["advance"], face["default_advance"]
+
+    def w(text):
+        return sum(adv.get(c, dflt) for c in text) / 1000.0 * size
+
+    room = (width_emu - 2 * inset - indent) / 12700.0
+    total = 0
+    for text in paragraphs:
+        n, cur, space = 1, 0.0, w(" ")
+        for word in text.split():
+            x = w(word)
+            add = x if cur == 0 else space + x
+            if cur + add > room and cur > 0:
+                n += 1
+                cur = x
+            else:
+                cur += add
+        total += n * 1.2 * size * 12700
+    return int(total + 2 * top_bottom)
 
 
 def _page(prs, title_text):
@@ -153,11 +199,11 @@ def build(path):
         prs.part.drop_rel(el.get(RID))
         lst.remove(el)
 
-    # page 1: three column heads with rules, bodies at content height
-    slide = _page(prs, "Three columns leave the lower half of the band empty")
+    # page 1: three short strands in three columns
+    slide = _page(prs, "Three short strands leave the lower half of the band empty")
     frame_left, frame_width, gutter = 548640, 11091672, 301440
     col_w = (frame_width - 2 * gutter) // 3
-    for i, (head, items) in enumerate(STRANDS):
+    for i, (head, items) in enumerate(THIN):
         x = frame_left + i * (col_w + gutter)
         box = slide.shapes.add_textbox(Emu(x), Emu(BODY_TOP), Emu(col_w), Emu(304800))
         box.name = "slot_col%d_head" % (i + 1)
@@ -165,33 +211,19 @@ def build(path):
         line = slide.shapes.add_connector(1, Emu(x + 91440), Emu(1824724),
                                           Emu(x + col_w - 91440), Emu(1824724))
         line.name = "slot_col%d_rule" % (i + 1)
-        body = slide.shapes.add_textbox(Emu(x), Emu(1908563), Emu(col_w), Emu(1050000))
+        body = slide.shapes.add_textbox(Emu(x), Emu(1908563), Emu(col_w), Emu(600000))
         body.name = "slot_col%d_body" % (i + 1)
-        _write(body, items, bullets=True)
+        _write(body, items, size=14, bullets=True)
 
-    # page 2: the same strands as full width row label blocks, filling the band
-    slide = _page(prs, "The same three strands as rows fill the whole band")
-    label_x, label_w, body_x = 605873, 1403400, 2146075
-    body_w = CONTENT_RIGHT - body_x
-    n = len(STRANDS)
-    height = (BODY_BOTTOM - BODY_TOP - ROW_GAP * (n - 1)) // n
+    # page 2: enough content, full width, to cover the band on its own words
+    slide = _page(prs, "Enough content covers the band without a box being stretched")
+    full_w = CONTENT_RIGHT - CONTENT_LEFT
+    heights = [_needed(["%s" % h] + i, 14, full_w) for h, i in FULL]
     top = BODY_TOP
-    for i, (head, items) in enumerate(STRANDS, 1):
-        last = i == n
-        h = (BODY_BOTTOM - top) if last else height
-        label = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Emu(label_x), Emu(top),
-                                       Emu(label_w), Emu(h))
-        label.name = "slot_label_%d" % i
-        label.line.fill.background()
-        label.shadow.inherit = False
-        label.fill.solid()
-        label.fill.fore_color.theme_color = _theme("tx2")
-        label.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-        _write(label, [head], size=14, bold=True, role="lt1")
-        body = slide.shapes.add_textbox(Emu(body_x), Emu(top), Emu(body_w), Emu(h))
-        body.name = "slot_body_%d" % i
-        body.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-        _write(body, items, bullets=True)
+    for i, ((head, items), h) in enumerate(zip(FULL, heights), 1):
+        box = slide.shapes.add_textbox(Emu(CONTENT_LEFT), Emu(top), Emu(full_w), Emu(h))
+        box.name = "block_%d" % i
+        _write(box, [head] + items, size=14, bold_first=True, bullets=True)
         top += h + ROW_GAP
 
     cp = prs.core_properties

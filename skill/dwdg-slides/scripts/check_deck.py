@@ -66,8 +66,36 @@ TITLE_MAX_LINES = 2
 TITLE_MAX_CHARS = 160
 
 CONTENT_PT_MIN = 11.0
+CONTENT_PT_MAX = 14.0
 FOOTER_PT = 8.0
 ABSOLUTE_PT_MIN = 8.0
+
+# Roles whose typeface, size and weight are DECLARED by the master or by
+# brand/dwdg/mapping.yaml and never move. (face, size, bold); None means
+# the role does not fix that value.
+#   title        master slideMaster1 txStyles titleStyle: sz 2200 b 1,
+#                latin Trebuchet MS, solidFill schemeClr tx2
+#   subhead      layout "Title and subtitle" placeholder idx 19:
+#                sz 1400 b 1, latin Arial, solidFill schemeClr tx1
+#   footnote     the same layout, placeholder idx 18: sz 800
+#   chart header mapping.yaml font_sizes [14, 12] on chart_column_header
+#   statement    mapping.yaml role_bands section_statement 22
+#   column head  no mapping declaration: the master's own example page
+#                leaves the run inheriting. It is a HEADER, the same family
+#                as the subhead, the rail header and the card head, and the
+#                house sets all of those at 14 bold.
+DECLARED_ROLES = {
+    "title":          ("Trebuchet MS", 22.0, True),
+    "subhead":        ("Arial", 14.0, True),
+    "footnote":       ("Arial", 8.0, None),
+    "chart header":   ("Arial", 14.0, True),
+    "chart unit line": ("Arial", 12.0, False),
+    "rail header":    ("Arial", 14.0, True),
+    "column head":    ("Arial", 14.0, True),
+    "card head":      ("Arial", 14.0, True),
+    "locator strip":  ("Arial", 12.0, True),
+    "section statement": (None, 22.0, None),
+}
 
 # measured line pitch as a multiple of the font size (brand engine, 53 samples)
 LINE_PITCH = 1.2
@@ -1082,6 +1110,148 @@ def check_tables(page, slide, book, report):
                                            "PowerPoint breaks inside the word otherwise")
 
 
+def role_of(name, shape, para_index):
+    """The declared role of one paragraph, or None when the paragraph is
+    ordinary content. Recognised by shape name first, then by placeholder."""
+    low = (name or "").lower()
+    if low.startswith("slot_title"):
+        return "title"
+    if low.startswith("slot_subhead"):
+        return "subhead"
+    if low.startswith("series_strip"):
+        return "locator strip"
+    if low.startswith("slot_statement"):
+        return "section statement"
+    if is_footnote_shape(name, shape):
+        return "footnote"
+    if low.startswith("slot_left_header"):
+        return "chart unit line" if para_index >= 1 else "chart header"
+    if low.startswith("slot_right_header"):
+        return "rail header"
+    if re.match(r"^slot_card\d+_head$", low):
+        return "card head"
+    if re.match(r"^slot_col\d+_head$", low):
+        return "column head"
+    try:
+        if shape.is_placeholder:
+            kind = str(shape.placeholder_format.type)
+            if "TITLE" in kind and "SUB" not in kind:
+                return "title"
+            if "SUBTITLE" in kind:
+                return "subhead"
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def check_role_type(page, slide, book, report):
+    """Every declared role carries the typeface, size and weight the brand
+    master and the mapping fix for it."""
+    for name, shape in iter_shapes(slide.shapes):
+        try:
+            if not shape.has_text_frame or not shape.text_frame.text.strip():
+                continue
+        except Exception:  # noqa: BLE001
+            continue
+        for pi, para in enumerate(shape.text_frame.paragraphs):
+            role = role_of(name, shape, pi)
+            if role is None:
+                continue
+            want = DECLARED_ROLES.get(role)
+            if want is None:
+                continue
+            face_w, size_w, bold_w = want
+            for run in para.runs:
+                if not run.text.strip():
+                    continue
+                size, bold, face, src = book.run_format(run, para, shape, slide)
+                if face_w and face != face_w:
+                    report.add(page, name, "type-role-face",
+                               "the %s is set in %r (%s) and the brand fixes "
+                               "it at %r" % (role, face, src, face_w),
+                               "write run.font.name = %r on the run" % face_w)
+                if size_w is not None and abs(size - size_w) > 0.01:
+                    report.add(page, name, "type-role-size",
+                               "the %s is %.1f pt (%s) and the brand fixes it "
+                               "at %.0f pt" % (role, size, src, size_w),
+                               "write run.font.size = Pt(%d) on the run" % size_w)
+                if bold_w is not None and bool(bold) != bold_w:
+                    report.add(page, name, "type-role-weight",
+                               "the %s is %s (%s) and the brand fixes it %s"
+                               % (role, "bold" if bold else "regular", src,
+                                  "bold" if bold_w else "regular"),
+                               "write run.font.bold = %s on the run" % bold_w)
+                break
+
+
+def _content_runs(slide, book):
+    """(shape name, size) for every run that takes the page's content size."""
+    out = []
+    for name, shape in iter_shapes(slide.shapes):
+        if is_page_furniture(name, shape):
+            continue
+        try:
+            if shape.has_table:
+                for ri, row in enumerate(shape.table.rows):
+                    for ci, cell in enumerate(row.cells):
+                        for para in cell.text_frame.paragraphs:
+                            for run in para.runs:
+                                if not run.text.strip():
+                                    continue
+                                size, _b, _f, src = book.run_format(
+                                    run, para, shape, slide)
+                                if src in ("run", "shape"):
+                                    out.append(("%s r%dc%d"
+                                                % (name, ri + 1, ci + 1), size))
+                                break
+                            break
+                continue
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if not shape.has_text_frame or not shape.text_frame.text.strip():
+                continue
+        except Exception:  # noqa: BLE001
+            continue
+        for pi, para in enumerate(shape.text_frame.paragraphs):
+            if role_of(name, shape, pi) is not None:
+                continue
+            for run in para.runs:
+                if not run.text.strip():
+                    continue
+                size, _b, _f, src = book.run_format(run, para, shape, slide)
+                if src in ("run", "shape"):
+                    out.append((name, size))
+                break
+    return out
+
+
+def check_content_size(page, slide, book, report):
+    """One content size for the page, inside the 11 to 14 band."""
+    runs = _content_runs(slide, book)
+    if not runs:
+        return
+    sizes = sorted({round(size, 1) for _n, size in runs})
+    for name, size in runs:
+        if size < CONTENT_PT_MIN - 0.01 or size > CONTENT_PT_MAX + 0.01:
+            report.add(page, name, "type-content-band",
+                       "a content run is %.1f pt, outside the %.0f to %.0f pt "
+                       "band" % (size, CONTENT_PT_MIN, CONTENT_PT_MAX),
+                       "the content size is one size for the page, the largest "
+                       "in the band at which every block fits")
+            return
+    if len(sizes) > 1:
+        where = {}
+        for name, size in runs:
+            where.setdefault(round(size, 1), name)
+        report.add(page, "body", "type-content-mixed",
+                   "the page's content is set at %s (for example %s)"
+                   % (", ".join("%.0f pt" % x for x in sizes),
+                      ", ".join("%s at %.0f" % (where[x], x) for x in sizes)),
+                   "one content size for the whole page, the largest in 11 to "
+                   "14 at which every block fits")
+
+
 def is_page_furniture(name, shape):
     """Everything that is NOT the page's argument: the title, the subhead,
     the footnote, the page number, the locator strip, the brand furniture."""
@@ -1101,13 +1271,83 @@ def is_page_furniture(name, shape):
     return False
 
 
-def fill_of(slide):
+def content_height_emu(shape, slide, book):
+    """The height this shape's CONTENT needs, capped at its box.
+
+    A box taller than its text contributes only its text: stretching a box
+    is not a way to fill a page, and before 2026-10-26 it was, because the
+    ratio counted the box. Insets count, because they are part of what the
+    element declares.
+    """
+    box = int(shape.height or 0)
+    try:
+        if shape.has_table:
+            total = 0
+            widths = [c.width for c in shape.table.columns]
+            for row in shape.table.rows:
+                tallest = 0
+                for ci, cell in enumerate(row.cells):
+                    if ci >= len(widths):
+                        continue
+                    need = _frame_need_emu(cell.text_frame, widths[ci],
+                                           shape, slide, book,
+                                           default_inset=36000)
+                    tallest = max(tallest, need or 0)
+                total += tallest
+            return min(box, total) if total else box
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        if shape.has_chart:
+            return box
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        if not shape.has_text_frame or not shape.text_frame.text.strip():
+            return box
+    except Exception:  # noqa: BLE001
+        return box
+    need = _frame_need_emu(shape.text_frame, int(shape.width or 0), shape,
+                           slide, book)
+    return min(box, need) if need else box
+
+
+def _frame_need_emu(tf, box_width, shape, slide, book, default_inset=None):
+    """Height in EMU the text of one frame needs, insets included."""
+    lIns = tf.margin_left if tf.margin_left is not None else (
+        default_inset if default_inset is not None else 91440)
+    rIns = tf.margin_right if tf.margin_right is not None else (
+        default_inset if default_inset is not None else 91440)
+    tIns = tf.margin_top if tf.margin_top is not None else (
+        default_inset if default_inset is not None else 45720)
+    bIns = tf.margin_bottom if tf.margin_bottom is not None else (
+        default_inset if default_inset is not None else 45720)
+    width_pt = (box_width - lIns - rIns) / EMU_PER_PT
+    if width_pt <= 0:
+        return None
+    total = 0.0
+    for para in tf.paragraphs:
+        pieces = paragraph_pieces(para, shape, slide, book)
+        if not pieces:
+            total += LINE_PITCH * 12
+            continue
+        size = max(p[2] for p in pieces)
+        indent = paragraph_indent_emu(para) / EMU_PER_PT
+        count = wrap_count(pieces, max(8.0, width_pt - indent))
+        if count is None:
+            count = 1
+        pitch, before, after = paragraph_spacing_pt(para, size)
+        total += count * pitch + before + after
+    return int(total * EMU_PER_PT) + tIns + bIns
+
+
+def fill_of(slide, book):
     """(fill ratio, bottom gap, number of content shapes) for one page.
 
-    The ratio is the share of the body band covered VERTICALLY by at least
-    one content shape. Covered, never spanned: two blocks with a hole
-    between them cover their own heights and nothing in the hole, which is
-    the point of measuring it at all.
+    The ratio is the share of the body band covered VERTICALLY by the
+    CONTENT of the page. Covered, never spanned: two blocks with a hole
+    between them cover their own heights and nothing in the hole. And a box
+    counts for its text, never for the air above and below it.
     """
     spans = []
     lowest = None
@@ -1118,12 +1358,14 @@ def fill_of(slide):
             continue
         if is_page_furniture(name, shape) or not _carries_ink(shape):
             continue
+        height = content_height_emu(shape, slide, book)
         top = max(BODY_TOP, int(shape.top))
-        bottom = min(BODY_BOTTOM, int(shape.top) + int(shape.height))
+        bottom = min(BODY_BOTTOM, int(shape.top) + height)
+        box_bottom = min(BODY_BOTTOM, int(shape.top) + int(shape.height))
         if bottom <= top:
             continue
         spans.append((top, bottom))
-        lowest = bottom if lowest is None else max(lowest, bottom)
+        lowest = box_bottom if lowest is None else max(lowest, box_bottom)
     if not spans:
         return None, None, 0
     spans.sort()
@@ -1138,11 +1380,11 @@ def fill_of(slide):
     return covered / float(BAND), BODY_BOTTOM - lowest, len(spans)
 
 
-def check_fill(page, slide, report):
+def check_fill(page, slide, book, report):
     layout = (slide.slide_layout.name or "").lower()
     if any(word in layout for word in SPARSE_LAYOUTS):
         return
-    ratio, gap, count = fill_of(slide)
+    ratio, gap, count = fill_of(slide, book)
     if ratio is None:
         return
     if ratio >= FILL_MIN:
@@ -1207,7 +1449,9 @@ def check_slide(page, slide, book, report, sources):
     labels = check_footnote(page, slide, report, sources)
     check_tables(page, slide, book, report)
     check_notes(page, slide, report)
-    check_fill(page, slide, report)
+    check_role_type(page, slide, book, report)
+    check_content_size(page, slide, book, report)
+    check_fill(page, slide, book, report)
     return labels
 
 

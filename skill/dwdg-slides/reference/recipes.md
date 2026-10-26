@@ -22,13 +22,41 @@ A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 C = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
 RID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 
-ROLE = {"dk1": MSO_THEME_COLOR.TEXT_1, "lt1": MSO_THEME_COLOR.BACKGROUND_1,
-        "tx2": MSO_THEME_COLOR.TEXT_2, "dk2": MSO_THEME_COLOR.TEXT_2,
-        "lt2": MSO_THEME_COLOR.BACKGROUND_2,
+# one entry per theme role, writing the role the house writes: lt1 stays
+# lt1 and dk1 stays dk1. BACKGROUND_1 and TEXT_1 resolve to the same colours
+# through the master's clrMap, so a page written with them LOOKS right and
+# reads differently in the file from every page the house has ever made.
+ROLE = {"tx1": MSO_THEME_COLOR.TEXT_1, "tx2": MSO_THEME_COLOR.TEXT_2,
+        "bg1": MSO_THEME_COLOR.BACKGROUND_1, "bg2": MSO_THEME_COLOR.BACKGROUND_2,
+        "dk1": MSO_THEME_COLOR.DARK_1, "dk2": MSO_THEME_COLOR.DARK_2,
+        "lt1": MSO_THEME_COLOR.LIGHT_1, "lt2": MSO_THEME_COLOR.LIGHT_2,
         "accent1": MSO_THEME_COLOR.ACCENT_1, "accent2": MSO_THEME_COLOR.ACCENT_2,
         "accent3": MSO_THEME_COLOR.ACCENT_3, "accent4": MSO_THEME_COLOR.ACCENT_4,
         "accent5": MSO_THEME_COLOR.ACCENT_5, "accent6": MSO_THEME_COLOR.ACCENT_6}
+
+# the declared sizes, which never move (style.md)
+PT_TITLE, PT_SUBHEAD, PT_HEADER, PT_UNIT_LINE = 22, 14, 14, 12
+PT_FOOTNOTE, PT_LEGEND, PT_SIDEBAR, PT_STATEMENT = 8, 8, 12, 22
+# the content band
+PT_MIN, PT_MAX = 11, 14
 ```
+
+## 0. Never rely on inheritance
+
+Every run this skill writes sets its typeface, its size, its weight and its
+colour role EXPLICITLY. A run that leaves one of them out takes it from the
+layout, the master and the theme of whatever file it ends up in, and the
+file it ends up in is often a consultant's own deck with its own master. A
+page that looked right in the template then changes weight or face when it
+is pasted somewhere else.
+
+    run.font.name = "Arial"                       # always
+    run.font.size = Pt(size)                      # always
+    run.font.bold = True                          # always, True or False
+    run.font.color.theme_color = ROLE["dk1"]      # always, a role
+
+`False` is a value and `None` is not: write `run.font.bold = False` for
+regular text, so the file says so.
 
 ## 1. Start a deck
 
@@ -106,8 +134,10 @@ it, so a row label comes out centred when the house left aligns it. Pass
 head and a locator strip cell.
 
 ```python
-def set_text(shape, paragraphs, size=12, bold=False, color="dk1",
+def set_text(shape, paragraphs, size, bold=False, color="dk1",
              font="Arial", bullets=False, align=PP_ALIGN.LEFT):
+    """`size` has no default on purpose: every caller states it, either a
+    declared size or the page's content size."""
     tf = shape.text_frame
     tf.word_wrap = True
     tf.clear()
@@ -147,11 +177,12 @@ drop_placeholder(slide, 1)
 title = slide.shapes.title
 title.name = "slot_title"
 set_text(title, ["The conclusion of the page in one sentence"],
-         size=22, bold=True, color="tx2", font="Trebuchet MS")
+         size=PT_TITLE, bold=True, color="tx2", font="Trebuchet MS")
 
 sub = next(p for p in slide.placeholders if p.placeholder_format.idx == 19)
 sub.name = "slot_subhead"
-set_text(sub, ["Object and its dimension (unit)"], size=14, bold=True)
+set_text(sub, ["Object and its dimension (unit)"], size=PT_SUBHEAD,
+         bold=True, color="tx1")
 ```
 
 ## 4. A row label and its body
@@ -167,8 +198,8 @@ label.fill.fore_color.theme_color = ROLE["tx2"]
 label.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
 label.text_frame.margin_left = label.text_frame.margin_right = Emu(91425)
 label.text_frame.margin_top = label.text_frame.margin_bottom = Emu(45700)
-set_text(label, ["Row label"], size=14, bold=True, color="lt1",
-         align=PP_ALIGN.LEFT)
+set_text(label, ["Row label"], size=SIZE, bold=True, color="lt1",
+         align=PP_ALIGN.LEFT)        # SIZE is the page's content size
 for para in label.text_frame.paragraphs:
     para.line_spacing = 0.9          # style.md: the label sets 90 percent
 
@@ -177,7 +208,8 @@ body.name = "slot_body_1"
 body.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
 body.text_frame.margin_left = body.text_frame.margin_right = Emu(91425)
 body.text_frame.margin_top = body.text_frame.margin_bottom = Emu(45700)
-set_text(body, ["First fragment", "Second fragment"], bullets=True)
+set_text(body, ["First fragment", "Second fragment"], size=SIZE,
+         bullets=True, color="dk1")
 ```
 
 The insets are 91425 and 45700 on BOTH boxes, and the label carries 90
@@ -192,6 +224,11 @@ remainder going to the last row. The gap between rows is 167679.
 
 Turn the banding off and fill the cells yourself; the default table style
 bands the rows in colours that are not the house's.
+
+`SIZE` below is the page's content size, the same one every other content
+block on the page uses. A table is NOT a small-print element: the house sets
+its header and its cells at the page's size, and a table written at a fixed
+11 on a page whose other blocks are at 14 reads as a footnote.
 
 Work the heights out before you build: for each row, the tallest cell at the
 column's own width decides the row, and the leftover height of the body band
@@ -222,7 +259,7 @@ for ci, text in enumerate(headers):
     para = cell.text_frame.paragraphs[0]
     para.alignment = PP_ALIGN.CENTER          # the header row is centred
     run = para.runs[0]
-    run.font.size, run.font.bold, run.font.name = Pt(11), True, "Arial"
+    run.font.size, run.font.bold, run.font.name = Pt(SIZE), True, "Arial"
     run.font.color.theme_color = ROLE["lt1"]
     cell_inner_lines(cell, right=ci < n_cols - 1, bottom=True)
 
@@ -231,7 +268,7 @@ for ri, row in enumerate(body_rows, 1):
         cell = table.cell(ri, ci)
         # a cell holds one to four telegraphic fragments, one per line,
         # bulleted like any other body text; the row label column is plain
-        set_cell_fragments(cell, fragments, bold=(ci == 0),
+        set_cell_fragments(cell, fragments, SIZE, bold=(ci == 0),
                            bullets=(ci > 0))
         cell.fill.solid()
         cell.fill.fore_color.theme_color = ROLE["lt1"]
@@ -271,7 +308,7 @@ one plain paragraph, which is right for a row label and wrong for a cell
 that carries two or three fragments:
 
 ```python
-def set_cell_fragments(cell, fragments, bold=False, bullets=True, size=11):
+def set_cell_fragments(cell, fragments, size, bold=False, bullets=True):
     if isinstance(fragments, str):
         fragments = [fragments]
     tf = cell.text_frame
@@ -308,7 +345,7 @@ chart = frame.chart
 chart.has_legend = False
 chart.has_title = False
 chart.font.name = "Arial"
-chart.font.size = Pt(12)
+chart.font.size = Pt(SIZE)
 chart.font.color.theme_color = ROLE["dk1"]
 
 plot = chart.plots[0]
@@ -334,7 +371,7 @@ for point, value in zip(chart.plots[0].series[0].points, (7.2, 6.6, 9.2)):
     tf = point.data_label.text_frame
     tf.text = "%.1f" % value
     run = tf.paragraphs[0].runs[0]
-    run.font.size, run.font.name = Pt(12), "Arial"
+    run.font.size, run.font.bold, run.font.name = Pt(SIZE), True, "Arial"
     run.font.color.theme_color = ROLE["dk1"]
 ```
 
@@ -399,15 +436,15 @@ tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
 def plain(para, text):
     run = para.add_run()
     run.text = text
-    run.font.size, run.font.name = Pt(8), "Arial"
-    run.font.color.theme_color = ROLE["dk1"]
+    run.font.size, run.font.bold, run.font.name = Pt(PT_FOOTNOTE), False, "Arial"
+    run.font.color.theme_color = ROLE["tx1"]
     return run
 
 
 def link(para, text, url):
     run = para.add_run()
     run.text = text
-    run.font.size, run.font.name = Pt(8), "Arial"
+    run.font.size, run.font.bold, run.font.name = Pt(PT_FOOTNOTE), False, "Arial"
     run.hyperlink.address = url
     run.font.underline = True
     rPr = run._r.get_or_add_rPr()
@@ -434,7 +471,8 @@ A raised number on the page, pointing at note 1:
 ```python
 run = body.text_frame.paragraphs[1].add_run()
 run.text = "1"
-run.font.size, run.font.name = Pt(12), "Arial"
+run.font.size, run.font.bold, run.font.name = Pt(SIZE), False, "Arial"
+run.font.color.theme_color = ROLE["dk1"]
 run._r.get_or_add_rPr().set("baseline", "30000")
 ```
 
@@ -467,12 +505,55 @@ def lines(text, face, size_pt, box_width_emu, bold=False, inset_emu=91440):
 A line of text is `lines * 1.2 * size_pt` points tall, and the title box
 takes two lines at 22 pt bold Trebuchet MS.
 
+### Choosing the page's content size
+
+One size for the page, the largest in 11 to 14 at which every content block
+still fits its box (`style.md`). Start at 14 and come down.
+
+```python
+def content_size(blocks, lo=PT_MIN, hi=PT_MAX):
+    """blocks: [(paragraphs, box_width_emu, box_height_emu, indent_emu)].
+    Returns the largest size at which every block fits, or None when even
+    the floor does not fit, which means the copy is too long."""
+    for size in range(hi, lo - 1, -1):
+        if all(block_height_emu(paras, "Arial", size, w, indent_emu=ind) <= h
+               for paras, w, h, ind in blocks):
+            return size
+    return None
+```
+
+A page whose blocks are sized to their own text (a row stack, a table) has
+no fixed box height to fit into, so the question turns around: pick the size
+whose total content height comes closest to the band without passing it.
+
+```python
+def content_size_for_band(blocks, band=4562092, lo=PT_MIN, hi=PT_MAX,
+                          gap=167679):
+    """blocks: [(paragraphs, box_width_emu, indent_emu)]. The largest size
+    whose blocks plus their gaps still fit the body band."""
+    for size in range(hi, lo - 1, -1):
+        total = sum(block_height_emu(paras, "Arial", size, w, indent_emu=ind)
+                    for paras, w, ind in blocks)
+        if total + gap * (len(blocks) - 1) <= band:
+            return size
+    return None
+```
+
+Write the chosen size on every content run of the page. Never write 12
+because 12 is in the template: 12 is where the capacity model is calibrated,
+and a page that fits at 14 is set at 14.
+
 ### Estimating the fill ratio before you build
 
 The plan quotes a fill ratio and the built page is measured again, so both
 numbers have to be worked out the same way: the EMU of the body band your
 blocks cover, over 4562092. Covered, never spanned, so gaps count for
-nothing.
+nothing, and a block counts for the height its TEXT needs, never for a box
+drawn taller than its words.
+
+That is why `block_height_emu` is the right input on both sides: it is the
+height the text needs. Giving a block a taller box changes the built page's
+look and leaves this number exactly where it was.
 
 ```python
 BODY_TOP, BODY_BOTTOM = 1436085, 5998177
@@ -493,9 +574,10 @@ def fill_estimate(block_heights):
 
 Work it out for the composition you mean to use AND for the one you would
 fall back to, and put both in the plan when the first comes in under
-FILL_MIN. Measured on the heat pump page: three column heads with rules
-estimated 41 percent, the same words as three full width row label blocks
-estimated 93 percent, and the built page measured 93 percent.
+FILL_MIN. Measured on the heat pump page at 12 pt: three column heads with
+rules estimated 41 percent and the built page measured 53; the same words as
+three full width row label blocks estimated 42 percent of real content,
+whatever height the boxes are given.
 
 ## 9. The series locator strip
 
@@ -524,7 +606,7 @@ for i, name in enumerate(members):
     para.alignment = PP_ALIGN.CENTER
     run = para.add_run()
     run.text = name
-    run.font.name, run.font.size, run.font.bold = "Arial", Pt(12), True
+    run.font.name, run.font.size, run.font.bold = "Arial", Pt(12), True   # declared
     run.font.color.theme_color = ROLE["lt1" if i + 1 == current else "dk1"]
 ```
 
@@ -577,7 +659,7 @@ for (head, items), h in zip(blocks, heights):
     para.alignment = PP_ALIGN.LEFT
     run = para.add_run()
     run.text = head
-    run.font.size, run.font.bold, run.font.name = Pt(12), True, "Arial"
+    run.font.size, run.font.bold, run.font.name = Pt(SIZE), True, "Arial"
     run.font.color.theme_color = ROLE["dk1"]
     for item in items:
         para = tf.add_paragraph()
@@ -585,7 +667,7 @@ for (head, items), h in zip(blocks, heights):
         para.alignment = PP_ALIGN.LEFT
         run = para.add_run()
         run.text = item
-        run.font.size, run.font.name = Pt(12), "Arial"
+        run.font.size, run.font.bold, run.font.name = Pt(SIZE), False, "Arial"
         run.font.color.theme_color = ROLE["dk1"]
     top += h + gap
 

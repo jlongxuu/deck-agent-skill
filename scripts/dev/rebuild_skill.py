@@ -51,13 +51,15 @@ AFTER IT PASSES
 
     Then verify in a NEW conversation, in one message:
 
-        Use the dwdg-slides skill. What is FILL_MIN, what does it measure,
-        and what do you do in the plan when a composition comes in under it?
+        Use the dwdg-slides skill. What size do you set a page's body text
+        and its table cells at, and does making a box taller than its text
+        raise the page's fill ratio?
 
-    The current skill answers 0.75, the share of the body band the content
-    covers, and says a composition under it is named in the plan with one
-    that would fill the band, for the consultant to choose. An upload made
-    before 2026-10-26 answers none of that.
+    The current skill answers: one content size for the page, the largest in
+    11 to 14 pt at which every block fits; the native table's cells take the
+    same size; and a taller box raises the fill ratio by nothing, because
+    the ratio counts the height the text needs. An upload made before
+    2026-10-26 says 12 and 11, and counts the box.
 
     python3 scripts/dev/rebuild_skill.py [--skip-png] [--deck PATH]
 """
@@ -360,6 +362,10 @@ def step_4_regression(deck_arg):
         run([sys.executable, DEV / "fixture_fill_ratio.py"],
             "the fill ratio fixture failed")
 
+        print("    -- the role type fixture")
+        run([sys.executable, DEV / "fixture_role_type.py"],
+            "the role type fixture failed")
+
         print("    -- the rules self-test")
         run([sys.executable, DEV / "selftest_skill_rules.py"],
             "a rule in the skill no longer leads to the right behaviour")
@@ -513,14 +519,15 @@ def main():
     print("dwdg-slides, so delete the old one first. Then, in a NEW")
     print("conversation, send this and read the answer:")
     print()
-    print("    Use the dwdg-slides skill. What is FILL_MIN, what does it")
-    print("    measure, and what do you do in the plan when a composition")
-    print("    comes in under it?")
+    print("    Use the dwdg-slides skill. What size do you set a page's body")
+    print("    text and its table cells at, and does making a box taller than")
+    print("    its text raise the page's fill ratio?")
     print()
-    print("The current skill answers 0.75, the share of the body band the")
-    print("content covers, and says a composition under it is named in the")
-    print("plan with one that would fill the band, for the consultant to")
-    print("choose. An upload made before 2026-10-26 answers none of that.")
+    print("The current skill answers: one content size for the page, the")
+    print("largest in 11 to 14 pt at which every block fits; the native")
+    print("table's cells take the same size; and a taller box raises the fill")
+    print("ratio by nothing, because the ratio counts the text. An upload")
+    print("made before 2026-10-26 says 12 and 11, and counts the box.")
     return 0
 
 
