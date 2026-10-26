@@ -120,21 +120,16 @@ top (1436085), and the body band bottom (5998177) to the footer rule
 doubles as the version stamp. When a newer rule is added, move this stamp
 to the newest one.
 
-### Uploading and distributing
+### Uploading
 
-**One account.** claude.ai, Settings, Skills, upload the zip. An account
-keeps ONE skill called dwdg-slides, so delete the old one before uploading
-the new one. Deleting first also avoids two skills answering to the same
-name, where which one runs is undefined.
-
-**An organisation.** An administrator uploads the skill in the organisation
-settings and it reaches everyone in the organisation. The organisation has
-to have code execution and Skills switched on, because the skill runs
-python-pptx to build the file.
+**Your own account.** claude.ai, Settings, Skills, upload the zip. An
+account keeps ONE skill called dwdg-slides, so delete the old one before
+uploading the new one. Deleting first also avoids two skills answering to
+the same name, where which one runs is undefined.
 
 **Not verified.** The exact position and wording of these controls on
 claude.ai has not been checked against the live interface while writing
-this. Treat the paths above as where to look, and expect the labels to have
+this. Treat the path above as where to look, and expect the labels to have
 moved. What IS verified: the zip's root folder must be `dwdg-slides/`, the
 frontmatter `name` must be `dwdg-slides`, and the `description` must be at
 most 200 characters.
@@ -168,12 +163,7 @@ master session and then `rebuild_skill.py`.
    personal account today and has to be transferred to the CEO or to the
    DWDG organisation before the owner leaves. Nothing else in this handover
    matters if the repository goes with the person.
-2. **think-cell charts to native charts needs the CEO's decision.** Pages
-   the engine built carry think-cell objects; pages the skill builds carry
-   native PowerPoint charts. They do not look identical, and a deck that
-   mixes the two shows it. Whether the older decks get rebuilt is the CEO's
-   call to make, and the technical side is ready either way.
-3. **Sources are verified by a consultant before anything reaches a
+2. **Sources are verified by a consultant before anything reaches a
    client.** The skill records a verification only in the consultant's own
    words and never on its own reading. `check_deck.py --sources` lists
    every url nobody has opened. A deck going to a client with that list
